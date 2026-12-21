@@ -418,11 +418,14 @@ let storagePersistent=false;
 let storageReady=null;
 let idbDb=null;
 let snapshotWriter=null;
-let persistTimer=null, persistDeadline=0, persistDirty=false, persistInFlight=null, persistFailed=false;
+let persistTimer=null, persistDeadline=0, persistDirty=false, persistInFlight=null, persistFailed=false, persistHold=0;
 const memStores={};
 Object.keys(STORE_KEYS).forEach(n=>{ memStores[n]=new Map(); });
 
 function friendlyError(e,fallback){
+  if(e&&e.name==="QuotaExceededError"){
+    return "端末の保存容量が不足しています。不要な記録や画像キャッシュを削除してから、もう一度お試しください。";
+  }
   const m=(e&&e.message)? String(e.message) : "";
   // 日本語のメッセージはそのまま、英語の例外文は見せずに言い換える
   if(m && /[ぁ-んァ-ヶ一-龠]/.test(m)) return m;
@@ -448,12 +451,6 @@ function showStorageBanner(saveFailed){
 function withTimeout(promise,ms){
   return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error("timeout")),ms))]);
 }
-function cloneVal(v){
-  if(v===undefined||v===null) return v;
-  try{ if(typeof structuredClone==="function") return structuredClone(v); }catch(e){}
-  try{ return JSON.parse(JSON.stringify(v)); }catch(e){ return v; }
-}
-
 /* ---- IndexedDB（同期例外・onerror・blocked・タイムアウト・tx失敗を全て捕捉） ---- */
 function tryOpenIDB(){
   return new Promise(resolve=>{
@@ -511,18 +508,45 @@ function idbTx(store,mode,fn){
 function reqVal(req){ const box={_value:undefined}; req.onsuccess=()=>{ box._value=req.result; }; return box; }
 
 /* ---- スナップショット型バックエンド（OPFS / Cache / localStorage） ---- */
-function snapshotText(){
-  const stores={};
+/* スナップショットは1行1レコードのNDJSONで読み書きし、
+   全データを1つの巨大文字列にしない（大きいZIPでもメモリを圧迫しない）。 */
+function* snapshotLines(){
+  yield JSON.stringify({app:"horagai-bay-viewer",v:2})+"\n";
   for(const n of SNAPSHOT_STORES){
-    let vals=Array.from(memStores[n].values());
-    if(n==="meta") vals=vals.filter(v=>v.key!=="importInProgress");
-    stores[n]=vals;
+    for(const v of memStores[n].values()){
+      if(n==="meta"&&v.key==="importInProgress") continue;
+      yield JSON.stringify({s:n,v})+"\n";
+    }
   }
-  return JSON.stringify({app:"horagai-bay-viewer",v:1,stores});
 }
-function loadSnapshotText(text){
-  if(!text) return;
-  const parsed=JSON.parse(text);
+function snapshotStream(){
+  const it=snapshotLines(), enc=new TextEncoder();
+  let buf="";
+  return new ReadableStream({
+    pull(ctrl){
+      while(buf.length<65536){
+        const nx=it.next();
+        if(nx.done){
+          if(buf) ctrl.enqueue(enc.encode(buf));
+          ctrl.close();
+          return;
+        }
+        buf+=nx.value;
+      }
+      ctrl.enqueue(enc.encode(buf));
+      buf="";
+    }
+  });
+}
+function snapshotTextCapped(limit){
+  let out="";
+  for(const line of snapshotLines()){
+    out+=line;
+    if(limit&&out.length>limit) return null;
+  }
+  return out;
+}
+function loadSnapshotObject(parsed){
   const stores=parsed&&parsed.stores;
   if(!stores) return;
   for(const n of SNAPSHOT_STORES){
@@ -534,6 +558,45 @@ function loadSnapshotText(text){
     }
   }
 }
+function snapshotLineHandler(){
+  let first=true;
+  return line=>{
+    if(!line||!line.trim()) return;
+    let obj;
+    try{ obj=JSON.parse(line); }catch(e){ return; }
+    if(first){
+      first=false;
+      if(obj&&obj.stores){ loadSnapshotObject(obj); return; } // 旧形式
+      if(obj&&obj.app) return;
+    }
+    if(obj&&SNAPSHOT_STORES.includes(obj.s)){
+      const kp=STORE_KEYS[obj.s];
+      if(obj.v&&obj.v[kp]!==undefined) memStores[obj.s].set(obj.v[kp],obj.v);
+    }
+  };
+}
+async function loadSnapshotStream(stream){
+  if(!stream||!stream.getReader) return;
+  const reader=stream.getReader(), dec=new TextDecoder(), handle=snapshotLineHandler();
+  let buf="";
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done) break;
+    buf+=dec.decode(value,{stream:true});
+    let idx;
+    while((idx=buf.indexOf("\n"))>=0){
+      handle(buf.slice(0,idx));
+      buf=buf.slice(idx+1);
+    }
+  }
+  buf+=dec.decode();
+  handle(buf);
+}
+function loadSnapshotText(text){
+  if(!text) return;
+  const handle=snapshotLineHandler();
+  for(const line of text.split("\n")) handle(line);
+}
 async function tryOPFS(){
   try{
     if(typeof navigator==="undefined"||!navigator.storage||!navigator.storage.getDirectory) return null;
@@ -544,12 +607,17 @@ async function tryOPFS(){
     const pw=await withTimeout(probe.createWritable(),3000);
     await pw.write("1"); await pw.close();
     try{ await root.removeEntry("horagai-bay-viewer-probe"); }catch(e){}
-    let text="";
-    try{ const f=await fh.getFile(); text=await f.text(); }catch(e){}
-    return {mode:"opfs",text,write:async t=>{
-      const w=await fh.createWritable();
-      await w.write(t); await w.close();
-    }};
+    return {mode:"opfs",
+      load:async()=>{ const f=await fh.getFile(); if(f.size) await loadSnapshotStream(f.stream()); },
+      write:async (makeStream,makeText)=>{
+        try{
+          const w=await fh.createWritable();
+          await makeStream().pipeTo(w);
+        }catch(e){
+          const w=await fh.createWritable();
+          await w.write(makeText(0)); await w.close();
+        }
+      }};
   }catch(e){ return null; }
 }
 async function tryCacheStorage(){
@@ -559,13 +627,20 @@ async function tryCacheStorage(){
     const probeKey=new Request("https://horagai-bay-viewer.invalid/probe");
     await withTimeout(cache.put(probeKey,new Response("1")),3000);
     try{ await cache.delete(probeKey); }catch(e){}
-    let text="";
-    const hit=await cache.match(new Request("https://horagai-bay-viewer.invalid/data.json"));
-    if(hit) text=await hit.text();
-    return {mode:"cache",text,write:async t=>{
-      await cache.put(new Request("https://horagai-bay-viewer.invalid/data.json"),
-        new Response(t,{headers:{"Content-Type":"application/json"}}));
-    }};
+    const dataKey=()=>new Request("https://horagai-bay-viewer.invalid/data.json");
+    return {mode:"cache",
+      load:async()=>{
+        const hit=await cache.match(dataKey());
+        if(hit&&hit.body) await loadSnapshotStream(hit.body);
+        else if(hit) loadSnapshotText(await hit.text());
+      },
+      write:async (makeStream,makeText)=>{
+        try{
+          await cache.put(dataKey(),new Response(makeStream(),{headers:{"Content-Type":"application/x-ndjson"}}));
+        }catch(e){
+          await cache.put(dataKey(),new Response(makeText(0),{headers:{"Content-Type":"application/x-ndjson"}}));
+        }
+      }};
   }catch(e){ return null; }
 }
 function tryLocalSnapshot(){
@@ -574,7 +649,13 @@ function tryLocalSnapshot(){
     const text=localStorage.getItem(key)||"";
     localStorage.setItem(key+".probe","1");
     localStorage.removeItem(key+".probe");
-    return {mode:"local",text,write:async t=>{ localStorage.setItem(key,t); }};
+    return {mode:"local",
+      load:async()=>{ loadSnapshotText(text); },
+      write:async (makeStream,makeText)=>{
+        const t=makeText(4500000);
+        if(t===null) throw new Error("snapshot too large for localStorage");
+        localStorage.setItem(key,t);
+      }};
   }catch(e){ return null; }
 }
 function ensureStorage(){
@@ -589,7 +670,7 @@ function ensureStorage(){
       let backend=null;
       try{ backend=await attempt(); }catch(e){ backend=null; }
       if(!backend) continue;
-      try{ loadSnapshotText(backend.text); }catch(e){ /* 壊れたスナップショットは空から始める */ }
+      try{ await backend.load(); }catch(e){ /* 壊れたスナップショットは空から始める */ }
       storageMode=backend.mode; storagePersistent=true; snapshotWriter=backend.write;
       return storageMode;
     }
@@ -598,9 +679,15 @@ function ensureStorage(){
   })();
   return storageReady;
 }
+function holdPersist(){ persistHold++; }
+function releasePersist(){
+  persistHold=Math.max(0,persistHold-1);
+  if(persistHold===0&&persistDirty) schedulePersist(200);
+}
 function schedulePersist(delay){
   if(!snapshotWriter||persistFailed) return;
   persistDirty=true;
+  if(persistHold>0) return;
   const when=Date.now()+(delay||800);
   if(persistTimer&&persistDeadline<=when) return;
   clearTimeout(persistTimer);
@@ -608,7 +695,7 @@ function schedulePersist(delay){
   persistTimer=setTimeout(()=>{ persistTimer=null; flushPersist(); },Math.max(0,when-Date.now()));
 }
 async function flushPersist(){
-  if(!snapshotWriter||persistFailed||!persistDirty) return;
+  if(!snapshotWriter||persistFailed||!persistDirty||persistHold>0) return;
   if(persistInFlight){
     await persistInFlight;
     if(persistDirty&&!persistFailed) return flushPersist();
@@ -617,7 +704,7 @@ async function flushPersist(){
   clearTimeout(persistTimer); persistTimer=null;
   persistDirty=false;
   persistInFlight=(async()=>{
-    try{ await snapshotWriter(snapshotText()); }
+    try{ await snapshotWriter(()=>snapshotStream(),limit=>snapshotTextCapped(limit)); }
     catch(e){
       persistFailed=true; storagePersistent=false;
       showStorageBanner(true);
@@ -639,13 +726,30 @@ if(typeof window!=="undefined"&&window.addEventListener){
 async function idbGetAll(store){
   await ensureStorage();
   if(storageMode==="idb") return idbTx(store,"readonly",st=>reqVal(st.getAll()));
-  return Array.from(memStores[store].values()).map(cloneVal);
+  return Array.from(memStores[store].values());
 }
 async function idbGet(store,key){
   await ensureStorage();
   if(storageMode==="idb") return idbTx(store,"readonly",st=>reqVal(st.get(key)));
-  const v=memStores[store].get(key);
-  return v===undefined? undefined : cloneVal(v);
+  return memStores[store].get(key);
+}
+async function idbGetMany(store,keys){
+  await ensureStorage();
+  if(storageMode==="idb"){
+    return new Promise((resolve,reject)=>{
+      let tx;
+      try{ tx=idbDb.transaction(store,"readonly"); }catch(e){ reject(e); return; }
+      const st=tx.objectStore(store), results=new Array(keys.length);
+      keys.forEach((k,i)=>{
+        const req=st.get(k);
+        req.onsuccess=()=>{ results[i]=req.result; };
+      });
+      tx.oncomplete=()=>resolve(results);
+      tx.onerror=()=>reject(tx.error||new Error("読み込みに失敗しました"));
+      tx.onabort=()=>reject(tx.error||new Error("読み込みが中断されました"));
+    });
+  }
+  return keys.map(k=>memStores[store].get(k));
 }
 async function idbCount(store){
   await ensureStorage();
@@ -685,52 +789,49 @@ async function idbClear(store){
 async function idbPutMany(store,items,opts){
   await ensureStorage();
   if(storageMode==="idb"){
-    for(let i=0;i<items.length;i+=200){
-      const chunk=items.slice(i,i+200);
+    for(let i=0;i<items.length;i+=100){
+      const chunk=items.slice(i,i+100);
       await idbTx(store,"readwrite",st=>{ for(const it of chunk) st.put(it); });
     }
     return;
   }
   const kp=STORE_KEYS[store];
-  for(const it of items) memStores[store].set(it[kp],cloneVal(it));
+  for(const it of items) memStores[store].set(it[kp],it);
   if(SNAPSHOT_STORES.includes(store)&&!(opts&&opts.noPersist)){
     schedulePersist(opts&&opts.persistDelay);
   }
 }
-async function idbDeleteMany(store,keys){
+async function idbDeleteMany(store,keys,opts){
   await ensureStorage();
   if(storageMode==="idb"){
-    for(let i=0;i<keys.length;i+=200){
-      const chunk=keys.slice(i,i+200);
+    for(let i=0;i<keys.length;i+=100){
+      const chunk=keys.slice(i,i+100);
       await idbTx(store,"readwrite",st=>{ for(const k of chunk) st.delete(k); });
     }
     return;
   }
   for(const k of keys) memStores[store].delete(k);
-  if(SNAPSHOT_STORES.includes(store)) schedulePersist();
+  if(SNAPSHOT_STORES.includes(store)&&!(opts&&opts.noPersist)) schedulePersist();
 }
-async function moveStore(from,to){
+/* ストア間移動は小さなバッチに分け、バッチ間でUIへ制御を返す。
+   元JSONのような大きい値も一度に全件メモリへ載せない。 */
+async function moveStore(from,to,onProgress){
   await ensureStorage();
-  if(storageMode==="idb"){
-    await new Promise((resolve,reject)=>{
-      let tx;
-      try{ tx=idbDb.transaction([from,to],"readwrite"); }catch(e){ reject(e); return; }
-      const src=tx.objectStore(from), dst=tx.objectStore(to);
-      const cur=src.openCursor();
-      cur.onsuccess=()=>{
-        const c=cur.result;
-        if(c){ dst.put(c.value); c.continue(); }
-      };
-      tx.oncomplete=resolve;
-      tx.onerror=()=>reject(tx.error||new Error("保存に失敗しました"));
-      tx.onabort=()=>reject(tx.error||new Error("保存が中断されました"));
-    });
-    await idbClear(from);
-    return;
+  const keys=await idbKeys(from);
+  const batchSize=from.toLowerCase().includes("original")? 10 : 100;
+  holdPersist();
+  try{
+    for(let i=0;i<keys.length;i+=batchSize){
+      const batchKeys=keys.slice(i,i+batchSize);
+      const items=(await idbGetMany(from,batchKeys)).filter(v=>v!==undefined);
+      if(items.length) await idbPutMany(to,items,{noPersist:true});
+      await idbDeleteMany(from,batchKeys,{noPersist:true});
+      if(onProgress) onProgress(Math.min(keys.length,i+batchSize),keys.length);
+      if(keys.length>batchSize) await sleep(0);
+    }
+  }finally{
+    releasePersist();
   }
-  for(const [k,v] of memStores[from]) memStores[to].set(k,v);
-  memStores[from].clear();
-  if(SNAPSHOT_STORES.includes(to)||SNAPSHOT_STORES.includes(from)) schedulePersist();
 }
 async function metaGet(key){ const r=await idbGet("meta",key); return r? r.value : undefined; }
 async function metaSet(key,value){
@@ -739,103 +840,183 @@ async function metaSet(key,value){
   await idbPutMany("meta",[{key,value}],opts);
 }
 
+/* 元JSONは文字列で保存する。Blob化するとブラウザ側でデータが
+   メモリに残り続け、数千件でヒープを圧迫する場合があるため使わない。
+   （旧データにBlob形式があれば originalText が読める） */
+function makeOriginal(hash,path,zipName,text,size){
+  return {hash,path,zipName,size:size||text.length,paths:[path],text};
+}
+async function originalText(o){
+  if(!o) return null;
+  if(typeof o.text==="string") return o.text;
+  if(o.blob) return o.blob.text();
+  return null;
+}
+
 /* ================= ZIP read/write ================= */
-function parseZipEntries(buf){
-  const dv=new DataView(buf), u8=new Uint8Array(buf);
+/* ZIPは全体をメモリへ読み込まない。
+   末尾の中央ディレクトリだけをスライス読みしてエントリ一覧（メタデータのみ）を得て、
+   各エントリは必要な範囲だけをスライスして1件ずつ展開する。
+   222MB級のZIPでも保持するのはエントリ名などの小さな情報だけになる。 */
+async function readZipIndex(file){
+  const size=file.size;
+  if(!size||size<22) throw new Error("ZIPファイルとして読み取れませんでした");
+  const tailLen=Math.min(size,65557); // EOCD(22) + 最大コメント(65535)
+  const tail=await file.slice(size-tailLen,size).arrayBuffer();
+  const dv=new DataView(tail);
   let eocd=-1;
-  const start=Math.max(0,buf.byteLength-66000);
-  for(let i=buf.byteLength-22;i>=start;i--){
+  for(let i=tail.byteLength-22;i>=0;i--){
     if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; }
   }
   if(eocd<0) throw new Error("ZIPファイルとして読み取れませんでした");
   let count=dv.getUint16(eocd+10,true);
+  let cdSize=dv.getUint32(eocd+12,true);
   let cdOff=dv.getUint32(eocd+16,true);
-  if(count===0xffff || cdOff===0xffffffff){
-    // ZIP64: locate locator just before EOCD
+  if(count===0xffff||cdSize===0xffffffff||cdOff===0xffffffff){
+    // ZIP64: EOCD直前のロケータからZIP64 EOCDレコードを読む
     let loc=-1;
-    for(let i=eocd-20;i>=Math.max(0,eocd-200);i--){ if(dv.getUint32(i,true)===0x07064b50){ loc=i; break; } }
+    for(let i=eocd-20;i>=Math.max(0,eocd-200);i--){
+      if(dv.getUint32(i,true)===0x07064b50){ loc=i; break; }
+    }
     if(loc<0) throw new Error("ZIP64形式の読み取りに失敗しました");
     const z64off=Number(dv.getBigUint64(loc+8,true));
-    count=Number(dv.getBigUint64(z64off+32,true));
-    cdOff=Number(dv.getBigUint64(z64off+48,true));
+    const rec=await file.slice(z64off,z64off+56).arrayBuffer();
+    if(rec.byteLength<56) throw new Error("ZIP64形式の読み取りに失敗しました");
+    const rd=new DataView(rec);
+    if(rd.getUint32(0,true)!==0x06064b50) throw new Error("ZIP64形式の読み取りに失敗しました");
+    count=Number(rd.getBigUint64(32,true));
+    cdSize=Number(rd.getBigUint64(40,true));
+    cdOff=Number(rd.getBigUint64(48,true));
   }
-  const entries=[]; let p=cdOff;
+  const entries=[];
   const dec=new TextDecoder("utf-8");
-  for(let n=0;n<count;n++){
-    if(p+46>buf.byteLength || dv.getUint32(p,true)!==0x02014b50) break;
-    const method=dv.getUint16(p+10,true);
-    let compSize=dv.getUint32(p+20,true);
-    let size=dv.getUint32(p+24,true);
-    const nameLen=dv.getUint16(p+28,true), extraLen=dv.getUint16(p+30,true), commentLen=dv.getUint16(p+32,true);
-    let localOff=dv.getUint32(p+42,true);
-    const name=dec.decode(u8.subarray(p+46,p+46+nameLen));
-    // ZIP64 extra field
-    let ep=p+46+nameLen; const eEnd=ep+extraLen;
-    while(ep+4<=eEnd){
-      const tag=dv.getUint16(ep,true), len=dv.getUint16(ep+2,true);
-      if(tag===0x0001){
-        let q=ep+4;
-        if(size===0xffffffff){ size=Number(dv.getBigUint64(q,true)); q+=8; }
-        if(compSize===0xffffffff){ compSize=Number(dv.getBigUint64(q,true)); q+=8; }
-        if(localOff===0xffffffff){ localOff=Number(dv.getBigUint64(q,true)); }
+  const cdEnd=Math.min(size,cdOff+cdSize);
+  let pos=cdOff, buf=new Uint8Array(0), corrupt=false;
+  while(entries.length<count&&pos<cdEnd&&!corrupt){
+    const chunkEnd=Math.min(cdEnd,pos+1048576);
+    const chunk=new Uint8Array(await file.slice(pos,chunkEnd).arrayBuffer());
+    pos=chunkEnd;
+    const merged=new Uint8Array(buf.length+chunk.length);
+    merged.set(buf); merged.set(chunk,buf.length);
+    buf=merged;
+    const bdv=new DataView(buf.buffer,buf.byteOffset,buf.byteLength);
+    let q=0;
+    while(entries.length<count&&q+46<=buf.length){
+      if(bdv.getUint32(q,true)!==0x02014b50){ corrupt=true; break; }
+      const method=bdv.getUint16(q+10,true);
+      let compSize=bdv.getUint32(q+20,true);
+      let entrySize=bdv.getUint32(q+24,true);
+      const nameLen=bdv.getUint16(q+28,true);
+      const extraLen=bdv.getUint16(q+30,true);
+      const commentLen=bdv.getUint16(q+32,true);
+      let localOff=bdv.getUint32(q+42,true);
+      const total=46+nameLen+extraLen+commentLen;
+      if(q+total>buf.length) break; // 次のチャンクを待つ
+      const name=dec.decode(buf.subarray(q+46,q+46+nameLen));
+      // ZIP64 extra field
+      let ep=q+46+nameLen;
+      const eEnd=ep+extraLen;
+      while(ep+4<=eEnd){
+        const tag=bdv.getUint16(ep,true), len=bdv.getUint16(ep+2,true);
+        if(tag===0x0001){
+          let r=ep+4;
+          if(entrySize===0xffffffff){ entrySize=Number(bdv.getBigUint64(r,true)); r+=8; }
+          if(compSize===0xffffffff){ compSize=Number(bdv.getBigUint64(r,true)); r+=8; }
+          if(localOff===0xffffffff){ localOff=Number(bdv.getBigUint64(r,true)); }
+        }
+        ep+=4+len;
       }
-      ep+=4+len;
+      entries.push({name,method,compSize,size:entrySize,localOff});
+      q+=total;
     }
-    entries.push({name,method,compSize,size,localOff});
-    p+=46+nameLen+extraLen+commentLen;
+    buf=buf.slice(q); // 処理済み部分を解放する
   }
+  if(!entries.length&&count>0) throw new Error("ZIPファイルとして読み取れませんでした");
   return entries;
 }
-async function extractEntry(buf,entry){
-  const dv=new DataView(buf), u8=new Uint8Array(buf);
-  const p=entry.localOff;
-  if(p+30>buf.byteLength || dv.getUint32(p,true)!==0x04034b50) throw new Error("ZIP内のファイル位置が不正です");
-  const nameLen=dv.getUint16(p+26,true), extraLen=dv.getUint16(p+28,true);
-  const dataOff=p+30+nameLen+extraLen;
-  const comp=u8.subarray(dataOff,dataOff+entry.compSize);
-  if(entry.method===0) return comp.slice();
+async function streamToText(stream){
+  const reader=stream.getReader();
+  const dec=new TextDecoder("utf-8",{fatal:true});
+  const parts=[];
+  for(;;){
+    const {done,value}=await reader.read();
+    if(done) break;
+    if(value&&value.length) parts.push(dec.decode(value,{stream:true}));
+  }
+  parts.push(dec.decode());
+  return parts.join("");
+}
+/* 1エントリだけをスライスして展開し、テキストとして返す。
+   呼び出し側は処理後に参照を手放すこと。 */
+async function readEntryText(file,entry){
+  const head=await file.slice(entry.localOff,entry.localOff+30).arrayBuffer();
+  if(head.byteLength<30) throw new Error("ZIP内のファイル位置が不正です");
+  const dv=new DataView(head);
+  if(dv.getUint32(0,true)!==0x04034b50) throw new Error("ZIP内のファイル位置が不正です");
+  const nameLen=dv.getUint16(26,true), extraLen=dv.getUint16(28,true);
+  const dataOff=entry.localOff+30+nameLen+extraLen;
+  const comp=file.slice(dataOff,dataOff+entry.compSize);
+  if(entry.method===0){
+    try{ return await streamToText(comp.stream()); }
+    catch(e){ return decodeText(new Uint8Array(await comp.arrayBuffer())); }
+  }
   if(entry.method===8){
     if(typeof DecompressionStream!=="undefined"){
       try{
-        const ds=new DecompressionStream("deflate-raw");
-        const stream=new Blob([comp]).stream().pipeThrough(ds);
-        return new Uint8Array(await new Response(stream).arrayBuffer());
-      }catch(e){ /* fall through to pako */ }
+        return await streamToText(comp.stream().pipeThrough(new DecompressionStream("deflate-raw")));
+      }catch(e){ /* pakoへフォールバック（UTF-8でない場合も含む） */ }
     }
-    if(typeof pako!=="undefined") return pako.inflateRaw(comp);
+    if(typeof pako!=="undefined"){
+      const compBytes=new Uint8Array(await comp.arrayBuffer());
+      return decodeText(pako.inflateRaw(compBytes));
+    }
     throw new Error("このブラウザではZIPの展開に対応していません");
   }
   throw new Error("未対応の圧縮形式です (method "+entry.method+")");
 }
 const CRC_TABLE=(()=>{ const t=new Int32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1? 0xedb88320^(c>>>1) : c>>>1; t[n]=c; } return t; })();
 function crc32(u8){ let c=-1; for(let i=0;i<u8.length;i++) c=(c>>>8)^CRC_TABLE[(c^u8[i])&0xff]; return (c^-1)>>>0; }
-function buildZipBlob(files){ // files: [{name, data:Uint8Array}] stored (無圧縮)
-  const enc=new TextEncoder(), chunks=[], central=[];
-  let offset=0;
-  const now=new Date();
-  const dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
-  const dosDate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
-  for(const f of files){
-    const nameBytes=enc.encode(f.name), crc=crc32(f.data), size=f.data.length;
+/* ZIP書き出しも1ファイルずつ追加する形にし、全ファイルのバイト列を保持しない。
+   追加したデータは即Blob化して参照を手放す（ブラウザ側でディスクへ退避され得る）。 */
+const ZIP_ENC=new TextEncoder();
+class ZipBuilder{
+  constructor(){
+    this.parts=[]; this.central=[]; this.offset=0; this.count=0;
+    const now=new Date();
+    this.dosTime=((now.getHours()&31)<<11)|((now.getMinutes()&63)<<5)|((now.getSeconds()>>1)&31);
+    this.dosDate=(((now.getFullYear()-1980)&127)<<9)|(((now.getMonth()+1)&15)<<5)|(now.getDate()&31);
+  }
+  add(name,data){ // data: Uint8Array（無圧縮で格納）
+    const nameBytes=ZIP_ENC.encode(name), crc=crc32(data), size=data.length;
     const lh=new DataView(new ArrayBuffer(30));
     lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(6,0x0800,true);
-    lh.setUint16(8,0,true); lh.setUint16(10,dosTime,true); lh.setUint16(12,dosDate,true);
+    lh.setUint16(8,0,true); lh.setUint16(10,this.dosTime,true); lh.setUint16(12,this.dosDate,true);
     lh.setUint32(14,crc,true); lh.setUint32(18,size,true); lh.setUint32(22,size,true);
     lh.setUint16(26,nameBytes.length,true); lh.setUint16(28,0,true);
-    chunks.push(new Uint8Array(lh.buffer),nameBytes,f.data);
+    this.parts.push(new Uint8Array(lh.buffer),nameBytes,new Blob([data]));
     const ch=new DataView(new ArrayBuffer(46));
     ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true); ch.setUint16(8,0x0800,true);
-    ch.setUint16(10,0,true); ch.setUint16(12,dosTime,true); ch.setUint16(14,dosDate,true);
+    ch.setUint16(10,0,true); ch.setUint16(12,this.dosTime,true); ch.setUint16(14,this.dosDate,true);
     ch.setUint32(16,crc,true); ch.setUint32(20,size,true); ch.setUint32(24,size,true);
-    ch.setUint16(28,nameBytes.length,true); ch.setUint32(42,offset,true);
-    central.push(new Uint8Array(ch.buffer),nameBytes);
-    offset+=30+nameBytes.length+size;
+    ch.setUint16(28,nameBytes.length,true); ch.setUint32(42,this.offset,true);
+    this.central.push(new Uint8Array(ch.buffer),nameBytes);
+    this.offset+=30+nameBytes.length+size;
+    this.count++;
   }
-  let cdSize=0; for(const c of central) cdSize+=c.length;
-  const eo=new DataView(new ArrayBuffer(22));
-  eo.setUint32(0,0x06054b50,true); eo.setUint16(8,files.length,true); eo.setUint16(10,files.length,true);
-  eo.setUint32(12,cdSize,true); eo.setUint32(16,offset,true);
-  return new Blob([...chunks,...central,new Uint8Array(eo.buffer)],{type:"application/zip"});
+  addText(name,text){ this.add(name,ZIP_ENC.encode(text)); }
+  finish(){
+    const eo=new DataView(new ArrayBuffer(22));
+    eo.setUint32(0,0x06054b50,true);
+    eo.setUint16(8,this.count,true); eo.setUint16(10,this.count,true);
+    eo.setUint32(12,this.central.reduce((sum,c)=>sum+c.length,0),true);
+    eo.setUint32(16,this.offset,true);
+    return new Blob([...this.parts,...this.central,new Uint8Array(eo.buffer)],{type:"application/zip"});
+  }
+}
+function buildZipBlob(files){ // files: [{name, data:Uint8Array}]
+  const builder=new ZipBuilder();
+  for(const f of files) builder.add(f.name,f.data);
+  return builder.finish();
 }
 function decodeText(bytes){
   try{ return new TextDecoder("utf-8",{fatal:true}).decode(bytes); }
@@ -844,10 +1025,27 @@ function decodeText(bytes){
     catch(e2){ return new TextDecoder("utf-8").decode(bytes); }
   }
 }
+/* キー順を無視した正規化。1件分だけを部品配列へ積んで最後に連結し、
+   再帰的な中間文字列を大量に作らない。呼び出し側は保持しないこと。 */
 function canonical(v){
-  if(v===null||typeof v!=="object") return JSON.stringify(v);
-  if(Array.isArray(v)) return "["+v.map(canonical).join(",")+"]";
-  return "{"+Object.keys(v).sort().map(k=>JSON.stringify(k)+":"+canonical(v[k])).join(",")+"}";
+  const parts=[];
+  (function walk(x){
+    if(x===null||typeof x!=="object"){ parts.push(JSON.stringify(x)); return; }
+    if(Array.isArray(x)){
+      parts.push("[");
+      x.forEach((el,i)=>{ if(i) parts.push(","); walk(el); });
+      parts.push("]");
+      return;
+    }
+    parts.push("{");
+    Object.keys(x).sort().forEach((k,i)=>{
+      if(i) parts.push(",");
+      parts.push(JSON.stringify(k)+":");
+      walk(x[k]);
+    });
+    parts.push("}");
+  })(v);
+  return parts.join("");
 }
 async function sha256Hex(text){
   if(crypto && crypto.subtle){
@@ -903,6 +1101,13 @@ function deepFind(obj,pred,depth,seen){
   return null;
 }
 function collectDetails(root){
+  // Horagai Bay 実データ形式はトップレベルに1件だけ入っている
+  if(isObj(root)&&(isObj(root.vsHistoryDetail)||isObj(root.coopHistoryDetail))){
+    return {
+      battles:isObj(root.vsHistoryDetail)? [root.vsHistoryDetail] : [],
+      salmons:isObj(root.coopHistoryDetail)? [root.coopHistoryDetail] : []
+    };
+  }
   const battles=[], salmons=[];
   const seen=new Set();
   function isBattle(o){ return isObj(o) && (isObj(o.myTeam)||Array.isArray(o.otherTeams)) && (o.vsRule||o.vsMode||o.judgement||o.vsStage); }
@@ -1179,13 +1384,51 @@ function classifyAndExtract(root,path){
   return out;
 }
 
+/* 一覧・検索・分析に必要な軽量サマリーだけを記録として保持する。
+   プレイヤー全員の詳細や画像URLなど重い情報は元JSON側にだけ置き、
+   詳細表示のときに1件だけ読み出して再抽出する。 */
+function summarize(data){
+  if(!data) return null;
+  return JSON.parse(JSON.stringify(summarizeRaw(data)));
+}
+function summarizeRaw(data){
+  if(data.kind==="battle"){
+    const weapons=new Set(data.weaponsAll||[]);
+    for(const t of data.teams||[]) for(const pl of t.players||[]){
+      if(pl.weapon&&pl.weapon.name) weapons.add(pl.weapon.name);
+    }
+    return {
+      kind:"battle", date:data.date, mode:data.mode, event:data.event||"",
+      tricolor:!!data.tricolor, rule:data.rule, judgement:data.judgement,
+      knockout:!!data.knockout, stage:data.stage,
+      teams:(data.teams||[]).map(t=>({color:t.color,ratio:t.ratio,score:t.score})),
+      awards:(data.awards||[]).map(a=>({name:a.name})),
+      myWeapon:data.myWeapon||"", weaponsAll:Array.from(weapons), me:data.me||null
+    };
+  }
+  return {
+    kind:"salmon", date:data.date, salmonKind:data.salmonKind, stage:data.stage,
+    danger:data.danger, clear:data.clear, grade:data.grade,
+    gradePoint:data.gradePoint, score:data.score, jobScore:data.jobScore,
+    golden:data.golden, red:data.red,
+    bosses:(data.bosses||[]).map(b=>({name:b.name,count:b.count})),
+    king:data.king? {name:data.king.name,result:data.king.result} : null,
+    me:data.me||null
+  };
+}
+function isHeavyData(d){
+  if(!d) return false;
+  if(d.kind==="battle") return (d.teams||[]).some(t=>t.players);
+  return !!(d.players||d.waves);
+}
+
 /* ================= state ================= */
 const state={
   tab:["battle","salmon","analysis"].includes(settings.tab)? settings.tab : "battle",
   records:[], trash:[], unknownCount:0, loaded:false,
   filters:{
-    battle:{q:"",sel:{},from:"",to:"",sort:"new",show:200},
-    salmon:{q:"",sel:{},from:"",to:"",sort:"new",show:200}
+    battle:{q:"",sel:{},from:"",to:"",sort:"new",show:60},
+    salmon:{q:"",sel:{},from:"",to:"",sort:"new",show:60}
   },
   analysis:{kind:"battle",period:"all",from:"",to:"",detail:"all",rankDir:"good"},
   scroll:{battle:0,salmon:0,analysis:0},
@@ -1200,35 +1443,78 @@ async function loadRecords(){
 }
 function recordsOf(type){ return state.records.filter(r=>r.type===type); }
 
-const EXTRACT_VERSION=2;
+const EXTRACT_VERSION=3;
+/* 既存データの移行。重い抽出済み詳細を持つ旧記録はサマリーへ変換し、
+   必要なら元JSONを少数ずつ読み直して再抽出する。全件を一度に載せない。 */
 async function migrateRecordsIfNeeded(force){
   try{
     const ver=await metaGet("extractVersion");
     if(!force&&ver>=EXTRACT_VERSION) return;
-    const all=await idbGetAll("records");
-    if(all.length){
-      const originals=await idbGetAll("originals");
-      const byHash=new Map(originals.map(o=>[o.hash,o]));
-      const updated=[];
-      for(const rec of all){
-        const orig=byHash.get(rec.hash);
-        if(!orig||!orig.text) continue;
-        let extracted;
-        try{ extracted=classifyAndExtract(JSON.parse(orig.text),rec.path); }catch(e){ continue; }
-        if(!extracted.length) continue;
-        const idxMatch=/#(\d+)$/.exec(rec.id||"");
-        const data=extracted[idxMatch?Number(idxMatch[1]):0]||extracted[0];
-        if(!data) continue;
-        updated.push({...rec,type:data.kind,date:data.date,data,
-          search:buildSearchText(data,(rec.path||"")+" "+fmtDate(data.date))});
+    const keys=await idbKeys("records");
+    for(let i=0;i<keys.length;i+=100){
+      const batch=await idbGetMany("records",keys.slice(i,i+100));
+      const updated=[], needOrig=[];
+      for(const rec of batch){
+        if(!rec) continue;
+        if(isHeavyData(rec.data)){
+          rec.data=summarize(rec.data);
+          rec.sv=EXTRACT_VERSION;
+          updated.push(rec);
+        }else if(rec.sv!==EXTRACT_VERSION&&(rec.type==="battle"||rec.type==="salmon")&&!rec.data){
+          needOrig.push(rec);
+        }else if(rec.sv!==EXTRACT_VERSION){
+          rec.sv=EXTRACT_VERSION;
+          updated.push(rec);
+        }
+      }
+      // 元JSONの読み直しは10件ずつ（1件が大きいため）
+      for(let j=0;j<needOrig.length;j+=10){
+        const sub=needOrig.slice(j,j+10);
+        const origs=await idbGetMany("originals",sub.map(r=>r.hash));
+        for(let k=0;k<sub.length;k++){
+          const rec=sub[k];
+          try{
+            const text=await originalText(origs[k]);
+            if(text){
+              const extracted=classifyAndExtract(JSON.parse(text),rec.path);
+              const m=/#(\d+)$/.exec(rec.id||"");
+              const data=extracted[m?Number(m[1]):0]||extracted[0];
+              if(data){
+                rec.type=data.kind; rec.date=data.date; rec.data=summarize(data);
+                rec.search=buildSearchText(data,(rec.path||"")+" "+fmtDate(data.date));
+              }
+            }
+          }catch(e){}
+          rec.sv=EXTRACT_VERSION;
+          updated.push(rec);
+        }
+        await sleep(0);
       }
       if(updated.length) await idbPutMany("records",updated);
+      if(keys.length>100) await sleep(0);
     }
     await metaSet("extractVersion",EXTRACT_VERSION);
   }catch(e){ /* 移行に失敗しても既存データで起動する */ }
 }
 /* ================= image cache ================= */
+/* 画像は詳細・プレイヤーパネルで必要なものだけ遅延読み込みする（一覧では読まない）。
+   object URLは上限付きで保持し、古いものから解放する。
+   IndexedDBが使えない環境では画像をメモリに溜めないようキャッシュ保存しない。 */
 const objectUrls=new Map();
+const OBJ_URL_CAP=48;
+function rememberObjectUrl(url,ou){
+  if(objectUrls.has(url)) objectUrls.delete(url);
+  objectUrls.set(url,ou);
+  while(objectUrls.size>OBJ_URL_CAP){
+    const oldest=objectUrls.keys().next().value;
+    URL.revokeObjectURL(objectUrls.get(oldest));
+    objectUrls.delete(oldest);
+  }
+}
+function revokeAllObjectUrls(){
+  for(const ou of objectUrls.values()) URL.revokeObjectURL(ou);
+  objectUrls.clear();
+}
 async function loadImageInto(wrap,url){
   if(!url) return;
   wrap.dataset.url=url;
@@ -1240,21 +1526,34 @@ async function loadImageInto(wrap,url){
   };
   img.onerror=showError;
   wrap.innerHTML=""; wrap.appendChild(img);
-  if(objectUrls.has(url)){ img.src=objectUrls.get(url); return; }
-  try{
-    const cached=await idbGet("images",url);
-    if(cached && cached.blob){
-      const ou=URL.createObjectURL(cached.blob);
-      objectUrls.set(url,ou); img.src=ou; return;
-    }
-  }catch(e){}
+  if(objectUrls.has(url)){
+    const ou=objectUrls.get(url);
+    objectUrls.delete(url); objectUrls.set(url,ou); // LRU更新
+    img.src=ou;
+    return;
+  }
+  const useCache=storageMode==="idb";
+  if(useCache){
+    try{
+      const cached=await idbGet("images",url);
+      if(cached&&cached.blob){
+        const ou=URL.createObjectURL(cached.blob);
+        rememberObjectUrl(url,ou);
+        img.src=ou;
+        return;
+      }
+    }catch(e){}
+  }
   try{
     const res=await fetch(url,{mode:"cors"});
     if(!res.ok) throw new Error("HTTP "+res.status);
     const blob=await res.blob();
-    try{ await idbPutMany("images",[{url,blob,size:blob.size,savedAt:Date.now()}]); }catch(e){}
+    if(useCache&&blob.size<=3*1024*1024){
+      try{ await idbPutMany("images",[{url,blob,size:blob.size,savedAt:Date.now()}]); }catch(e){}
+    }
     const ou=URL.createObjectURL(blob);
-    objectUrls.set(url,ou); img.src=ou;
+    rememberObjectUrl(url,ou);
+    img.src=ou;
   }catch(e){
     // CORS等でキャッシュできない場合は直接表示を試みる
     img.src=url;
@@ -1264,11 +1563,24 @@ function imgWrap(url,alt,cls){
   if(!url) return '<span class="imgwrap '+(cls||"")+'">'+icon("image")+'</span>';
   return '<span class="imgwrap '+(cls||"")+'" data-img="'+esc(url)+'" data-alt="'+esc(alt||"")+'"></span>';
 }
+let imgQueue=[], imgActive=0;
 function hydrateImages(root){
   $$("[data-img]",root||document).forEach(w=>{
-    if(w.dataset.done) return; w.dataset.done="1";
-    loadImageInto(w,w.dataset.img);
+    if(w.dataset.done) return;
+    w.dataset.done="1";
+    imgQueue.push(w);
   });
+  pumpImageQueue();
+}
+function pumpImageQueue(){
+  while(imgActive<4&&imgQueue.length){
+    const w=imgQueue.shift();
+    if(!w.isConnected) continue;
+    imgActive++;
+    loadImageInto(w,w.dataset.img)
+      .catch(()=>{})
+      .finally(()=>{ imgActive--; pumpImageQueue(); });
+  }
 }
 
 /* ================= navigation / main render ================= */
@@ -1307,14 +1619,12 @@ function dateInRange(date,f){
   return true;
 }
 function battleFilterValues(r){
-  const d=r.data;
-  const weapons=new Set();
-  for(const t of d.teams) for(const p of t.players) if(p.weapon.name) weapons.add(p.weapon.name);
-  return {mode:[d.mode],rule:[d.rule],stage:[d.stage],weapon:Array.from(weapons),
+  const d=r.data||{};
+  return {mode:[d.mode],rule:[d.rule],stage:[d.stage],weapon:d.weaponsAll||[],
           result:[d.judgement==="WIN"?"勝利":d.judgement==="LOSE"?"敗北":d.judgement==="DRAW"?"引き分け":""]};
 }
 function salmonFilterValues(r){
-  const d=r.data;
+  const d=r.data||{};
   const danger=d.danger==null?"": d.danger<100?"100%未満":d.danger<200?"100〜199%":d.danger<300?"200〜299%":"300%以上";
   return {kind:[d.salmonKind],stage:[d.stage],result:[d.clear===true?"クリア":d.clear===false?"失敗":""],
           danger:[danger],grade:[d.grade],king:[d.king?d.king.name:""]};
@@ -1323,16 +1633,31 @@ const FILTER_DEFS={
   battle:[["mode","モード"],["rule","ルール"],["stage","ステージ"],["weapon","ブキ"],["result","結果"]],
   salmon:[["kind","バイト種類"],["stage","ステージ"],["result","結果"],["danger","危険度"],["grade","評価"],["king","オカシラシャケ"]]
 };
+function filterMatch(r,type,cat,sel){
+  const d=r.data||{};
+  if(type==="battle"){
+    if(cat==="weapon") return sel.some(v=>(d.weaponsAll||[]).includes(v));
+    const value=cat==="mode"? d.mode : cat==="rule"? d.rule : cat==="stage"? d.stage
+      : d.judgement==="WIN"? "勝利" : d.judgement==="LOSE"? "敗北" : d.judgement==="DRAW"? "引き分け" : "";
+    return sel.includes(value);
+  }
+  if(cat==="danger"){
+    const value=d.danger==null? "" : d.danger<100? "100%未満" : d.danger<200? "100〜199%" : d.danger<300? "200〜299%" : "300%以上";
+    return sel.includes(value);
+  }
+  const value=cat==="kind"? d.salmonKind : cat==="stage"? d.stage : cat==="grade"? d.grade
+    : cat==="king"? (d.king?d.king.name:"")
+    : d.clear===true? "クリア" : d.clear===false? "失敗" : "";
+  return sel.includes(value);
+}
 function applyFilters(type){
   const f=state.filters[type], kws=keywordsOf(f.q);
-  const valFn=type==="battle"? battleFilterValues : salmonFilterValues;
+  const cats=Object.keys(f.sel).filter(cat=>f.sel[cat]&&f.sel[cat].length);
   let list=recordsOf(type).filter(r=>{
-    if(kws.length && !kws.every(k=>r.search.includes(k))) return false;
+    if(kws.length&&!kws.every(k=>(r.search||"").includes(k))) return false;
     if(!dateInRange(r.date,f)) return false;
-    const vals=valFn(r);
-    for(const cat of Object.keys(f.sel)){
-      const sel=f.sel[cat];
-      if(sel&&sel.length && !sel.some(s=>(vals[cat]||[]).includes(s))) return false;
+    for(const cat of cats){
+      if(!filterMatch(r,type,cat,f.sel[cat])) return false;
     }
     return true;
   });
@@ -1441,7 +1766,7 @@ function bindListEvents(){
     si.addEventListener("input",()=>{
       clearTimeout(searchTimer);
       searchTimer=setTimeout(()=>{
-        state.filters[type].q=si.value; state.filters[type].show=200;
+        state.filters[type].q=si.value; state.filters[type].show=60;
         const pos=si.selectionStart; render();
         const nsi=$("#searchInput"); if(nsi){ nsi.focus(); try{nsi.setSelectionRange(pos,pos);}catch(e){} }
       },300);
@@ -1451,7 +1776,7 @@ function bindListEvents(){
   const sb=$("#sortBtn"); if(sb) sb.addEventListener("click",()=>{
     const f=state.filters[type]; f.sort=f.sort==="new"?"old":"new"; render();
   });
-  const mb=$("#moreBtn"); if(mb) mb.addEventListener("click",()=>{ state.filters[type].show+=200; render(); });
+  const mb=$("#moreBtn"); if(mb) mb.addEventListener("click",()=>{ state.filters[type].show+=60; render(); });
   const ei=$("#emptyImportBtn"); if(ei) ei.addEventListener("click",()=>$("#zipInput").click());
   $$("[data-open]").forEach(el=>el.addEventListener("click",()=>{
     state.scroll[type]=window.scrollY;
@@ -1558,7 +1883,7 @@ function openFilterSheet(type){
       draftFrom=""; draftTo=""; draw();
     });
     $("#fApply").addEventListener("click",()=>{
-      f.sel=draft; f.from=draftFrom; f.to=draftTo; f.show=200;
+      f.sel=draft; f.from=draftFrom; f.to=draftTo; f.show=60;
       closeSheet(); render();
     });
   }
@@ -1575,12 +1900,25 @@ function detailHeader(title,ids,id,extraBtns){
           +'<button id="dNext" aria-label="次の記録" '+(idx<0||idx>=ids.length-1?"disabled":"")+">"+icon("chevron_right")+"</button>" : "")
     +"</div>";
 }
-function openDetail(type,id,ids,opts){
+let detailSeq=0;
+/* 詳細は元JSONを1件だけ読み出して再抽出する（全件保持しない）。 */
+async function loadDetailData(rec){
+  if(isHeavyData(rec.data)) return rec.data;
+  try{
+    const orig=await idbGet("originals",rec.hash);
+    const text=await originalText(orig);
+    if(!text) return null;
+    const extracted=classifyAndExtract(JSON.parse(text),rec.path);
+    const m=/#(\d+)$/.exec(rec.id||"");
+    return extracted[m?Number(m[1]):0]||extracted[0]||null;
+  }catch(e){ return null; }
+}
+async function openDetail(type,id,ids,opts){
   opts=opts||{};
   const rec=(opts.fromTrash? state.trash : state.records).find(r=>r.id===id)
     || state.records.find(r=>r.id===id) || state.trash.find(r=>r.id===id);
   if(!rec){ toast("記録が見つかりませんでした"); return; }
-  const body=type==="battle"? battleDetailBody(rec) : salmonDetailBody(rec);
+  const seq=++detailSeq;
   let extra="";
   if(opts.fromTrash){
     extra='<button id="dJson" aria-label="JSON閲覧">'+icon("data_object")+"</button>";
@@ -1594,8 +1932,11 @@ function openDetail(type,id,ids,opts){
       +'<div class="row" style="margin-top:12px"><button class="btn primary grow" id="dRestore">'+icon("restore_from_trash")+"復元</button>"
       +'<button class="btn danger grow" id="dPurge">'+icon("delete_forever")+"完全削除</button></div></div>";
   }
-  openPage(detailHeader(fmtDate(rec.date),ids,id,extra)+'<div class="pagebody">'+trashBar+body+"</div>");
+  openPage(detailHeader(fmtDate(rec.date),ids,id,extra)
+    +'<div class="pagebody">'+trashBar
+    +'<div id="detailBody"><div class="empty">'+icon("hourglass_top","spin")+"<h3>読み込み中…</h3></div></div></div>");
   $("#dBack").addEventListener("click",()=>{
+    detailSeq++;
     if(opts.onBack) opts.onBack(); else closePage();
   });
   const prev=$("#dPrev"), next=$("#dNext");
@@ -1619,13 +1960,28 @@ function openDetail(type,id,ids,opts){
       if(opts.onBack) opts.onBack(); else closePage();
     }
   });
-  bindPlayerTaps(rec);
+  const data=await loadDetailData(rec);
+  if(seq!==detailSeq) return; // 別の記録へ移動済み
+  const bodyEl=$("#detailBody");
+  if(!bodyEl) return;
+  if(data){
+    bodyEl.innerHTML=type==="battle"? battleDetailBody(rec,data) : salmonDetailBody(rec,data);
+    hydrateImages(bodyEl);
+    bindPlayerTaps(rec,data);
+  }else{
+    const d=rec.data||{};
+    bodyEl.innerHTML='<div class="card"><p class="muted">元のJSONを読み込めなかったため、詳細を表示できません。</p>'
+      +'<div class="kv"><span>記録日時</span><b>'+fmtDate(rec.date)+"</b></div>"
+      +(d.stage? '<div class="kv"><span>ステージ</span><b>'+esc(d.stage)+"</b></div>" : "")
+      +(d.mode? '<div class="kv"><span>モード</span><b>'+esc(d.mode)+"</b></div>" : "")
+      +(d.salmonKind? '<div class="kv"><span>バイト種類</span><b>'+esc(d.salmonKind)+"</b></div>" : "")
+      +"</div>";
+  }
 }
-function battleDetailBody(rec){
-  const d=rec.data;
+function battleDetailBody(rec,d){
   const ratios=d.teams.map(t=>t.ratio);
   const hasRatio=ratios.some(v=>v!=null);
-  const isTurf=d.rule.includes("ナワバリ")||d.tricolor;
+  const isTurf=(d.rule||"").includes("ナワバリ")||d.tricolor;
   let scoreLine="";
   if(isTurf&&hasRatio) scoreLine=d.teams.map(t=>t.ratio!=null?(t.ratio*100).toFixed(1)+"%":"—").join("  -  ");
   else if(d.teams.some(t=>t.score!=null)) scoreLine=d.teams.map(t=>t.score!=null?t.score:"—").join("  -  ");
@@ -1689,8 +2045,7 @@ function battlePlayerRow(p,color,ti,pi){
     +'<span class="stats">'+st(p.kill,"K")+st(p.assist,"A")+st(p.death,"D")+st(p.special,"SP")+st(p.paint,"P")+"</span>"
     +"</button>";
 }
-function salmonDetailBody(rec){
-  const d=rec.data;
+function salmonDetailBody(rec,d){
   let html='<div class="stagehero">'
     +(d.stageImage? imgWrap(d.stageImage,d.stage,"cover") : "")
     +'<div class="meta"><div class="stname">'+esc(d.stage||"ステージ不明")+"</div>"
@@ -1746,14 +2101,14 @@ function salmonPlayerRow(p,pi,waveNum){
     +(p.special? '<span class="witem">'+imgWrap(p.special.image,p.special.name)+"</span>" : "")
     +"</span></span></button>";
 }
-function bindPlayerTaps(rec){
+function bindPlayerTaps(rec,data){
   $$("[data-bplayer]").forEach(el=>el.addEventListener("click",()=>{
     const [ti,pi]=el.dataset.bplayer.split("-").map(Number);
-    const p=rec.data.teams[ti]&&rec.data.teams[ti].players[pi];
+    const p=data.teams[ti]&&data.teams[ti].players[pi];
     if(p) openBattlePlayerPanel(p);
   }));
   $$("[data-splayer]").forEach(el=>el.addEventListener("click",()=>{
-    const p=rec.data.players[Number(el.dataset.splayer)];
+    const p=data.players[Number(el.dataset.splayer)];
     if(p) openSalmonPlayerPanel(p);
   }));
 }
@@ -1840,8 +2195,12 @@ $("#zipInput").addEventListener("change",e=>{
 });
 function openImportConfirm(){
   function draw(){
+    const totalBytes=pendingFiles.reduce((sum,f)=>sum+(f.size||0),0);
     openModal("<h3>ZIPインポートの確認</h3>"
-      +'<p class="muted">選択したZIP（'+pendingFiles.length+" 件）を古い順に取り込みます。追加したい場合はキャンセルして選び直してください。</p>"
+      +'<p class="muted">選択したZIP（'+pendingFiles.length+" 件 / 合計 "+fmtBytes(totalBytes)+"）を古い順に取り込みます。追加したい場合はキャンセルして選び直してください。</p>"
+      +(storageMode!=="idb"&&totalBytes>20*1024*1024
+        ? '<div class="warnbox">この表示環境ではデータを端末に十分保存できないため、大きいZIPの取り込みは途中でページが落ちる可能性があります。通常のブラウザ（GitHub Pages等）で開いて取り込むことをおすすめします。</div>'
+        : "")
       +'<div class="errlist" style="max-height:300px">'
       +(pendingFiles.length? pendingFiles.map((f,i)=>'<div class="row"><span class="grow" style="word-break:break-all">'+esc(f.name)+'<br><span class="muted small">'+fmtBytes(f.size)+"</span></span>"
         +'<button class="btn" data-remove="'+i+'">解除</button></div>').join("") : "<div>ZIPが選択されていません</div>")
@@ -1864,48 +2223,96 @@ function renderImportPanel(job){
   if(!job){ panel.classList.remove("open"); panel.innerHTML=""; return; }
   panel.classList.add("open");
   const pct=job.total? Math.min(100,Math.round(job.done/job.total*100)) : 0;
-  panel.innerHTML='<div class="row"><b class="grow">インポート中 '+pct+"%</b>"
+  panel.innerHTML='<div class="row"><b class="grow">インポート中 '+(job.finalizing? "" : pct+"%")+"</b>"
     +'<button id="impMin" aria-label="最小化・展開">'+icon(job.minimized?"expand_less":"expand_more")+"</button>"
-    +'<button id="impCancelBtn" style="font-weight:800">キャンセル</button></div>'
-    +'<div class="progressbar" style="margin:8px 0"><div style="width:'+pct+'%"></div></div>'
+    +(job.finalizing
+      ? '<button id="impCancelBtn" disabled style="opacity:.5;font-weight:800">保存中…</button>'
+      : '<button id="impCancelBtn" style="font-weight:800">キャンセル</button>')
+    +"</div>"
+    +'<div class="progressbar" style="margin:8px 0"><div style="width:'+(job.finalizing?100:pct)+'%"></div></div>'
     +(job.minimized? "" :
       '<div class="small" style="opacity:.85">'+esc(job.stage||"")+(job.currentZip?"<br>"+esc(job.currentZip):"")
       +"<br>読み込み "+job.read.toLocaleString()+" / 保存 "+job.saved.toLocaleString()
-      +" / 重複 "+job.dup.toLocaleString()+" / エラー "+job.errors.length.toLocaleString()+"</div>");
+      +" / 重複 "+job.dup.toLocaleString()+" / エラー "+job.errorCount.toLocaleString()+"</div>");
   $("#impMin").addEventListener("click",()=>{ job.minimized=!job.minimized; renderImportPanel(job); });
-  $("#impCancelBtn").addEventListener("click",async()=>{
+  const cancelBtn=$("#impCancelBtn");
+  if(cancelBtn&&!job.finalizing) cancelBtn.addEventListener("click",async()=>{
     if(await confirmModal("インポートをキャンセル","今回取り込み中のデータを破棄します。既存のデータは変更されません。","キャンセルする",true)){
       job.cancelled=true;
     }
   });
 }
+/* 大きいZIPで落ちやすい環境・容量不足が見込まれる場合に事前確認する */
+async function importWarnings(files){
+  await ensureStorage();
+  const totalBytes=files.reduce((sum,f)=>sum+(f.size||0),0);
+  if(storageMode!=="idb"&&totalBytes>20*1024*1024){
+    const msg=storageMode==="memory"
+      ? "この表示環境ではデータを端末に保存できないため、大きいZIP（"+fmtBytes(totalBytes)+"）の取り込みは途中でページが落ちる可能性が高く、閉じると記録も消えます。通常のブラウザ（GitHub Pages等）で開いて取り込むことをおすすめします。それでも続けますか？"
+      : "この表示環境の保存方式（"+storageModeLabel()+"）では、大きいZIP（"+fmtBytes(totalBytes)+"）の取り込み・保存に時間がかかり、途中でページが落ちる可能性があります。通常のブラウザで開いて取り込むことをおすすめします。それでも続けますか？";
+    return confirmModal("大きいZIPの取り込み",msg,"続ける",true);
+  }
+  if(storageMode==="idb"&&typeof navigator!=="undefined"&&navigator.storage&&navigator.storage.estimate){
+    try{
+      const est=await navigator.storage.estimate();
+      const avail=(est.quota||0)-(est.usage||0);
+      if(est.quota&&avail<totalBytes){
+        return confirmModal("保存容量の確認",
+          "端末の保存容量の空き（推定 "+fmtBytes(avail)+"）がZIPのサイズ（"+fmtBytes(totalBytes)+"）より少ないため、取り込みに失敗する可能性があります。続けますか？",
+          "続ける",true);
+      }
+    }catch(e){}
+  }
+  return true;
+}
+/* インポートはZIPを全体読み込みせず、エントリを1件ずつ
+   「展開→解析→ハッシュ→抽出→サマリー化→バッチ保存」して参照を手放す。
+   ZIP本体のコピーは保存せず、進捗メタデータのみ残す（再開時はZIP選び直し）。 */
 async function runImport(files,opts){
   opts=opts||{};
   if(state.importing){ toast("インポート実行中です"); return; }
-  const job={cancelled:false,minimized:false,total:0,done:0,read:0,saved:0,dup:0,errors:[],stage:"準備中",currentZip:"",perZip:[]};
+  if(!(await importWarnings(files))) return;
+  const job={cancelled:false,minimized:false,finalizing:false,total:0,done:0,read:0,saved:0,dup:0,
+             errors:[],errorCount:0,stage:"準備中",currentZip:"",perZip:[],lastRender:0};
   state.importing=job;
+  const progress=force=>{
+    const now=Date.now();
+    if(force||now-job.lastRender>=150){
+      job.lastRender=now;
+      renderImportPanel(job);
+    }
+  };
+  const pushError=(file,reason)=>{
+    job.errorCount++;
+    if(job.errors.length<500) job.errors.push({file,reason,result:"スキップ"});
+  };
   renderImportPanel(job);
+  let zipData=null, seenHashes=null, existingHashes=null;
   try{
     try{
-      if(storagePersistent&&navigator.storage&&navigator.storage.persist){
+      if(storagePersistent&&typeof navigator!=="undefined"&&navigator.storage&&navigator.storage.persist){
         const pr=navigator.storage.persist();
         if(pr&&pr.catch) pr.catch(()=>{});
       }
     }catch(e){}
     await idbClear("stagingRecords"); await idbClear("stagingOriginals");
-    await metaSet("importInProgress",{startedAt:Date.now(),files:files.map(f=>f.name),mode:opts.mode});
-    // 既存ハッシュ集合（全置換の場合は空から）
-    const existingHashes=new Set();
+    await metaSet("importInProgress",{
+      startedAt:Date.now(),
+      files:files.map(f=>({name:f.name,size:f.size||0})),
+      mode:opts.mode
+    });
+    // 既存ハッシュ集合（文字列のみ保持。全置換の場合は空から）
+    existingHashes=new Set();
     if(opts.mode!=="replace"){
       for(const h of await idbKeys("originals")) existingHashes.add(h);
     }
-    // まず全ZIPのエントリ数を数えて進捗の分母にする
-    const zipData=[];
+    // まず全ZIPのエントリ一覧（メタデータのみ）を得て進捗の分母にする。
+    // ZIP本体は読み込まない。
+    zipData=[];
     for(const file of files){
-      job.stage="ZIPを確認中"; job.currentZip=file.name; renderImportPanel(job);
-      const buf=await file.arrayBuffer();
+      job.stage="ZIPを確認中"; job.currentZip=file.name; progress(true);
       let entries;
-      try{ entries=parseZipEntries(buf); }
+      try{ entries=await readZipIndex(file); }
       catch(e){ throw new Error("「"+file.name+"」を読み取れませんでした："+friendlyError(e,"ZIPファイルとして読み取れませんでした")); }
       const jsonEntries=entries.filter(en=>{
         const nm=en.name.toLowerCase();
@@ -1924,60 +2331,76 @@ async function runImport(files,opts){
         const originals=jsonEntries.filter(en=>/(^|\/)original\//.test(en.name.toLowerCase()));
         if(originals.length) use=originals;
       }
-      zipData.push({file,buf,entries:use});
+      zipData.push({file,entries:use});
       job.total+=use.length;
     }
-    const seenHashes=new Set(existingHashes);
-    let stageRecords=[], stageOriginals=[];
+    progress(true);
+    seenHashes=new Set(existingHashes);
+    let stageRecords=[], stageOriginals=[], stageBytes=0;
     const flush=async()=>{
-      if(stageRecords.length){ await idbPutMany("stagingRecords",stageRecords); stageRecords=[]; }
+      // 元JSONを先に保存し、記録だけが残る状態を作らない
       if(stageOriginals.length){ await idbPutMany("stagingOriginals",stageOriginals); stageOriginals=[]; }
+      if(stageRecords.length){ await idbPutMany("stagingRecords",stageRecords); stageRecords=[]; }
+      stageBytes=0;
     };
     for(const zd of zipData){
       const per={name:zd.file.name,battle:0,salmon:0,unknown:0,dup:0,err:0};
       job.perZip.push(per);
       job.currentZip=zd.file.name;
+      job.stage="JSONを読み込み中";
+      progress(true);
       for(const entry of zd.entries){
         if(job.cancelled) break;
-        job.stage="JSONを読み込み中";
+        let text=null, parsed=null;
         try{
-          const bytes=await extractEntry(zd.buf,entry);
-          const text=decodeText(bytes);
-          let parsed;
+          text=await readEntryText(zd.file,entry);
           try{ parsed=JSON.parse(text); }
           catch(e){
-            job.errors.push({file:entry.name,reason:"JSONとして解析できませんでした",result:"スキップ"});
-            per.err++; job.done++; continue;
+            pushError(entry.name,"JSONとして解析できませんでした");
+            per.err++; job.done++; progress(); continue;
           }
           job.read++;
           const hash=await sha256Hex(canonical(parsed));
-          if(seenHashes.has(hash)){ job.dup++; per.dup++; job.done++; continue; }
+          if(seenHashes.has(hash)){ job.dup++; per.dup++; job.done++; progress(); continue; }
           seenHashes.add(hash);
           const extracted=classifyAndExtract(parsed,entry.name);
-          stageOriginals.push({hash,path:entry.name,zipName:zd.file.name,text,size:text.length,paths:[entry.name]});
+          const entrySize=entry.size||text.length;
+          stageOriginals.push(makeOriginal(hash,entry.name,zd.file.name,text,entrySize));
           if(!extracted.length){
-            stageRecords.push({id:hash+"#0",hash,type:"unknown",date:null,path:entry.name,size:text.length,deletedAt:null,data:null,search:""});
+            stageRecords.push({id:hash+"#0",hash,type:"unknown",date:null,path:entry.name,
+              size:entrySize,deletedAt:null,data:null,search:"",sv:EXTRACT_VERSION});
             per.unknown++;
           }else{
             extracted.forEach((data,i)=>{
               stageRecords.push({
-                id:hash+"#"+i,hash,type:data.kind,date:data.date,path:entry.name,size:text.length,
-                deletedAt:null,data,search:buildSearchText(data,entry.name+" "+fmtDate(data.date))
+                id:hash+"#"+i,hash,type:data.kind,date:data.date,path:entry.name,size:entrySize,
+                deletedAt:null,data:summarize(data),sv:EXTRACT_VERSION,
+                search:buildSearchText(data,entry.name+" "+fmtDate(data.date))
               });
               if(data.kind==="battle") per.battle++; else per.salmon++;
             });
           }
           job.saved++;
-          if(stageRecords.length>=100) await flush();
+          stageBytes+=entrySize;
+          // 件数とバイト数の両方でバッチを区切り、UIへ制御を返す
+          if(stageRecords.length>=25||stageBytes>=2*1024*1024){
+            await flush();
+            progress();
+            await sleep(0);
+          }
         }catch(e){
-          job.errors.push({file:entry.name,reason:friendlyError(e,"読み込みに失敗しました"),result:"スキップ"});
+          pushError(entry.name,friendlyError(e,"読み込みに失敗しました"));
           per.err++;
+        }finally{
+          text=null; parsed=null; // 次のエントリへ進む前に参照を手放す
         }
         job.done++;
-        if(job.done%20===0){ renderImportPanel(job); await sleep(0); }
+        progress();
+        if(job.done%10===0) await sleep(0);
       }
+      zd.entries=null;
       await flush();
-      renderImportPanel(job);
+      progress(true);
       if(job.cancelled) break;
     }
     if(job.cancelled){
@@ -1987,15 +2410,20 @@ async function runImport(files,opts){
       toast("インポートをキャンセルしました。既存データは変更されていません");
       return;
     }
-    // 確定
-    job.stage="データを保存中"; renderImportPanel(job);
+    // 確定（バッチ移動。ここからはキャンセル不可）
+    job.finalizing=true;
+    job.stage="データを保存中"; progress(true);
     if(opts.mode==="replace"){
       const staged=await idbCount("stagingRecords");
       if(staged===0) throw new Error("復元できる記録が見つかりませんでした。既存データは維持されています");
       await idbClear("records"); await idbClear("originals");
     }
-    await moveStore("stagingOriginals","originals");
-    await moveStore("stagingRecords","records");
+    const moveProgress=label=>(done,total)=>{
+      job.stage="データを保存中（"+label+" "+done.toLocaleString()+" / "+total.toLocaleString()+"）";
+      progress();
+    };
+    await moveStore("stagingOriginals","originals",moveProgress("元JSON"));
+    await moveStore("stagingRecords","records",moveProgress("記録"));
     await metaSet("importInProgress",null);
     await addImportHistory(job,"done");
     await loadRecords();
@@ -2010,6 +2438,9 @@ async function runImport(files,opts){
       +'<div class="modalbtns"><button class="btn primary" id="impErrClose">閉じる</button></div>',false);
     $("#impErrClose").addEventListener("click",closeModal);
   }finally{
+    if(zipData) zipData.length=0;
+    if(seenHashes) seenHashes.clear();
+    if(existingHashes) existingHashes.clear();
     state.importing=null;
     renderImportPanel(null);
   }
@@ -2020,7 +2451,7 @@ async function addImportHistory(job,status){
     date:Date.now(),status,
     perZip:job.perZip,totalBattle:job.perZip.reduce((s,p)=>s+p.battle,0),
     totalSalmon:job.perZip.reduce((s,p)=>s+p.salmon,0),
-    dup:job.dup,err:job.errors.length
+    dup:job.dup,err:job.errorCount
   });
   await metaSet("importHistory",hist.slice(0,50));
 }
@@ -2032,10 +2463,10 @@ function showImportResult(job){
     +job.perZip.map(p=>'<div class="kv"><span style="word-break:break-all">'+esc(p.name)+"</span><b>バトル +"+p.battle+" / サーモン +"+p.salmon
       +(p.dup?" / 重複 "+p.dup:"")+(p.err?" / エラー "+p.err:"")+"</b></div>").join("")
     +'<div class="kv"><span>合計</span><b>バトル +'+tb+" / サーモンラン +"+ts
-    +(tu?" / 未対応JSON "+tu+" 件を保存":"")+" / 重複 "+job.dup+" / エラー "+job.errors.length+"</b></div>"
+    +(tu?" / 未対応JSON "+tu+" 件を保存":"")+" / 重複 "+job.dup+" / エラー "+job.errorCount+"</b></div>"
     +(job.errors.length? '<h2 class="sec">エラー一覧</h2><div class="errlist">'
       +job.errors.slice(0,200).map(e=>"<div>"+esc(e.file)+"<br><span class='muted'>"+esc(e.reason)+"（"+esc(e.result)+"）</span></div>").join("")
-      +(job.errors.length>200? "<div>ほか "+(job.errors.length-200)+" 件</div>":"")+"</div>" : "")
+      +(job.errorCount>200? "<div>ほか "+(job.errorCount-200).toLocaleString()+" 件</div>":"")+"</div>" : "")
     +'<div class="modalbtns"><button class="btn primary" id="impDoneClose">閉じる</button></div>',false);
   $("#impDoneClose").addEventListener("click",closeModal);
 }
@@ -2303,9 +2734,9 @@ async function restoreFromTrash(recs){
 }
 async function purgeRecords(recs){
   await idbDeleteMany("records",recs.map(r=>r.id));
-  // 同じ元JSONを参照する記録が他になければ original も削除
-  const remaining=await idbGetAll("records");
-  const usedHashes=new Set(remaining.map(r=>r.hash));
+  // 同じ元JSONを参照する記録が他になければ original も削除（ハッシュ集合だけ集める）
+  const usedHashes=new Set();
+  await idbIterate("records",r=>{ usedHashes.add(r.hash); });
   const orphanHashes=Array.from(new Set(recs.map(r=>r.hash))).filter(h=>!usedHashes.has(h));
   if(orphanHashes.length) await idbDeleteMany("originals",orphanHashes);
   await loadRecords();
@@ -2424,7 +2855,7 @@ async function openDataManagement(){
   $("#restoreBtn").addEventListener("click",()=>$("#restoreInput").click());
   $("#clearImgBtn").addEventListener("click",async()=>{
     if(await confirmModal("画像キャッシュ削除","保存済みの画像をすべて削除します。記録は削除されません。","削除する")){
-      await idbClear("images"); objectUrls.clear();
+      await idbClear("images"); revokeAllObjectUrls(); imgQueue=[];
       toast("画像キャッシュを削除しました"); openDataManagement();
     }
   });
@@ -2441,15 +2872,18 @@ async function deleteCategory(type){
   }
 }
 async function deleteAllData(){
-  const all=await idbGetAll("records");
-  const active=all.filter(r=>!r.deletedAt);
-  if(!active.length){ toast("削除できる記録がありません"); return; }
-  const b=active.filter(r=>r.type==="battle").length;
-  const s=active.filter(r=>r.type==="salmon").length;
-  const u=active.filter(r=>r.type==="unknown").length;
+  const stubs=[];
+  let activeBytes=0;
+  await idbIterate("records",r=>{
+    if(!r.deletedAt){ stubs.push({id:r.id,type:r.type}); activeBytes+=r.size||0; }
+  });
+  if(!stubs.length){ toast("削除できる記録がありません"); return; }
+  const b=stubs.filter(r=>r.type==="battle").length;
+  const sm=stubs.filter(r=>r.type==="salmon").length;
+  const u=stubs.filter(r=>r.type==="unknown").length;
   openModal("<h3>すべて削除</h3>"
     +'<div class="kv"><span>バトル</span><b>'+b.toLocaleString()+" 件</b></div>"
-    +'<div class="kv"><span>サーモンラン</span><b>'+s.toLocaleString()+" 件</b></div>"
+    +'<div class="kv"><span>サーモンラン</span><b>'+sm.toLocaleString()+" 件</b></div>"
     +'<div class="kv"><span>未対応JSON</span><b>'+u.toLocaleString()+" 件</b></div>"
     +'<p class="muted">すべてゴミ箱へ移動します。確認のため「すべて削除」と入力してください。</p>'
     +'<input type="text" class="txt" id="delAllInput" placeholder="すべて削除">'
@@ -2459,9 +2893,25 @@ async function deleteAllData(){
   $("#delAllCancel").addEventListener("click",closeModal);
   $("#delAllOk").addEventListener("click",async()=>{
     closeModal();
-    if(await moveToTrash(active)){ toast("すべてゴミ箱へ移動しました"); openDataManagement(); }
+    const limit=(settings.trashLimitMB||500)*1024*1024;
+    if(trashBytes()+activeBytes>limit){
+      toast("ゴミ箱の容量上限に達しているため移動できません。ゴミ箱を空けるか上限を変更してください");
+      return;
+    }
+    const now=Date.now();
+    for(let i=0;i<stubs.length;i+=200){
+      const recs=await idbGetMany("records",stubs.slice(i,i+200).map(r=>r.id));
+      const updated=recs.filter(r=>r&&!r.deletedAt).map(r=>({...r,deletedAt:now}));
+      if(updated.length) await idbPutMany("records",updated);
+      await sleep(0);
+    }
+    await loadRecords();
+    toast("すべてゴミ箱へ移動しました");
+    openDataManagement();
   });
 }
+/* バックアップも元JSONを少数ずつ読み、ZIPへ1ファイルずつ追加する。
+   全記録・全JSONをメモリへ載せない。 */
 async function confirmBackup(){
   const total=state.records.length+state.unknownCount;
   if(!total){ toast("バックアップできる記録がありません"); return; }
@@ -2470,34 +2920,63 @@ async function confirmBackup(){
   if(!ok) return;
   toast("バックアップを作成中…");
   try{
-    const enc=new TextEncoder();
-    const [allRecords,allOriginals]=await Promise.all([idbGetAll("records"),idbGetAll("originals")]);
-    const records=allRecords.filter(r=>!r.deletedAt);
-    const activeHashes=new Set(records.map(r=>r.hash));
-    const originals=allOriginals.filter(o=>activeHashes.has(o.hash));
-    const files=[];
-    const manifest={app:"Horagai Bay Viewer",version:"1.0.0",createdAt:new Date().toISOString(),
-      battles:records.filter(r=>r.type==="battle").length,
-      salmon:records.filter(r=>r.type==="salmon").length,
-      unknown:records.filter(r=>r.type==="unknown").length,
-      originals:originals.length};
-    files.push({name:"manifest.json",data:enc.encode(JSON.stringify(manifest,null,2))});
-    for(const r of records){
-      if(r.type==="battle"||r.type==="salmon"){
-        files.push({name:(r.type==="battle"?"battles/":"salmon/")+r.id.replace(/[^a-zA-Z0-9_-]/g,"_")+".json",
-                    data:enc.encode(JSON.stringify(r.data,null,2))});
-      }
-    }
+    // 有効な記録の軽量スタブだけ集める
+    const byHash=new Map();
+    let battles=0, salmons=0, unknowns=0;
+    await idbIterate("records",r=>{
+      if(r.deletedAt) return;
+      if(r.type==="battle") battles++;
+      else if(r.type==="salmon") salmons++;
+      else unknowns++;
+      if(!byHash.has(r.hash)) byHash.set(r.hash,[]);
+      byHash.get(r.hash).push({id:r.id,type:r.type,path:r.path});
+    });
+    const builder=new ZipBuilder();
     const usedNames=new Set();
-    for(const o of originals){
-      let name="original/"+(o.path||o.hash+".json").replace(/^\/+/,"");
-      if(usedNames.has(name)) name="original/"+o.hash.slice(0,12)+"_"+name.split("/").pop();
-      usedNames.add(name);
-      files.push({name,data:enc.encode(o.text)});
+    const hashes=Array.from(byHash.keys());
+    let originals=0, lastToast=0;
+    for(let i=0;i<hashes.length;i+=10){
+      const batch=await idbGetMany("originals",hashes.slice(i,i+10));
+      for(let j=0;j<batch.length;j++){
+        const o=batch[j];
+        if(!o) continue;
+        const text=await originalText(o);
+        if(text==null) continue;
+        originals++;
+        let name="original/"+(o.path||o.hash+".json").replace(/^\/+/, "");
+        if(usedNames.has(name)) name="original/"+o.hash.slice(0,12)+"_"+name.split("/").pop();
+        usedNames.add(name);
+        builder.addText(name,text);
+        // 抽出済み詳細もこの1件分だけ作って追加する
+        const stubs=byHash.get(hashes[i+j])||[];
+        const needDetail=stubs.filter(st=>st.type==="battle"||st.type==="salmon");
+        if(needDetail.length){
+          let extracted=[];
+          try{ extracted=classifyAndExtract(JSON.parse(text),o.path); }catch(e){}
+          for(const st of needDetail){
+            const m=/#(\d+)$/.exec(st.id||"");
+            const data=extracted[m?Number(m[1]):0]||extracted[0];
+            if(data){
+              builder.addText((st.type==="battle"?"battles/":"salmon/")
+                +st.id.replace(/[^a-zA-Z0-9_-]/g,"_")+".json",
+                JSON.stringify(data,null,2));
+            }
+          }
+        }
+      }
+      const now=Date.now();
+      if(now-lastToast>=1000){
+        lastToast=now;
+        toast("バックアップを作成中… "+Math.min(hashes.length,i+10).toLocaleString()+" / "+hashes.length.toLocaleString());
+      }
+      await sleep(0);
     }
-    const blob=buildZipBlob(files);
-    const d=new Date(),p=n=>String(n).padStart(2,"0");
-    const fname="HoragaiBackup_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())+".zip";
+    const manifest={app:"Horagai Bay Viewer",version:"1.0.2",createdAt:new Date().toISOString(),
+      battles,salmon:salmons,unknown:unknowns,originals};
+    builder.addText("manifest.json",JSON.stringify(manifest,null,2));
+    const blob=builder.finish();
+    const d=new Date(),pad=n=>String(n).padStart(2,"0");
+    const fname="HoragaiBackup_"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds())+".zip";
     downloadBlob(blob,fname);
     openModal("<h3>バックアップ完了</h3><p>「"+esc(fname)+"」（"+fmtBytes(blob.size)+"）を保存しました。</p>"
       +'<div class="modalbtns"><button class="btn primary" id="bkClose">閉じる</button></div>');
@@ -2526,23 +3005,24 @@ $("#restoreInput").addEventListener("change",e=>{
 function openAppInfo(){
   openPage(settingsHeader("アプリ情報")+'<div class="pagebody">'
     +'<div class="card"><div class="kv"><span>アプリ名</span><b>Horagai Bay Viewer</b></div>'
-    +'<div class="kv"><span>バージョン</span><b>1.0.1</b></div>'
+    +'<div class="kv"><span>バージョン</span><b>1.0.2</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.0.2</span><b>大きいZIP（数千件規模）でもページが落ちにくいよう、ZIPを1件ずつ読み込む方式に変更し、記録は軽量サマリーで保持・一覧は段階表示に最適化</b></div>'
     +'<div class="kv"><span>1.0.1</span><b>IndexedDBが使えない表示環境でも起動・インポート・閲覧・分析・バックアップ書き出しができるよう、保存層に自動フォールバックを追加</b></div>'
     +'<div class="kv"><span>1.0.0</span><b>初版：ZIPインポート、バトル／サーモンラン閲覧、分析、バックアップ・復元、ゴミ箱、画像キャッシュ</b></div></div>'
     +'<h2 class="sec">この環境での未対応・制限</h2><div class="card">'
     +'<p class="muted">・Service Workerによる完全オフライン化は、この表示環境では登録できないため未対応です（保存済み記録の閲覧自体は端末内で完結します）。<br>'
-    +"・インポート中断時は、未確定データを一時保存し、次回起動時に確定／破棄／ZIPの選び直しを選べます。ZIP本体そのものの自動再開は未対応です。<br>"
+    +"・インポート中断時は、未確定データを一時保存し、次回起動時に確定／破棄／ZIPの選び直しを選べます。ZIP本体そのものは保存しないため、自動再開は未対応です（選び直せば取り込み済み分は重複判定でスキップされます）。<br>"
     +"・画像は初回表示時に端末へ保存を試みます。配信元の制限で保存できない画像は、その都度オンラインで表示します。<br>"
     +"・端末に保存できない表示環境では、記録は画面を開いている間だけ保持されます。その場合は起動時に案内を表示しますので、閉じる前にバックアップZIPを書き出してください。<br>"
-    +"・実機・実ZIP（約222MB）での動作は未確認です。ブラウザの保存容量上限に達した場合はインポートを中止し、既存データを保護します。</p></div>"
+    +"・大きいZIP向けに最適化していますが、実機・実ZIP（約222MB）での動作は未確認です。ブラウザの保存容量上限に達した場合はインポートを中止し、既存データを保護します。</p></div>"
     +"</div>");
   $("#sBack").addEventListener("click",openSettingsTop);
 }
 
 /* ================= trash screen ================= */
-let trashState={tab:"battle",q:"",selected:new Set()};
+let trashState={tab:"battle",q:"",selected:new Set(),show:100};
 function openTrashScreen(){
   const limitMB=settings.trashLimitMB||500;
   const used=trashBytes(), limit=limitMB*1024*1024;
@@ -2576,7 +3056,7 @@ function openTrashScreen(){
       +'<button class="btn" id="trashBulkJson" '+(trashState.selected.size?"":"disabled")+">JSONをZIP保存</button></div>"
       : '<div class="empty">'+icon("delete")+"<h3>ゴミ箱は空です</h3></div>")
     +'<div class="reclist">'
-    +list.map(r=>{
+    +list.slice(0,trashState.show).map(r=>{
       const d=r.data||{};
       const title=r.type==="battle"? (d.mode||"バトル")+" / "+(d.rule||"")+" / "+(d.stage||"")
                    : r.type==="salmon"? (d.stage||"サーモンラン")+" / "+(d.salmonKind||"")
@@ -2587,12 +3067,18 @@ function openTrashScreen(){
         +'<span class="date">記録 '+fmtDate(r.date)+" ／ 削除 "+fmtDate(r.deletedAt)+"</span><br>"
         +"<b>"+esc(title)+"</b></button></div></div>";
     }).join("")
-    +"</div></div>");
+    +"</div>"
+    +(list.length>trashState.show
+      ? '<button class="btn loadmore" id="trashMore">さらに表示（残り '+(list.length-trashState.show).toLocaleString()+" 件）</button>"
+      : "")
+    +"</div>");
   $("#sBack").addEventListener("click",openSettingsTop);
-  $$("[data-ttab]").forEach(b=>b.addEventListener("click",()=>{ trashState.tab=b.dataset.ttab; trashState.selected.clear(); openTrashScreen(); }));
+  const tm=$("#trashMore");
+  if(tm) tm.addEventListener("click",()=>{ trashState.show+=100; openTrashScreen(); });
+  $$("[data-ttab]").forEach(b=>b.addEventListener("click",()=>{ trashState.tab=b.dataset.ttab; trashState.selected.clear(); trashState.show=100; openTrashScreen(); }));
   const ts=$("#trashSearch");
   let tTimer=null;
-  ts.addEventListener("input",()=>{ clearTimeout(tTimer); tTimer=setTimeout(()=>{ trashState.q=ts.value; openTrashScreen();
+  ts.addEventListener("input",()=>{ clearTimeout(tTimer); tTimer=setTimeout(()=>{ trashState.q=ts.value; trashState.show=100; openTrashScreen();
     const n=$("#trashSearch"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },300); });
   $("#trashLimitSave").addEventListener("click",()=>{
     const v=parseFloat($("#trashLimitVal").value);
@@ -2625,18 +3111,23 @@ function openTrashScreen(){
     }
   });
   const bj=$("#trashBulkJson"); if(bj) bj.addEventListener("click",async()=>{
-    const recs=selectedRecs(); const enc=new TextEncoder(); const files=[]; const used=new Set();
+    const recs=selectedRecs();
+    const builder=new ZipBuilder();
+    const used=new Set();
+    let added=0;
     for(const r of recs){
       const o=await idbGet("originals",r.hash);
-      if(!o) continue;
-      let name=(o.path||r.hash+".json").split("/").pop();
+      const text=await originalText(o);
+      if(text==null) continue;
+      let name=((o&&o.path)||r.hash+".json").split("/").pop();
       if(used.has(name)) name=r.hash.slice(0,12)+"_"+name;
       used.add(name);
-      files.push({name,data:enc.encode(o.text)});
+      builder.addText(name,text);
+      added++;
     }
-    if(!files.length){ toast("保存できるJSONがありません"); return; }
-    downloadBlob(buildZipBlob(files),"horagai-trash-json.zip");
-    toast(files.length+" 件のJSONをZIP保存しました");
+    if(!added){ toast("保存できるJSONがありません"); return; }
+    downloadBlob(builder.finish(),"horagai-trash-json.zip");
+    toast(added+" 件のJSONをZIP保存しました");
   });
 }
 
@@ -2650,14 +3141,15 @@ function syntaxHighlight(json){
 }
 async function openJsonViewer(rec){
   const original=await idbGet("originals",rec.hash);
-  if(!original){ toast("元のJSONが見つかりませんでした"); return; }
-  let pretty=original.text;
-  try{ pretty=JSON.stringify(JSON.parse(original.text),null,2); }catch(e){}
+  const originalBody=await originalText(original);
+  if(originalBody==null){ toast("元のJSONが見つかりませんでした"); return; }
+  let pretty=originalBody;
+  try{ pretty=JSON.stringify(JSON.parse(originalBody),null,2); }catch(e){}
   let fontSize=13, full=false;
   function draw(){
     openSheet('<div class="sheethead"><h3 style="word-break:break-all;font-size:14px">'+esc(original.path||"JSON")+"</h3>"
       +'<button class="iconbtn" id="jClose">'+icon("close")+"</button></div>"
-      +'<div class="muted small" style="margin-bottom:8px">サイズ '+fmtBytes(original.size||original.text.length)+" ／ 関連記録 "+fmtDate(rec.date)+"</div>"
+      +'<div class="muted small" style="margin-bottom:8px">サイズ '+fmtBytes(original.size||originalBody.length)+" ／ 関連記録 "+fmtDate(rec.date)+"</div>"
       +'<div class="row" style="flex-wrap:wrap;margin-bottom:10px">'
       +'<button class="optchip '+(fontSize===11?"on":"")+'" data-jfont="11">小</button>'
       +'<button class="optchip '+(fontSize===13?"on":"")+'" data-jfont="13">中</button>'
@@ -2674,7 +3166,7 @@ async function openJsonViewer(rec){
       catch(e){ toast("コピーできませんでした"); }
     });
     $("#jDownload").addEventListener("click",()=>{
-      downloadBlob(new Blob([original.text],{type:"application/json"}),
+      downloadBlob(new Blob([originalBody],{type:"application/json"}),
         (original.path||"record.json").split("/").pop());
       toast("JSONを保存しました（ゴミ箱からは削除されません）");
     });
@@ -2722,7 +3214,7 @@ async function init(){
         await moveStore("stagingOriginals","originals");
         await moveStore("stagingRecords","records");
         await metaSet("importInProgress",null);
-        await migrateRecordsIfNeeded(true);
+        await migrateRecordsIfNeeded();
         await loadRecords(); render(); toast("一時保存データを確定しました");
       });
       $("#resumeReselect").addEventListener("click",async()=>{
@@ -2743,11 +3235,13 @@ async function init(){
 }
 if(typeof document!=="undefined" && document.getElementById("view")) init();
 if(typeof module!=="undefined" && module.exports){
-  module.exports={parseZipEntries,extractEntry,buildZipBlob,canonical,classifyAndExtract,extractBattle,extractSalmon,decodeText,isIgnoredEntryName,fmtDate,
+  module.exports={readZipIndex,readEntryText,buildZipBlob,ZipBuilder,canonical,classifyAndExtract,
+    extractBattle,extractSalmon,summarize,isHeavyData,decodeText,isIgnoredEntryName,fmtDate,
     ensureStorage,flushPersist,friendlyError,storageModeLabel,
     getStorageMode:()=>storageMode,isStoragePersistent:()=>storagePersistent,
-    idbGetAll,idbGet,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
-    loadRecords,recordsOf,runImport,saveSettings,getSettings:()=>settings,init,showStorageBanner};
+    idbGetAll,idbGet,idbGetMany,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
+    loadRecords,recordsOf,runImport,saveSettings,getSettings:()=>settings,init,showStorageBanner,
+    getState:()=>state,migrateRecordsIfNeeded,loadDetailData};
 }
 </script>
 </body>
