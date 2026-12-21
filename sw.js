@@ -7,10 +7,7 @@ const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon-maskable-512.png',
-  './icons/icon-180.png'
+  './icons/icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
