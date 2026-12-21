@@ -91,6 +91,9 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .empty{text-align:center;padding:56px 20px;color:var(--sub)}
 .empty>.ic{width:56px;height:56px;color:var(--sub);opacity:.5}
 .empty h3{color:var(--ink);margin:12px 0 6px;font-size:17px}
+.empty p{line-height:1.8;margin:0 auto;max-width:520px}
+.bootstage{margin-top:10px;font-weight:700}
+.bootbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
 .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .searchbox{flex:1;min-width:180px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px}
 .searchbox input{flex:1;border:none;background:none;outline:none;min-width:0;height:42px}
@@ -420,6 +423,14 @@ let storageReady=null;
 let idbDb=null;
 let snapshotWriter=null;
 let persistTimer=null, persistDeadline=0, persistDirty=false, persistInFlight=null, persistFailed=false, persistHold=0;
+let forceMemoryStorage=false; // 起動エラー画面から「保存データを使わずに開く」を選んだ場合
+let bootStageHook=null; // 起動中の段階表示（UI側が登録する）
+function reportBootStage(msg){ if(bootStageHook){ try{ bootStageHook(msg); }catch(e){} } }
+function forceMemoryMode(){
+  forceMemoryStorage=true; storageReady=null; snapshotWriter=null;
+  for(const n of Object.keys(memStores)) memStores[n].clear();
+}
+function resetStorageAttempt(){ storageReady=null; storageDiagnostics=[]; }
 const memStores={};
 Object.keys(STORE_KEYS).forEach(n=>{ memStores[n]=new Map(); });
 
@@ -444,10 +455,11 @@ function storageErrorNote(e){
   if(n==="NotSupportedError"||n==="TypeError") return "このブラウザでは未対応です";
   return "利用できませんでした";
 }
-function storageModeLabel(){
+function storageModeLabel(mode){
+  const m=mode||storageMode;
   return {idb:"IndexedDB（端末内に保存）",opfs:"OPFS（端末内に保存）",
     cache:"Cache Storage（端末内に保存）",local:"localStorage（端末内に保存）",
-    memory:"メモリのみ（この画面を開いている間だけ）"}[storageMode]||storageMode;
+    memory:"メモリのみ（この画面を開いている間だけ）"}[m]||m;
 }
 function showStorageBanner(saveFailed){
   const el=(typeof document!=="undefined")? document.getElementById("storageBanner") : null;
@@ -469,17 +481,24 @@ function withTimeout(promise,ms){
    - 大きいDBやページクラッシュ直後は open に数秒かかることがあるため、
      タイムアウトは長め（12秒）にし、一時的な失敗は1回だけ再試行する。
      アクセス拒否（SecurityError等）は即座に返るので再試行しない。
-   - blocked（別タブが旧バージョンを開いている）は即失敗にせず、
-     そのタブが閉じれば開けるためタイムアウトまで待つ。
+   - blocked（別タブが旧バージョンを開いている）は、そのタブが
+     onversionchangeで閉じればすぐ開けるため数秒だけ待ち、開かなければ
+     見切って「他のタブを閉じて」と案内する。無言で待ち続けると
+     「読み込み中」のまま固まって見えるため、再試行もしない。
    - 旧バージョンで作られたDBに必要なストアが無い場合は、バージョンを
      上げて不足分を作成する（そのままでは書き込みテストで失敗し続ける）。
    - navigator.storage.persist()/estimate() の結果では格下げしない。
      永続化が未許可でもIndexedDB自体は通常どおり使える。 */
 function idbOpenOnce(version){
   return new Promise(resolve=>{
-    let settled=false, req=null, blocked=false;
-    const timer=setTimeout(()=>done({db:null,reason:blocked?"blocked":"timeout"}),12000);
-    const done=r=>{ if(!settled){ settled=true; clearTimeout(timer); resolve(r); } };
+    let settled=false, req=null, blockedTimer=null;
+    const timer=setTimeout(()=>done({db:null,reason:"timeout"}),12000);
+    const done=r=>{
+      if(settled) return;
+      settled=true; clearTimeout(timer);
+      if(blockedTimer) clearTimeout(blockedTimer);
+      resolve(r);
+    };
     try{
       if(typeof indexedDB==="undefined"||!indexedDB) return done({db:null,reason:"unsupported"});
       req=(version==null)? indexedDB.open(DB_NAME) : indexedDB.open(DB_NAME,version);
@@ -498,7 +517,10 @@ function idbOpenOnce(version){
       done({db});
     };
     req.onerror=()=>done({db:null,error:req.error});
-    req.onblocked=()=>{ blocked=true; /* 別タブが閉じれば開けるので待ち続ける */ };
+    req.onblocked=()=>{
+      reportBootStage("他のタブで開かれている保存領域の解放を待っています");
+      if(!blockedTimer) blockedTimer=setTimeout(()=>done({db:null,reason:"blocked"}),4000);
+    };
   });
 }
 async function idbProbe(db){
@@ -506,14 +528,18 @@ async function idbProbe(db){
   // 一時的な失敗（大きなDBの書き込み待ち等）で格下げしないよう1回だけ再試行する。
   for(let i=0;i<2;i++){
     const ok=await new Promise(resolve=>{
+      let settled=false;
+      const finish=v=>{ if(!settled){ settled=true; clearTimeout(timer); resolve(v); } };
+      // トランザクションが返ってこない環境でも起動を止めないよう上限を付ける
+      const timer=setTimeout(()=>finish(false),4000);
       try{
         const tx=db.transaction("meta","readwrite");
         const st=tx.objectStore("meta");
         st.put({key:"__probe__",value:1});
         st.delete("__probe__");
-        tx.oncomplete=()=>resolve(true);
-        tx.onerror=tx.onabort=()=>resolve(false);
-      }catch(e){ resolve(false); }
+        tx.oncomplete=()=>finish(true);
+        tx.onerror=tx.onabort=()=>finish(false);
+      }catch(e){ finish(false); }
     });
     if(ok) return true;
     await sleep(300);
@@ -539,17 +565,22 @@ async function tryOpenIDB(){
       if(await idbProbe(res.db)){
         res.db.onversionchange=()=>{ try{ res.db.close(); }catch(e){} };
         diagStorage("IndexedDB",true,"利用可能");
-        return res.db;
+        return {db:res.db};
       }
       try{ res.db.close(); }catch(e){}
       res={db:null,reason:"probe"};
     }
-    const retryable=res.reason==="timeout"||res.reason==="blocked"||res.reason==="probe"
+    if(res.reason==="blocked"){
+      // 再試行しても同じく塞がれるだけなので、ここで見切って案内を出す
+      diagStorage("IndexedDB",false,"別のタブでこのアプリを開いているため開けませんでした（他のタブを閉じて再読み込みしてください）");
+      return {blocked:true};
+    }
+    // タイムアウト（12秒待っても開けない）は再試行せず見切る。
+    // 一時的な失敗らしいものだけ1回だけ再試行する。
+    const retryable=res.reason==="probe"
       ||(res.error&&(res.error.name==="AbortError"||res.error.name==="UnknownError"));
     if(retryable&&attempt===0){ await sleep(500); continue; }
-    const note=res.reason==="blocked"
-        ? "別のタブでこのアプリを開いているため開けませんでした（他のタブを閉じて再読み込みしてください）"
-      : res.reason==="timeout"
+    const note=res.reason==="timeout"
         ? "応答が遅く、時間内に開けませんでした（再読み込みで直る場合があります）"
       : res.reason==="probe"
         ? "開けましたが、書き込みテストに失敗しました"
@@ -643,21 +674,37 @@ function snapshotLineHandler(){
     }
   };
 }
-async function loadSnapshotStream(stream){
+async function loadSnapshotStream(stream,totalBytes){
   if(!stream||!stream.getReader) return;
   const reader=stream.getReader(), dec=new TextDecoder(), handle=snapshotLineHandler();
-  let buf="";
+  let buf="", start=0, readBytes=0, sinceYield=0;
   for(;;){
-    const {done,value}=await reader.read();
+    let chunk;
+    try{
+      chunk=await withTimeout(reader.read(),20000);
+    }catch(e){
+      try{ await reader.cancel(); }catch(_){}
+      throw new Error("保存データの読み込みが止まってしまいました");
+    }
+    const {done,value}=chunk;
     if(done) break;
-    buf+=dec.decode(value,{stream:true});
+    readBytes+=value.byteLength; sinceYield+=value.byteLength;
+    // 処理済み部分を毎回切り捨ててから連結する（残り全体のコピーを繰り返さない）
+    buf=buf.slice(start)+dec.decode(value,{stream:true});
+    start=0;
     let idx;
-    while((idx=buf.indexOf("\n"))>=0){
-      handle(buf.slice(0,idx));
-      buf=buf.slice(idx+1);
+    while((idx=buf.indexOf("\n",start))>=0){
+      handle(buf.slice(start,idx));
+      start=idx+1;
+    }
+    if(start>65536){ buf=buf.slice(start); start=0; }
+    if(sinceYield>=4*1024*1024){
+      sinceYield=0;
+      if(totalBytes) reportBootStage("保存データを復元しています（"+Math.min(100,Math.round(readBytes/totalBytes*100))+"%）");
+      await sleep(0); // 大きいスナップショットでも画面を固まらせない
     }
   }
-  buf+=dec.decode();
+  buf=buf.slice(start)+dec.decode();
   handle(buf);
 }
 function loadSnapshotText(text){
@@ -678,11 +725,11 @@ async function tryOPFS(){
       diagStorage("OPFS",false,"このブラウザでは書き込み方式に未対応です"); return null;
     }
     const pw=await withTimeout(probe.createWritable(),5000);
-    await pw.write("1"); await pw.close();
+    await withTimeout(pw.write("1"),5000); await withTimeout(pw.close(),5000);
     try{ await root.removeEntry("horagai-bay-viewer-probe"); }catch(e){}
     diagStorage("OPFS",true,"利用可能");
     return {mode:"opfs",
-      load:async()=>{ const f=await fh.getFile(); if(f.size) await loadSnapshotStream(f.stream()); },
+      load:async()=>{ const f=await withTimeout(fh.getFile(),10000); if(f.size) await loadSnapshotStream(f.stream(),f.size); },
       write:async (makeStream,makeText)=>{
         try{
           const w=await fh.createWritable();
@@ -710,9 +757,11 @@ async function tryCacheStorage(){
     diagStorage("Cache Storage",true,"利用可能");
     return {mode:"cache",
       load:async()=>{
-        const hit=await cache.match(dataKey());
-        if(hit&&hit.body) await loadSnapshotStream(hit.body);
-        else if(hit) loadSnapshotText(await hit.text());
+        const hit=await withTimeout(cache.match(dataKey()),10000);
+        if(hit&&hit.body){
+          const len=(hit.headers&&hit.headers.get)? (Number(hit.headers.get("content-length"))||0) : 0;
+          await loadSnapshotStream(hit.body,len);
+        }else if(hit) loadSnapshotText(await withTimeout(hit.text(),10000));
       },
       write:async (makeStream,makeText)=>{
         try{
@@ -748,16 +797,40 @@ function tryLocalSnapshot(){
 function ensureStorage(){
   if(storageReady) return storageReady;
   storageReady=(async()=>{
-    const db=await tryOpenIDB();
-    if(db){
-      idbDb=db; storageMode="idb"; storagePersistent=true;
+    if(forceMemoryStorage){
+      storageMode="memory"; storagePersistent=false; snapshotWriter=null;
+      diagStorage("メモリ内ストア",false,"保存データを使わずに開いています（この画面を開いている間だけ保持）");
+      return storageMode;
+    }
+    reportBootStage("保存領域（IndexedDB）を確認しています");
+    const idb=await tryOpenIDB();
+    if(idb&&idb.blocked){
+      // 空の別の保存領域へ黙って切り替えると記録が消えたように見えるため、
+      // 起動を止めて「他のタブを閉じて」と案内する（init側で表示）。
+      const e=new Error("別のタブでこのアプリを開いているため、保存領域を開けませんでした");
+      e.code="idb-blocked";
+      throw e;
+    }
+    if(idb&&idb.db){
+      idbDb=idb.db; storageMode="idb"; storagePersistent=true;
       return storageMode;
     }
     for(const attempt of [tryOPFS,tryCacheStorage,tryLocalSnapshot]){
       let backend=null;
       try{ backend=await attempt(); }catch(e){ backend=null; }
       if(!backend) continue;
-      try{ await backend.load(); }catch(e){ /* 壊れたスナップショットは空から始める */ }
+      for(const n of SNAPSHOT_STORES) memStores[n].clear();
+      try{
+        reportBootStage("保存データを復元しています");
+        await backend.load();
+      }catch(e){
+        // 復元に失敗したまま空で起動すると記録が消えたように見えるため、
+        // 案内を出して止める（データ自体は端末内に残っている）。
+        diagStorage(storageModeLabel(backend.mode),false,"保存データの復元に失敗しました");
+        const err=new Error("保存データの復元に失敗しました");
+        err.code="restore-failed";
+        throw err;
+      }
       storageMode=backend.mode; storagePersistent=true; snapshotWriter=backend.write;
       return storageMode;
     }
@@ -1523,6 +1596,7 @@ function isHeavyData(d){
 const state={
   tab:["battle","salmon","analysis"].includes(settings.tab)? settings.tab : "battle",
   records:[], trash:[], unknownCount:0, loaded:false,
+  bootStage:"保存領域を確認しています", bootStalled:0, bootError:null,
   filters:{
     battle:{q:"",sel:{},from:"",to:"",sort:"new",show:60},
     salmon:{q:"",sel:{},from:"",to:"",sort:"new",show:60}
@@ -1546,7 +1620,7 @@ const EXTRACT_VERSION=3;
 async function migrateRecordsIfNeeded(force){
   try{
     const ver=await metaGet("extractVersion");
-    if(!force&&ver>=EXTRACT_VERSION) return;
+    if(!force&&ver>=EXTRACT_VERSION) return true;
     const keys=await idbKeys("records");
     for(let i=0;i<keys.length;i+=100){
       const batch=await idbGetMany("records",keys.slice(i,i+100));
@@ -1588,10 +1662,14 @@ async function migrateRecordsIfNeeded(force){
         await sleep(0);
       }
       if(updated.length) await idbPutMany("records",updated);
-      if(keys.length>100) await sleep(0);
+      if(keys.length>100){
+        reportBootStage("既存データを移行しています（"+Math.min(keys.length,i+100).toLocaleString()+" / "+keys.length.toLocaleString()+" 件）");
+        await sleep(0);
+      }
     }
     await metaSet("extractVersion",EXTRACT_VERSION);
-  }catch(e){ /* 移行に失敗しても既存データで起動する */ }
+    return true;
+  }catch(e){ return false; /* 移行に失敗しても既存データで起動する */ }
 }
 /* ================= image cache ================= */
 /* 画像は詳細・プレイヤーパネルで必要なものだけ遅延読み込みする（一覧では読まない）。
@@ -1696,10 +1774,71 @@ function renderNav(){
     window.scrollTo(0,state.scroll[state.tab]||0);
   }));
 }
+function setBootStage(msg){
+  state.bootStage=msg;
+  if(state.loaded||typeof document==="undefined") return;
+  const el=document.getElementById("bootStage");
+  if(el) el.textContent=msg;
+}
+bootStageHook=setBootStage;
+let bootWatchdogs=[];
+function startBootWatchdog(){
+  stopBootWatchdog();
+  // どこで止まっても無言でくるくるし続けないよう、10秒で案内に切り替える。
+  // 読み込み自体は裏で続け、終われば自動で一覧に切り替わる。
+  bootWatchdogs=[
+    setTimeout(()=>{ if(!state.loaded&&!state.bootError){ state.bootStalled=1; render(); } },10000),
+    setTimeout(()=>{ if(!state.loaded&&!state.bootError){ state.bootStalled=2; render(); } },30000)
+  ];
+}
+function stopBootWatchdog(){ bootWatchdogs.forEach(clearTimeout); bootWatchdogs=[]; }
+function bootViewHtml(){
+  if(state.bootError){
+    const blocked=state.bootError==="blocked";
+    const restore=state.bootError==="restore";
+    const title=blocked? "他のタブで開かれているため、記録を読み込めませんでした"
+      : restore? "保存データの復元に失敗しました"
+      : "記録の読み込みに失敗しました";
+    const body=blocked
+      ? "このアプリを別のタブやウィンドウで開いたままだと、保存領域を開けません。他のタブを閉じてから「もう一度試す」を押してください。記録データ自体は消えていません。"
+      : restore
+      ? "端末内の保存データを読み込めませんでした。ページを再読み込みすると直る場合があります。記録データ自体は消えていません。"
+      : "保存データの読み込みで問題が起きました。ページを再読み込みすると直る場合があります。記録データ自体は消えていません。";
+    return '<div class="empty">'+icon("info")+"<h3>"+title+"</h3><p>"+body+"</p>"
+      +'<div class="bootbtns"><button class="btn primary" id="bootRetry">もう一度試す</button>'
+      +'<button class="btn" id="bootReload">ページを再読み込み</button>'
+      +'<button class="btn" id="bootMemory">保存データを使わずに開く</button></div>'
+      +'<p class="small" style="margin-top:14px">「保存データを使わずに開く」と、この画面を開いている間だけ使える空の状態で起動します。保存済みの記録には影響しません。</p></div>';
+  }
+  if(state.bootStalled){
+    return '<div class="empty">'+icon("hourglass_top")+"<h3>読み込みに時間がかかっています</h3>"
+      +'<p id="bootStage" class="bootstage">'+esc(state.bootStage)+"</p>"
+      +"<p>まだ読み込みを続けています。終われば自動で記録一覧に切り替わります。"
+      +(state.bootStalled>=2
+        ? "かなり長くかかっています。このアプリを開いている他のタブがあれば閉じて、ページを再読み込みしてみてください。"
+        : "記録が多い場合や、他のタブでこのアプリを開いている場合は時間がかかることがあります。")
+      +"</p>"
+      +'<div class="bootbtns"><button class="btn primary" id="bootReload">ページを再読み込み</button></div></div>';
+  }
+  return '<div class="empty">'+icon("hourglass_top","spin")+"<h3>読み込み中…</h3>"
+    +'<p id="bootStage" class="bootstage">'+esc(state.bootStage)+"</p></div>";
+}
+function bindBootButtons(){
+  const retry=$("#bootRetry"), reload=$("#bootReload"), memory=$("#bootMemory");
+  if(reload) reload.addEventListener("click",()=>location.reload());
+  if(retry) retry.addEventListener("click",()=>{
+    state.bootError=null; state.bootStalled=0;
+    resetStorageAttempt(); render(); bootApp();
+  });
+  if(memory) memory.addEventListener("click",()=>{
+    state.bootError=null; state.bootStalled=0;
+    forceMemoryMode(); render(); bootApp();
+  });
+}
 function render(){
   renderNav();
   const view=$("#view");
-  if(!state.loaded){ view.innerHTML='<div class="empty">'+icon("hourglass_top","spin")+'<h3>読み込み中…</h3></div>'; return; }
+  if(!state.loaded){ view.innerHTML=bootViewHtml(); bindBootButtons(); return; }
   if(state.tab==="battle") view.innerHTML=listView("battle");
   else if(state.tab==="salmon") view.innerHTML=listView("salmon");
   else view.innerHTML=analysisView();
@@ -2002,7 +2141,7 @@ let detailSeq=0;
 async function loadDetailData(rec){
   if(isHeavyData(rec.data)) return rec.data;
   try{
-    const orig=await idbGet("originals",rec.hash);
+    const orig=await withTimeout(idbGet("originals",rec.hash),15000);
     const text=await originalText(orig);
     if(!text) return null;
     const extracted=classifyAndExtract(JSON.parse(text),rec.path);
@@ -2299,7 +2438,12 @@ function largeZipWarningKind(totalBytes){
   return null;
 }
 async function openImportConfirm(){
-  await ensureStorage(); // 保存方式が確定する前に警告を誤表示しない
+  try{
+    await ensureStorage(); // 保存方式が確定する前に警告を誤表示しない
+  }catch(e){
+    toast("保存領域を開けていません。他のタブを閉じて、画面の案内から「もう一度試す」を押してください");
+    return;
+  }
   function draw(){
     const totalBytes=pendingFiles.reduce((sum,f)=>sum+(f.size||0),0);
     openModal("<h3>ZIPインポートの確認</h3>"
@@ -2902,24 +3046,28 @@ async function storageInfo(){
   let usage=null,quota=null,persisted=null;
   try{
     if(navigator.storage&&navigator.storage.estimate){
-      const est=await navigator.storage.estimate();
+      const est=await withTimeout(navigator.storage.estimate(),5000);
       usage=est.usage; quota=est.quota;
     }
-    if(navigator.storage&&navigator.storage.persisted) persisted=await navigator.storage.persisted();
+    if(navigator.storage&&navigator.storage.persisted) persisted=await withTimeout(navigator.storage.persisted(),5000);
   }catch(e){}
   return {usage,quota,persisted};
 }
 async function imageCacheInfo(){
   let count=0,size=0;
   try{
-    await idbIterate("images",v=>{ count++; size+=(v.size||(v.blob?v.blob.size:0)); });
+    await withTimeout(idbIterate("images",v=>{ count++; size+=(v.size||(v.blob?v.blob.size:0)); }),15000);
   }catch(e){}
   return {count,size};
 }
 async function openDataManagement(){
   openPage(settingsHeader("データ管理")+'<div class="pagebody"><div class="empty">'+icon("hourglass_top","spin")+"</div></div>");
   $("#sBack").addEventListener("click",openSettingsTop);
-  const [st,img,hist]=await Promise.all([storageInfo(),imageCacheInfo(),metaGet("importHistory")]);
+  let st={usage:null,quota:null,persisted:null}, img={count:0,size:0}, hist=null;
+  try{
+    [st,img,hist]=await Promise.all([storageInfo(),imageCacheInfo(),
+      withTimeout(metaGet("importHistory"),10000).catch(()=>null)]);
+  }catch(e){ /* 取得できなくても画面自体は表示する */ }
   const battles=recordsOf("battle").length, salmons=recordsOf("salmon").length;
   openPage(settingsHeader("データ管理")+'<div class="pagebody">'
     +'<h2 class="sec" style="margin-top:2px">保存容量</h2><div class="card">'
@@ -3085,7 +3233,7 @@ async function confirmBackup(){
       }
       await sleep(0);
     }
-    const manifest={app:"Horagai Bay Viewer",version:"1.0.2",createdAt:new Date().toISOString(),
+    const manifest={app:"Horagai Bay Viewer",version:"1.0.4",createdAt:new Date().toISOString(),
       battles,salmon:salmons,unknown:unknowns,originals};
     builder.addText("manifest.json",JSON.stringify(manifest,null,2));
     const blob=builder.finish();
@@ -3119,9 +3267,10 @@ $("#restoreInput").addEventListener("change",e=>{
 function openAppInfo(){
   openPage(settingsHeader("アプリ情報")+'<div class="pagebody">'
     +'<div class="card"><div class="kv"><span>アプリ名</span><b>Horagai Bay Viewer</b></div>'
-    +'<div class="kv"><span>バージョン</span><b>1.0.3</b></div>'
+    +'<div class="kv"><span>バージョン</span><b>1.0.4</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.0.4</span><b>起動時に「読み込み中」のまま固まる問題を修正：他のタブが保存領域を掴んでいる場合は見切って案内を表示し、読み込み段階と進捗を表示。10秒以上かかる場合は対処方法を表示するよう変更</b></div>'
     +'<div class="kv"><span>1.0.3</span><b>通常のブラウザでも保存領域の警告が出る問題を修正：IndexedDBの判定を堅牢化し、OPFS等で端末内に保存できている場合は警告しないよう変更。保存方式の判定理由をデータ管理画面に表示</b></div>'
     +'<div class="kv"><span>1.0.2</span><b>大きいZIP（数千件規模）でもページが落ちにくいよう、ZIPを1件ずつ読み込む方式に変更し、記録は軽量サマリーで保持・一覧は段階表示に最適化</b></div>'
     +'<div class="kv"><span>1.0.1</span><b>IndexedDBが使えない表示環境でも起動・インポート・閲覧・分析・バックアップ書き出しができるよう、保存層に自動フォールバックを追加</b></div>'
@@ -3291,14 +3440,14 @@ async function openJsonViewer(rec){
 }
 
 /* ================= init ================= */
-async function init(){
-  applyTheme();
-  render();
+async function bootApp(){
+  startBootWatchdog();
   try{
+    setBootStage("保存領域を確認しています");
     await ensureStorage();
     if(!settingsLS){
       try{
-        const savedSettings=await metaGet("settings");
+        const savedSettings=await withTimeout(metaGet("settings"),5000);
         if(savedSettings&&typeof savedSettings==="object"){
           Object.assign(settings,savedSettings);
           if(["battle","salmon","analysis"].includes(settings.tab)) state.tab=settings.tab;
@@ -3307,16 +3456,34 @@ async function init(){
       }catch(e){}
     }
     if(storageMode==="memory") showStorageBanner(false);
-    await migrateRecordsIfNeeded();
-    await loadRecords();
+    setBootStage("既存データを確認しています");
+    const migrated=await migrateRecordsIfNeeded();
+    setBootStage("記録を読み込んでいます");
+    const loading=loadRecords();
+    // 上限を超えて案内を出した後でも、読み込みが終われば自動で一覧へ切り替える
+    loading.then(()=>{
+      if(state.loaded&&state.bootError){
+        state.bootError=null; state.bootStalled=0; stopBootWatchdog(); render();
+      }
+    }).catch(()=>{});
+    await withTimeout(loading,20000);
+    state.bootError=null; state.bootStalled=0;
+    stopBootWatchdog();
+    render();
+    if(!migrated) toast("既存データの移行に失敗しましたが、記録はそのまま表示しています");
   }catch(e){
-    toast("保存データの読み込みに失敗しました");
+    stopBootWatchdog();
+    // 失敗しても「読み込み中」のままにせず、状況と対処を表示する
+    state.bootError=(e&&e.code==="idb-blocked")? "blocked"
+      : (e&&e.code==="restore-failed")? "restore" : "failed";
+    state.bootStalled=0;
+    render();
+    return;
   }
-  render();
   // 中断したインポートの確認
   try{
-    const staged=await idbCount("stagingRecords");
-    const inProgress=await metaGet("importInProgress");
+    const [staged,inProgress]=await withTimeout(Promise.all([
+      idbCount("stagingRecords"),metaGet("importInProgress")]),10000);
     if(staged>0||inProgress){
       openModal("<h3>中断されたインポートがあります</h3>"
         +"<p>未確定データが "+staged.toLocaleString()+" 件一時保存されています。どうしますか？</p>"
@@ -3348,11 +3515,16 @@ async function init(){
     }
   }catch(e){}
 }
+function init(){
+  applyTheme();
+  render();
+  bootApp();
+}
 if(typeof document!=="undefined" && document.getElementById("view")) init();
 if(typeof module!=="undefined" && module.exports){
   module.exports={readZipIndex,readEntryText,buildZipBlob,ZipBuilder,canonical,classifyAndExtract,
     extractBattle,extractSalmon,summarize,isHeavyData,decodeText,isIgnoredEntryName,fmtDate,
-    ensureStorage,flushPersist,friendlyError,storageModeLabel,
+    ensureStorage,flushPersist,friendlyError,storageModeLabel,forceMemoryMode,resetStorageAttempt,bootApp,
     getStorageMode:()=>storageMode,isStoragePersistent:()=>storagePersistent,
     getStorageDiagnostics:()=>storageDiagnostics.slice(),largeZipWarningKind,
     idbGetAll,idbGet,idbGetMany,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
