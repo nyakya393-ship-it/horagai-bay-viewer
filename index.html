@@ -14,8 +14,10 @@
 <title>Horagai Bay Viewer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<noscript><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet"></noscript>
+<!-- フォントは display=optional: 遅い回線では初回表示を待たせず端末フォントで出し、
+     読み込めた次回以降に適用する（起動の体感を優先） -->
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=optional" rel="stylesheet"></noscript>
 <style>
 /* ライトテーマは文字を黒寄りに、補助文字・結果色も白背景で
    コントラスト比4.5:1以上になる濃さにする。カードは影ではなく
@@ -27,9 +29,13 @@
   --danger:#b42318; --danger-ink:#b42318; --ok:#0b6e4f; --header:#16181f; --header-ink:#f5f6fa;
   --shadow:0 1px 4px rgba(20,22,40,.12);
   --radius:18px;
+  /* ギアパワー等のアイコンは白っぽい絵柄が多く、明るい下地では埋もれる。
+     ゲーム内表示と同じく濃い下地を敷いて両テーマで見えるようにする */
+  --gear-bg:#1f2233;
 }
 [data-theme="dark"]{
   --bg:#12141c; --bg2:#1a1d29; --card:#1e212e; --card2:#262a3a; --ink:#f0f1f7; --sub:#b4bace;
+  --gear-bg:#0d0f17;
   --line:#3d4462; --gold-ink:#f2bc45; --draw:#aab2c6; --shadow:0 1px 4px rgba(0,0,0,.4);
   --blue:#7d8bff; --pink:#d81b60; --pink-ink:#ff7eb0;
   --win:#ff7a45; --lose:#7d8bff; --danger:#c92a1e; --danger-ink:#ff6b5e; --ok:#2fbf8f;
@@ -101,6 +107,12 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .empty h3{color:var(--ink);margin:12px 0 6px;font-size:17px}
 .empty p{line-height:1.8;margin:0 auto;max-width:520px}
 .bootstage{margin-top:10px;font-weight:700}
+/* 起動直後の骨組み（JS実行前のHTMLにも同じものを置き、真っ白な時間をなくす） */
+.skel{padding:2px 0}
+.skel .skbar{height:44px;border-radius:999px;background:var(--card);border:1px solid var(--line);margin-bottom:12px}
+.skel .skcard{height:134px;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);margin-bottom:10px;padding:16px}
+.skel .skline{height:14px;border-radius:7px;background:var(--bg2);margin-bottom:12px}
+.skel .skline.w40{width:40%}.skel .skline.w70{width:70%}.skel .skline.w55{width:55%}
 .bootbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
 .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
 .searchbox{flex:1;min-width:180px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;color:var(--ink)}
@@ -211,7 +223,7 @@ details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .prow .stats{display:flex;gap:9px;font-size:12.5px;font-weight:700;text-align:center;flex:none}
 .prow .stats b{display:block;font-size:14px}
 .prow .stats span{color:var(--sub);font-size:10px;font-weight:800}
-.wpn{width:44px;height:44px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--card2);border:3px solid var(--line);overflow:hidden}
+.wpn{width:44px;height:44px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--gear-bg);border:3px solid var(--line);overflow:hidden;padding:3px}
 .wpn .imgwrap{width:100%;height:100%}
 .imgwrap{position:relative;display:flex;align-items:center;justify-content:center;background:var(--card2);overflow:hidden}
 .imgwrap img{width:100%;height:100%;object-fit:contain;display:block}
@@ -221,7 +233,7 @@ details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .awardlist{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:8px 16px}
 .award{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-weight:700}
 .award:last-child{border-bottom:none}
-.award .imgwrap{width:38px;height:38px;border-radius:10px;flex:none}
+.award .imgwrap{width:38px;height:38px;border-radius:10px;flex:none;background:var(--gear-bg);padding:4px}
 .wavecard{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 16px;margin-bottom:12px}
 .wavecard .whead{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font-weight:800}
 .wavecard .whead .wno{font-size:16px}
@@ -232,10 +244,10 @@ details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .sprow .grow .nm{font-weight:800;font-size:14.5px}
 .sprow .weapons{display:flex;gap:8px;margin-top:5px;flex-wrap:wrap;align-items:center}
 .sprow .weapons .witem{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--sub)}
-.sprow .weapons .imgwrap{width:34px;height:34px;border-radius:9px}
+.sprow .weapons .imgwrap{width:34px;height:34px;border-radius:9px;background:var(--gear-bg);padding:3px}
 .bossgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .bosscard{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:flex;align-items:center;gap:10px;font-weight:700;font-size:13px}
-.bosscard .imgwrap{width:44px;height:44px;border-radius:10px;flex:none}
+.bosscard .imgwrap{width:44px;height:44px;border-radius:10px;flex:none;background:var(--gear-bg);padding:3px}
 .bosscard .cnt{margin-left:auto;font-size:17px;font-weight:800}
 
 /* player panel */
@@ -250,11 +262,23 @@ details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .plate .imgwrap{aspect-ratio:5/1;width:100%}
 .plate .pmeta{padding:10px 14px}
 .gearrow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.gearcard{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:10px;text-align:center}
-.gearcard .imgwrap{width:64px;height:64px;margin:0 auto;border-radius:12px}
-.gearcard .gname{font-size:12px;font-weight:700;margin-top:6px;line-height:1.35}
-.powers{display:flex;justify-content:center;gap:4px;margin-top:6px;flex-wrap:wrap}
-.powers .imgwrap{width:26px;height:26px;border-radius:50%}
+.gearcard{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 8px;text-align:center}
+.gearcard .gslot{font-size:12.5px;font-weight:800;color:var(--ink)}
+.gearcard .gimg{width:76px;height:76px;margin:6px auto 0;border-radius:14px;background:var(--gear-bg);padding:7px}
+.gearcard .gname{font-size:13.5px;font-weight:800;color:var(--ink);margin-top:8px;line-height:1.4}
+.gearcard .gbrand{font-size:12px;font-weight:700;color:var(--sub);margin-top:2px;line-height:1.4}
+/* ギアパワーはアイコンだけではライトテーマで判別しにくいため、
+   濃い円の下地＋名前テキストを縦に並べて表記する */
+.powers{margin-top:10px;display:flex;flex-direction:column;gap:7px}
+.power{display:flex;align-items:center;gap:6px;text-align:left}
+.power .imgwrap{width:30px;height:30px;border-radius:50%;background:var(--gear-bg);padding:4px;flex:none}
+.power .pname{font-size:12px;font-weight:700;color:var(--ink);line-height:1.35;min-width:0}
+.power.main .pname{font-weight:800}
+.power .maintag{display:inline-block;background:var(--accent);color:var(--accent-ink);font-size:10px;font-weight:800;border-radius:999px;padding:1px 7px;margin-left:5px;vertical-align:1px;white-space:nowrap}
+.power.empty .imgwrap{background:var(--card2);border:1.5px dashed var(--line)}
+.power.empty .pname{color:var(--sub);font-weight:700}
+/* プレイヤーパネルのブキ／サブ／スペシャルアイコンも濃い下地にする */
+#sheetBox .card .imgwrap{background:var(--gear-bg);padding:5px}
 .statgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:10px}
 .statbox{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:12px 6px;text-align:center}
 .statbox b{font-size:20px;display:block}
@@ -335,7 +359,7 @@ select.sel{background:var(--card2);border:1.5px solid var(--line);border-radius:
 <div id="storageBanner" hidden></div>
 <div class="layout">
   <nav class="side" id="sideNav"></nav>
-  <main id="view"></main>
+  <main id="view"><div class="skel" aria-hidden="true"><div class="skbar"></div><div class="skcard"><div class="skline w40"></div><div class="skline w70"></div><div class="skline w55"></div></div><div class="skcard"><div class="skline w40"></div><div class="skline w70"></div><div class="skline w55"></div></div><div class="skcard"><div class="skline w40"></div><div class="skline w70"></div><div class="skline w55"></div></div></div></main>
 </div>
 <nav class="bottom" id="bottomNav"></nav>
 
@@ -485,16 +509,66 @@ let snapshotBackend=null; // OPFS/Cache/local のバックエンド（元JSONの
 let snapshotIncludeOriginals=false; // localStorage方式のみ true
 let persistTimer=null, persistDeadline=0, persistDirty=false, persistInFlight=null, persistFailed=false, persistHold=0;
 let forceMemoryStorage=false; // 起動エラー画面から「保存データを使わずに開く」を選んだ場合
+let storageExclude=new Set(); // 読み込みに失敗して今回の起動では使わない方式
+/* スナップショットの途中まで読んで先に表示した場合、残りの読み込み完了を表す。
+   インポートやバックアップなど全件が必要な処理はこれを待つ。 */
+let storageFullyLoaded=true;
+let storageFullReady=Promise.resolve();
+let storageFullSettle=null;
+function beginPartialStorageLoad(){
+  storageFullyLoaded=false;
+  storageFullReady=new Promise((resolve,reject)=>{ storageFullSettle={resolve,reject}; });
+  storageFullReady.catch(()=>{}); // 待つ側がいなくても未処理エラーにしない
+}
+function finishPartialStorageLoad(err){
+  storageFullyLoaded=true;
+  if(storageFullSettle){
+    if(err) storageFullSettle.reject(err); else storageFullSettle.resolve();
+    storageFullSettle=null;
+  }
+}
+async function awaitStorageFull(){
+  if(!storageFullyLoaded) await storageFullReady;
+}
+/* 前回選ばれた保存方式を覚えておき、次回はまずそれを試す。
+   方式判定のたびにIndexedDBの応答待ち（最大12秒）や書き込みプローブで
+   起動を待たせないため。記録があったかどうかも覚え、覚えた方式で
+   記録が見つからない場合は他の方式も確認してから決める
+   （記録が消えたように見せない）。 */
+const STORAGE_HINT_KEY="horagai-bay-viewer-storage";
+let lastStorageHintStr="";
+function readStorageHint(){
+  try{
+    const raw=localStorage.getItem(STORAGE_HINT_KEY);
+    if(!raw) return null;
+    const h=JSON.parse(raw);
+    if(h&&["idb","opfs","cache","local"].includes(h.mode)){
+      return {mode:h.mode,hadData:!!h.hadData};
+    }
+  }catch(e){}
+  return null;
+}
+function saveStorageHint(mode,hadData){
+  if(!["idb","opfs","cache","local"].includes(mode)) return;
+  const str=JSON.stringify({mode,hadData:!!hadData});
+  if(str===lastStorageHintStr) return;
+  lastStorageHintStr=str;
+  try{ localStorage.setItem(STORAGE_HINT_KEY,str); }catch(e){}
+}
 let bootStageHook=null; // 起動中の段階表示（UI側が登録する）
 function reportBootStage(msg){ if(bootStageHook){ try{ bootStageHook(msg); }catch(e){} } }
 function forceMemoryMode(){
   forceMemoryStorage=true; storageReady=null; snapshotWriter=null;
   snapshotBackend=null; snapshotIncludeOriginals=false;
+  storageFullyLoaded=true; storageFullReady=Promise.resolve(); storageFullSettle=null;
+  persistHold=0;
   for(const n of Object.keys(memStores)) memStores[n].clear();
 }
 function resetStorageAttempt(){
   storageReady=null; storageDiagnostics=[];
   snapshotWriter=null; snapshotBackend=null; snapshotIncludeOriginals=false;
+  storageFullyLoaded=true; storageFullReady=Promise.resolve(); storageFullSettle=null;
+  persistHold=0;
   persistDirty=false; clearTimeout(persistTimer); persistTimer=null;
 }
 const memStores={};
@@ -618,7 +692,8 @@ async function idbProbe(db){
   }
   return "error";
 }
-async function tryOpenIDB(){
+async function tryOpenIDB(opts){
+  const doProbe=!opts||opts.probe!==false;
   for(let attempt=0;attempt<2;attempt++){
     let res=await idbOpenOnce(DB_VER);
     if(!res.db&&res.error&&res.error.name==="VersionError"){
@@ -634,11 +709,14 @@ async function tryOpenIDB(){
       }
     }
     if(res.db){
-      const probe=await idbProbe(res.db);
+      /* 前回IndexedDBで保存できていた環境では、書き込みプローブを
+         起動の必須経路から外す（表示後に裏で確認する）。 */
+      const probe=doProbe? await idbProbe(res.db) : "skipped";
       if(probe!=="error"){
         res.db.onversionchange=()=>{ try{ res.db.close(); }catch(e){} };
-        diagStorage("IndexedDB",true,probe==="timeout"? "利用可能（応答は遅めです）" : "利用可能");
-        return {db:res.db};
+        diagStorage("IndexedDB",true,probe==="timeout"? "利用可能（応答は遅めです）"
+          : probe==="skipped"? "利用可能（前回の保存方式）" : "利用可能");
+        return {db:res.db,probeSkipped:!doProbe};
       }
       try{ res.db.close(); }catch(e){}
       res={db:null,reason:"probe"};
@@ -686,14 +764,39 @@ function reqVal(req){ const box={_value:undefined}; req.onsuccess=()=>{ box._val
    旧形式（元JSON込みの巨大スナップショット）を読むときは、元JSONの行を
    メモリへ溜めずに個別保存へ移しながら読み進め、完了後に本体を書き直して
    縮小する。移行が途中で止まっても旧スナップショットは残るため再試行できる。 */
+/* スナップショット形式 v4（OPFS/Cache用）:
+   meta → 記録（新しい順、検索テキストなし）→ 検索テキスト、の順に並べる。
+   起動時は先頭の記録だけ読めば一覧を表示でき、検索テキストのような
+   大きい部分は表示後に裏で読み込む。localStorage方式（容量が小さく
+   元JSONも含める）は従来の v3 形式のままにする。 */
 function* snapshotLines(includeOriginals){
-  yield JSON.stringify({app:"horagai-bay-viewer",v:3})+"\n";
-  const stores=includeOriginals? ["records","originals","meta"] : SNAPSHOT_STORES;
-  for(const n of stores){
-    for(const v of memStores[n].values()){
-      if(n==="meta"&&v.key==="importInProgress") continue;
-      yield JSON.stringify({s:n,v})+"\n";
+  if(includeOriginals){
+    yield JSON.stringify({app:"horagai-bay-viewer",v:3})+"\n";
+    for(const n of ["records","originals","meta"]){
+      for(const v of memStores[n].values()){
+        if(n==="meta"&&v.key==="importInProgress") continue;
+        yield JSON.stringify({s:n,v})+"\n";
+      }
     }
+    return;
+  }
+  yield JSON.stringify({app:"horagai-bay-viewer",v:4})+"\n";
+  for(const v of memStores.meta.values()){
+    if(v.key==="importInProgress") continue;
+    yield JSON.stringify({s:"meta",v})+"\n";
+  }
+  const recs=Array.from(memStores.records.values())
+    .sort((a,b)=>(b.date||0)-(a.date||0));
+  for(const v of recs){
+    if(v.search){
+      const copy={...v}; delete copy.search;
+      yield JSON.stringify({s:"records",v:copy})+"\n";
+    }else{
+      yield JSON.stringify({s:"records",v})+"\n";
+    }
+  }
+  for(const v of recs){
+    if(v.search) yield JSON.stringify({s:"search",id:v.id,text:v.search})+"\n";
   }
 }
 function snapshotStream(includeOriginals){
@@ -754,6 +857,7 @@ async function parallelMap(items,limit,fn){
 function snapshotLineHandler(originalSink,stats){
   let first=true;
   const pending=[];
+  const pendingSearch=new Map(); // 記録より先に来た検索テキスト（通常は来ない）
   const flushPending=async()=>{
     if(originalSink&&pending.length){
       const batch=pending.splice(0,pending.length);
@@ -789,19 +893,42 @@ function snapshotLineHandler(originalSink,stats){
           if(Array.isArray(obj.stores.originals)) await putOriginals(obj.stores.originals);
           return;
         }
-        if(obj&&obj.app) return;
+        if(obj&&obj.app){ stats.formatV=obj.v||0; return; }
       }
-      if(!obj||!obj.v) return;
+      if(!obj) return;
+      if(obj.s==="search"){
+        // 検索テキストは記録本体と分けて後半に置かれている（v4）
+        const rec=memStores.records.get(obj.id);
+        if(rec) rec.search=obj.text;
+        else pendingSearch.set(obj.id,obj.text);
+        return;
+      }
+      if(!obj.v) return;
       if(obj.s==="originals"){ await putOriginals([obj.v]); return; }
       if(SNAPSHOT_STORES.includes(obj.s)){
         const kp=STORE_KEYS[obj.s];
         if(obj.v[kp]!==undefined){
-          memStores[obj.s].set(obj.v[kp],obj.v);
-          if(obj.s==="records") stats.records++;
+          /* 先頭表示後に裏で読み進めている間、画面側で変更された記録
+             （ゴミ箱移動など）を古い内容で上書きしない */
+          if(!memStores[obj.s].has(obj.v[kp])){
+            memStores[obj.s].set(obj.v[kp],obj.v);
+            if(obj.s==="records"){
+              stats.records++;
+              const text=pendingSearch.get(obj.v[kp]);
+              if(text!==undefined){ obj.v.search=text; pendingSearch.delete(obj.v[kp]); }
+            }
+          }
         }
       }
     },
-    async finish(){ await flushPending(); }
+    async finish(){
+      for(const [id,text] of pendingSearch){
+        const rec=memStores.records.get(id);
+        if(rec&&!rec.search) rec.search=text;
+      }
+      pendingSearch.clear();
+      await flushPending();
+    }
   };
 }
 function reportSnapshotProgress(stats,readBytes,totalBytes){
@@ -814,12 +941,24 @@ function reportSnapshotProgress(stats,readBytes,totalBytes){
       +(pct!=null? " / "+pct+"%" : "")+"）");
   }
 }
-async function loadSnapshotStream(stream,totalBytes,originalSink){
-  const stats={records:0,originals:0};
+const SNAPSHOT_PARTIAL_RECORDS=240; // 先頭表示に必要な記録数
+async function loadSnapshotStream(stream,totalBytes,originalSink,onPartial){
+  const stats={records:0,originals:0,formatV:0};
   if(!stream||!stream.getReader) return stats;
   const reader=stream.getReader(), dec=new TextDecoder();
   const handle=snapshotLineHandler(originalSink,stats);
   let buf="", start=0, readBytes=0, sinceYield=0, linesSinceYield=0, lastYieldAt=Date.now();
+  let partialFired=false;
+  const maybePartial=()=>{
+    /* v4形式（meta→新しい順の記録→検索テキスト）のときだけ、
+       先頭分が揃った時点で表示へ進める。旧形式は並びが保証
+       できないため全件読んでから表示し、次回用に書き直す。 */
+    if(onPartial&&!partialFired&&stats.formatV>=4
+       &&stats.records>=SNAPSHOT_PARTIAL_RECORDS){
+      partialFired=true;
+      try{ onPartial(stats); }catch(e){}
+    }
+  };
   for(;;){
     let chunk;
     try{
@@ -846,6 +985,7 @@ async function loadSnapshotStream(stream,totalBytes,originalSink){
       }
     }
     if(start>65536){ buf=buf.slice(start); start=0; }
+    maybePartial();
     if(sinceYield>=4*1024*1024){
       sinceYield=0; lastYieldAt=Date.now();
       reportSnapshotProgress(stats,readBytes,totalBytes);
@@ -858,29 +998,39 @@ async function loadSnapshotStream(stream,totalBytes,originalSink){
   return stats;
 }
 async function loadSnapshotText(text,originalSink){
-  const stats={records:0,originals:0};
+  const stats={records:0,originals:0,formatV:0};
   if(!text) return stats;
   const handle=snapshotLineHandler(originalSink,stats);
   for(const line of text.split("\n")) await handle.line(line);
   await handle.finish();
   return stats;
 }
-async function tryOPFS(){
+async function tryOPFS(opts){
+  const doProbe=!opts||opts.probe!==false;
   try{
     if(typeof navigator==="undefined"||!navigator.storage||!navigator.storage.getDirectory){
       diagStorage("OPFS",false,"このブラウザでは未対応です"); return null;
     }
     const root=await withTimeout(navigator.storage.getDirectory(),5000);
     const fh=await withTimeout(root.getFileHandle("horagai-bay-viewer-data.json",{create:true}),5000);
-    // 書き込み可否を小さなプローブファイルで確認する
-    const probe=await withTimeout(root.getFileHandle("horagai-bay-viewer-probe",{create:true}),5000);
-    if(!probe.createWritable){
-      diagStorage("OPFS",false,"このブラウザでは書き込み方式に未対応です"); return null;
+    /* 書き込み可否を小さなプローブファイルで確認する。
+       前回OPFSで保存できていた環境では起動を待たせず、表示後に裏で確認する。 */
+    const probeWrite=async()=>{
+      const probe=await withTimeout(root.getFileHandle("horagai-bay-viewer-probe",{create:true}),5000);
+      if(!probe.createWritable) throw new Error("書き込み方式に未対応です");
+      const pw=await withTimeout(probe.createWritable(),5000);
+      await withTimeout(pw.write("1"),5000); await withTimeout(pw.close(),5000);
+      try{ await root.removeEntry("horagai-bay-viewer-probe"); }catch(e){}
+    };
+    if(doProbe){
+      try{ await probeWrite(); }
+      catch(e){
+        diagStorage("OPFS",false,e&&e.message==="timeout"
+          ? "応答が遅く、時間内に開けませんでした" : storageErrorNote(e));
+        return null;
+      }
     }
-    const pw=await withTimeout(probe.createWritable(),5000);
-    await withTimeout(pw.write("1"),5000); await withTimeout(pw.close(),5000);
-    try{ await root.removeEntry("horagai-bay-viewer-probe"); }catch(e){}
-    diagStorage("OPFS",true,"利用可能");
+    diagStorage("OPFS",true,doProbe? "利用可能" : "利用可能（前回の保存方式）");
     /* 元JSONは1件1ファイル。起動時は一切読まず、必要なときに1件だけ開く。 */
     const dirNames={originals:"hbv-originals",stagingOriginals:"hbv-staging-originals"};
     const dirCache={};
@@ -937,11 +1087,11 @@ async function tryOPFS(){
         try{ await root.removeEntry(dirNames[store],{recursive:true}); }catch(e){}
       }
     };
-    return {mode:"opfs",includeOriginals:false,originals:api,
-      load:async()=>{
+    return {mode:"opfs",includeOriginals:false,originals:api,probeWrite,probeSkipped:!doProbe,
+      load:async(onPartial)=>{
         const f=await withTimeout(fh.getFile(),10000);
-        if(!f.size) return {records:0,originals:0};
-        return loadSnapshotStream(f.stream(),f.size,batch=>api.putMany("originals",batch));
+        if(!f.size) return {records:0,originals:0,formatV:4};
+        return loadSnapshotStream(f.stream(),f.size,batch=>api.putMany("originals",batch),onPartial);
       },
       write:async (makeStream,makeText)=>{
         try{
@@ -983,17 +1133,28 @@ async function tryOPFS(){
     return null;
   }
 }
-async function tryCacheStorage(){
+async function tryCacheStorage(opts){
+  const doProbe=!opts||opts.probe!==false;
   try{
     if(typeof caches==="undefined"||!caches||!caches.open){
       diagStorage("Cache Storage",false,"このブラウザでは未対応です"); return null;
     }
     const cache=await withTimeout(caches.open("horagai-bay-viewer-data-v1"),5000);
-    const probeKey=new Request("https://horagai-bay-viewer.invalid/probe");
-    await withTimeout(cache.put(probeKey,new Response("1")),5000);
-    try{ await cache.delete(probeKey); }catch(e){}
+    const probeWrite=async()=>{
+      const probeKey=new Request("https://horagai-bay-viewer.invalid/probe");
+      await withTimeout(cache.put(probeKey,new Response("1")),5000);
+      try{ await cache.delete(probeKey); }catch(e){}
+    };
+    if(doProbe){
+      try{ await probeWrite(); }
+      catch(e){
+        diagStorage("Cache Storage",false,e&&e.message==="timeout"
+          ? "応答が遅く、時間内に開けませんでした" : storageErrorNote(e));
+        return null;
+      }
+    }
     const dataKey=()=>new Request("https://horagai-bay-viewer.invalid/data.json");
-    diagStorage("Cache Storage",true,"利用可能");
+    diagStorage("Cache Storage",true,doProbe? "利用可能" : "利用可能（前回の保存方式）");
     /* 元JSONは1件1エントリ。起動時は一切読まず、必要なときに1件だけ引く。 */
     const prefixOf=store=>store==="originals"? "/originals/" : "/staging-originals/";
     const origKey=(store,hash)=>new Request(
@@ -1027,16 +1188,16 @@ async function tryCacheStorage(){
       async count(store){ return (await api.keys(store)).length; },
       async clear(store){ await api.deleteMany(store,await api.keys(store)); }
     };
-    return {mode:"cache",includeOriginals:false,originals:api,
-      load:async()=>{
+    return {mode:"cache",includeOriginals:false,originals:api,probeWrite,probeSkipped:!doProbe,
+      load:async(onPartial)=>{
         const hit=await withTimeout(cache.match(dataKey()),10000);
         if(hit&&hit.body){
           const len=(hit.headers&&hit.headers.get)? (Number(hit.headers.get("content-length"))||0) : 0;
-          return loadSnapshotStream(hit.body,len,batch=>api.putMany("originals",batch));
+          return loadSnapshotStream(hit.body,len,batch=>api.putMany("originals",batch),onPartial);
         }
         if(hit) return loadSnapshotText(await withTimeout(hit.text(),10000),
           batch=>api.putMany("originals",batch));
-        return {records:0,originals:0};
+        return {records:0,originals:0,formatV:4};
       },
       write:async (makeStream,makeText)=>{
         try{
@@ -1086,6 +1247,27 @@ function tryLocalSnapshot(){
     return null;
   }
 }
+/* 書き込みプローブを後回しにした方式は、表示が落ち着いてから裏で確認し、
+   失敗したら保存できない旨を案内する（起動を待たせない）。 */
+function scheduleDeferredProbe(fn){
+  setTimeout(()=>{
+    Promise.resolve().then(fn).catch(()=>{ showStorageBanner(true); });
+  },3500);
+}
+function afterSnapshotLoaded(backend,stats){
+  if(!stats) return;
+  if(stats.originals>0){
+    // 旧形式（元JSON込み）のスナップショットから移行した。
+    // 本体を元JSONなしで書き直して縮小し、次回起動を速くする。
+    diagStorage(storageModeLabel(backend.mode),true,
+      "旧形式の保存データを移行しました（元JSON "+stats.originals.toLocaleString()+" 件を個別保存へ）");
+    schedulePersistIdle();
+  }else if(!backend.includeOriginals&&stats.records>0&&stats.formatV<4){
+    // 旧形式（v3）は次回から先頭分だけ先に表示できるよう、空いた時間に書き直す
+    schedulePersistIdle();
+  }
+  saveStorageHint(backend.mode,stats.records>0);
+}
 function ensureStorage(){
   if(storageReady) return storageReady;
   storageReady=(async()=>{
@@ -1095,30 +1277,141 @@ function ensureStorage(){
       diagStorage("メモリ内ストア",false,"保存データを使わずに開いています（この画面を開いている間だけ保持）");
       return storageMode;
     }
-    reportBootStage("保存領域（IndexedDB）を確認しています");
-    const idb=await tryOpenIDB();
-    if(idb&&idb.blocked){
-      // 空の別の保存領域へ黙って切り替えると記録が消えたように見えるため、
-      // 起動を止めて「他のタブを閉じて」と案内する（init側で表示）。
-      const e=new Error("別のタブでこのアプリを開いているため、保存領域を開けませんでした");
-      e.code="idb-blocked";
-      throw e;
+    /* 前回の保存方式をまず試す。記録があったはずの方式で記録が
+       見つからない場合だけ、他の方式も確認してから決める。 */
+    const hint=readStorageHint();
+    const order=[];
+    if(hint&&!storageExclude.has(hint.mode)) order.push(hint.mode);
+    for(const m of ["idb","opfs","cache","local"]){
+      if(!order.includes(m)&&!storageExclude.has(m)) order.push(m);
     }
-    if(idb&&idb.db){
-      idbDb=idb.db; storageMode="idb"; storagePersistent=true;
-      snapshotBackend=null; snapshotIncludeOriginals=false;
+    let emptyCandidate=null;
+    const acceptIdb=(db,hadData,probeSkipped)=>{
+      idbDb=db; storageMode="idb"; storagePersistent=true;
+      snapshotBackend=null; snapshotWriter=null; snapshotIncludeOriginals=false;
+      saveStorageHint("idb",hadData);
+      if(probeSkipped){
+        scheduleDeferredProbe(()=>idbProbe(db).then(r=>{
+          if(r==="error") throw new Error("probe failed");
+        }));
+      }
       return storageMode;
-    }
-    for(const attempt of [tryOPFS,tryCacheStorage,tryLocalSnapshot]){
-      let backend=null;
-      try{ backend=await attempt(); }catch(e){ backend=null; }
-      if(!backend) continue;
+    };
+    const acceptSnapshot=(backend,hadData)=>{
+      storageMode=backend.mode; storagePersistent=true; snapshotWriter=backend.write;
+      snapshotBackend=backend; snapshotIncludeOriginals=!!backend.includeOriginals;
+      saveStorageHint(backend.mode,hadData);
+      if(backend.probeSkipped&&backend.probeWrite) scheduleDeferredProbe(backend.probeWrite);
+      return storageMode;
+    };
+    const backendCache={};
+    /* スナップショットを読み、先頭分が揃った時点（v4形式）でも返れるようにする */
+    const loadBackend=async backend=>{
       for(const n of Object.keys(memStores)) memStores[n].clear();
-      let loadStats=null;
-      try{
-        reportBootStage("保存データを復元しています");
-        loadStats=await backend.load();
-      }catch(e){
+      reportBootStage("保存データを復元しています");
+      let partialResolve=null;
+      const partialP=new Promise(r=>{ partialResolve=r; });
+      let loadError=null;
+      const loadP=(async()=>{
+        try{ return await backend.load(stats=>partialResolve(stats)); }
+        catch(e){ loadError=e; partialResolve(null); return null; }
+      })();
+      const first=await Promise.race([
+        loadP.then(stats=>({done:true,stats})),
+        partialP.then(stats=>({done:false,stats}))
+      ]);
+      return {first,loadP,getLoadError:()=>loadError};
+    };
+    const acceptPartial=(backend,loadP,getLoadError)=>{
+      beginPartialStorageLoad();
+      holdPersist(); // 全件揃う前に部分データで上書き保存しない
+      acceptSnapshot(backend,true);
+      loadP.then(stats=>{
+        if(getLoadError()||!stats){
+          finishPartialStorageLoad(getLoadError()||new Error("restore failed"));
+          showStorageBanner(true);
+          if(typeof toast==="function"){
+            toast("保存データの読み込みを完了できませんでした。ページを再読み込みしてください");
+          }
+          return;
+        }
+        releasePersist();
+        finishPartialStorageLoad(null);
+        afterSnapshotLoaded(backend,stats);
+      });
+      return storageMode;
+    };
+    for(const mode of order){
+      const hinted=!!(hint&&hint.mode===mode);
+      if(mode==="idb"){
+        reportBootStage("保存領域（IndexedDB）を確認しています");
+        const idbP=tryOpenIDB({probe:!hinted});
+        let idb=null;
+        if(hinted){
+          idb=await idbP;
+        }else{
+          const raced=await Promise.race([idbP.then(v=>({v})),sleep(2500).then(()=>null)]);
+          if(raced) idb=raced.v;
+          else{
+            /* IndexedDBの応答が遅い場合でも、OPFS/Cacheに記録があるなら
+               そちらで先に起動する（判定のタイムアウトまで待たない）。
+               記録が無ければIndexedDBの結果を待つため、記録が消えた
+               ように見えることはない。 */
+            for(const mode2 of ["opfs","cache"]){
+              if(storageExclude.has(mode2)) continue;
+              const attempt2=mode2==="opfs"? tryOPFS : tryCacheStorage;
+              let backend2=null;
+              try{ backend2=await attempt2({probe:true}); }catch(e){ backend2=null; }
+              if(!backend2) continue;
+              backendCache[mode2]=backend2;
+              const {first,loadP,getLoadError}=await loadBackend(backend2);
+              if(!first.done&&first.stats){
+                idbP.then(v=>{ if(v&&v.db){ try{ v.db.close(); }catch(e){} } });
+                return acceptPartial(backend2,loadP,getLoadError);
+              }
+              if(!getLoadError()&&first.stats&&first.stats.records>0){
+                idbP.then(v=>{ if(v&&v.db){ try{ v.db.close(); }catch(e){} } });
+                acceptSnapshot(backend2,true);
+                afterSnapshotLoaded(backend2,first.stats);
+                return storageMode;
+              }
+            }
+            idb=await idbP;
+          }
+        }
+        if(idb&&idb.blocked){
+          // 空の別の保存領域へ黙って切り替えると記録が消えたように見えるため、
+          // 起動を止めて「他のタブを閉じて」と案内する（init側で表示）。
+          const e=new Error("別のタブでこのアプリを開いているため、保存領域を開けませんでした");
+          e.code="idb-blocked";
+          throw e;
+        }
+        if(idb&&idb.db){
+          idbDb=idb.db;
+          let count=0;
+          try{ count=await idbTx("records","readonly",st=>reqVal(st.count())); }
+          catch(e){ count=0; }
+          if(count>0||!hint||!hint.hadData){
+            return acceptIdb(idb.db,count>0,idb.probeSkipped);
+          }
+          if(!emptyCandidate) emptyCandidate={mode:"idb",db:idb.db,probeSkipped:idb.probeSkipped};
+          else{ try{ idb.db.close(); }catch(e){} }
+          idbDb=null;
+        }
+        continue;
+      }
+      const attempt=mode==="opfs"? tryOPFS : mode==="cache"? tryCacheStorage : tryLocalSnapshot;
+      let backend=backendCache[mode]||null;
+      if(!backend){
+        try{ backend=await attempt({probe:!hinted}); }catch(e){ backend=null; }
+      }
+      if(!backend) continue;
+      const {first,loadP,getLoadError}=await loadBackend(backend);
+      if(!first.done&&first.stats){
+        return acceptPartial(backend,loadP,getLoadError);
+      }
+      const loadStats=first.stats;
+      if(getLoadError()){
         // 復元に失敗したまま空で起動すると記録が消えたように見えるため、
         // 案内を出して止める（データ自体は端末内に残っている）。
         diagStorage(storageModeLabel(backend.mode),false,"保存データの復元に失敗しました");
@@ -1126,15 +1419,30 @@ function ensureStorage(){
         err.code="restore-failed";
         throw err;
       }
-      storageMode=backend.mode; storagePersistent=true; snapshotWriter=backend.write;
-      snapshotBackend=backend; snapshotIncludeOriginals=!!backend.includeOriginals;
-      if(loadStats&&loadStats.originals>0){
-        // 旧形式（元JSON込み）のスナップショットから移行した。
-        // 本体を元JSONなしで書き直して縮小し、次回起動を速くする。
-        diagStorage(storageModeLabel(backend.mode),true,
-          "旧形式の保存データを移行しました（元JSON "+loadStats.originals.toLocaleString()+" 件を個別保存へ）");
-        schedulePersist(0);
+      const hadData=!!(loadStats&&loadStats.records>0);
+      if(hadData||!hint||!hint.hadData){
+        acceptSnapshot(backend,hadData);
+        afterSnapshotLoaded(backend,loadStats);
+        return storageMode;
       }
+      if(!emptyCandidate) emptyCandidate={mode:backend.mode,backend};
+    }
+    if(emptyCandidate){
+      if(emptyCandidate.mode==="idb"){
+        return acceptIdb(emptyCandidate.db,false,emptyCandidate.probeSkipped);
+      }
+      // 他の方式の確認でメモリ内ストアが上書きされているため読み直す
+      const backend=emptyCandidate.backend;
+      for(const n of Object.keys(memStores)) memStores[n].clear();
+      let stats=null;
+      try{ stats=await backend.load(); }
+      catch(e){
+        const err=new Error("保存データの復元に失敗しました");
+        err.code="restore-failed";
+        throw err;
+      }
+      acceptSnapshot(backend,false);
+      afterSnapshotLoaded(backend,stats);
       return storageMode;
     }
     storageMode="memory"; storagePersistent=false;
@@ -1159,6 +1467,18 @@ function schedulePersist(delay){
   clearTimeout(persistTimer);
   persistDeadline=when;
   persistTimer=setTimeout(()=>{ persistTimer=null; flushPersist(); },Math.max(0,when-Date.now()));
+}
+/* 形式移行などの書き直しは、表示直後の操作を邪魔しないよう空いた時間に行う。
+   書き直しが必要なことは先に記録しておき、画面を閉じる際にも保存される。 */
+let persistIdleScheduled=false;
+function schedulePersistIdle(){
+  if(!snapshotWriter) return;
+  persistDirty=true;
+  if(persistIdleScheduled) return;
+  persistIdleScheduled=true;
+  const run=()=>{ persistIdleScheduled=false; flushPersist(); };
+  if(typeof requestIdleCallback!=="undefined") requestIdleCallback(run,{timeout:5000});
+  else setTimeout(run,2000);
 }
 async function flushPersist(){
   if(!snapshotWriter||!persistDirty||persistHold>0) return;
@@ -1705,7 +2025,7 @@ function extractGear(g,slot){
   if(!isObj(g)) return null;
   const powers=[];
   const prim=pick(g,["primaryGearPower","mainGearPower","primaryPower"]);
-  if(prim) powers.push({name:nameOf(prim),image:imageOf(prim)});
+  if(prim) powers.push({name:nameOf(prim),image:imageOf(prim),main:true});
   const adds=pick(g,["additionalGearPowers","subGearPowers","additionalPowers"])||[];
   if(Array.isArray(adds)) for(const a of adds) powers.push(a? {name:nameOf(a),image:imageOf(a)} : null);
   return {slot,name:nameOf(g),brand:nameOf(g.brand),image:imageOf(g),powers};
@@ -1779,7 +2099,7 @@ function extractBattle(d){
   const awards=(Array.isArray(d.awards)? d.awards : []).map(a=>({name:nameOf(a),rank:String((a&&a.rank)||"").toUpperCase(),image:imageOf(a)})).filter(a=>a.name);
   const me=teams.length&&teams[0].players.find(p=>p.isMyself)|| (teams.length?teams[0].players[0]:null);
   return {
-    kind:"battle", date:findDate(d), mode:modeInfo.mode, event:modeInfo.event||"",
+    kind:"battle", sourceId:typeof d.id==="string"? d.id : "", date:findDate(d), mode:modeInfo.mode, event:modeInfo.event||"",
     tricolor:!!modeInfo.tricolor, rule, judgement, knockout, duration:num(d.duration),
     bankaraPower:num(isObj(d.bankaraMatch)&&isObj(d.bankaraMatch.bankaraPower)? d.bankaraMatch.bankaraPower.power : null),
     udemaePoint:num(isObj(d.bankaraMatch)? d.bankaraMatch.earnedUdemaePoint : null),
@@ -1898,7 +2218,7 @@ function extractSalmon(d){
   }
   const me=players.find(p=>p.isMyself)||players[0]||null;
   return {
-    kind:"salmon", date:findDate(d), salmonKind:kind,
+    kind:"salmon", sourceId:typeof d.id==="string"? d.id : "", date:findDate(d), salmonKind:kind,
     stage:nameOf(stage), stageImage:imageOf(stage), danger, clear, resultWave:num(d.resultWave),
     grade, gradePoint, score, jobScore:num(d.jobScore), jobPoint:num(d.jobPoint),
     jobRate:num(d.jobRate), jobBonus:num(d.jobBonus), golden, red, waves, players, bosses, king,
@@ -1947,7 +2267,7 @@ function summarizeRaw(data){
       if(pl.weapon&&pl.weapon.name) weapons.add(pl.weapon.name);
     }
     return {
-      kind:"battle", date:data.date, mode:data.mode, event:data.event||"",
+      kind:"battle", sourceId:data.sourceId||"", date:data.date, mode:data.mode, event:data.event||"",
       tricolor:!!data.tricolor, rule:data.rule, judgement:data.judgement,
       knockout:!!data.knockout, stage:data.stage,
       teams:(data.teams||[]).map(t=>({color:t.color,ratio:t.ratio,score:t.score})),
@@ -1956,7 +2276,7 @@ function summarizeRaw(data){
     };
   }
   return {
-    kind:"salmon", date:data.date, salmonKind:data.salmonKind, stage:data.stage,
+    kind:"salmon", sourceId:data.sourceId||"", date:data.date, salmonKind:data.salmonKind, stage:data.stage,
     danger:data.danger, clear:data.clear, grade:data.grade,
     gradePoint:data.gradePoint, score:data.score, jobScore:data.jobScore,
     golden:data.golden, red:data.red,
@@ -2103,7 +2423,9 @@ async function loadRecords(){
   state.unknowns=unknowns;
   state.unknownCount=unknowns.length;
   state.loaded=true;
-  state.bootPartial=false;
+  // スナップショットの残りを裏で読み込んでいる間は途中表示として扱う
+  state.bootPartial=!storageFullyLoaded;
+  if(storageFullyLoaded) saveStorageHint(storageMode,records.length+trash.length>0);
   syncAfterRecordChange();
 }
 /* 起動時の先頭表示。IndexedDBで記録が多い場合は新しい記録だけ先に
@@ -2129,12 +2451,53 @@ async function loadFirstPaint(){
 /* 日付降順に整列済みの配列を返す（呼び出し側で破壊しないこと） */
 function recordsOf(type){ return recordsByType[type]||[]; }
 
-const EXTRACT_VERSION=4;
+const EXTRACT_VERSION=5; // v5: 記録ID（sourceId）を保持し、IDで重複判定する
 /* 既存データの移行。重い抽出済み詳細を持つ旧記録はサマリーへ変換し、
    必要なら元JSONを少数ずつ読み直して再抽出する。検索テキストは単語の
    重複を除いて小さくする（v4）。全件を一度に載せない。
    戻り値: {ok, changed} */
 let migrationChanged=false;
+/* 元JSONから記録ID（vsHistoryDetail.id / coopHistoryDetail.id）を取り出す。
+   実データでは先頭近くにあるため、まず先頭だけを正規表現で見て
+   全文パースを避ける。見つからなければ抽出結果から取る。 */
+function sourceIdFromOriginalText(text,rec){
+  if(!text) return "";
+  const head=text.slice(0,8192);
+  const m=/"(?:vsHistoryDetail|coopHistoryDetail)"\s*:\s*\{[^{}]*?"id"\s*:\s*"([^"]+)"/.exec(head);
+  if(m) return m[1];
+  try{
+    const extracted=classifyAndExtract(JSON.parse(text),rec?rec.path:"");
+    const idx=rec? /#(\d+)$/.exec(rec.id||"") : null;
+    const data=extracted[idx?Number(idx[1]):0]||extracted[0];
+    return data? (data.sourceId||"") : "";
+  }catch(e){ return ""; }
+}
+/* すでに保存済みの記録同士で記録IDが重複している場合、1件だけ残して
+   重複分をゴミ箱へ移す（元のJSONは保持する）。移した件数を返す。 */
+async function dedupeExistingRecords(){
+  const groups=new Map();
+  for(const r of state.records){
+    const sid=r.data&&r.data.sourceId;
+    if(!sid) continue;
+    if(!groups.has(sid)) groups.set(sid,[]);
+    groups.get(sid).push(r);
+  }
+  const losers=[];
+  for(const list of groups.values()){
+    if(list.length<2) continue;
+    list.sort((a,b)=>(b.size||0)-(a.size||0));
+    losers.push(...list.slice(1));
+  }
+  if(!losers.length) return 0;
+  const now=Date.now();
+  for(const r of losers) r.deletedAt=now;
+  await idbPutMany("records",losers);
+  const loserIds=new Set(losers.map(r=>r.id));
+  state.records=state.records.filter(r=>!loserIds.has(r.id));
+  state.trash=[...losers,...state.trash];
+  syncAfterRecordChange();
+  return losers.length;
+}
 async function migrateRecordsIfNeeded(force){
   migrationChanged=false;
   try{
@@ -2146,15 +2509,23 @@ async function migrateRecordsIfNeeded(force){
       const keys=await idbKeys("records");
       for(let i=0;i<keys.length;i+=200){
         const batch=await idbGetMany("records",keys.slice(i,i+200));
-        const updated=[], needOrig=[], needOrigIds=new Set();
+        const updated=[], needOrig=[], needOrigIds=new Set(), needSourceId=[];
         for(const rec of batch){
           if(!rec) continue;
           let changed=false;
+          const oldSv=rec.sv;
           if(isHeavyData(rec.data)){
             rec.data=summarize(rec.data);
             changed=true;
           }else if((rec.type==="battle"||rec.type==="salmon")&&!rec.data){
             needOrig.push(rec);
+            needOrigIds.add(rec.id);
+          }
+          /* 記録IDが無い既存記録は元JSONから後付けする（重複判定用）。
+             一度試して取れなかった記録（sv更新済み）は繰り返し読まない。 */
+          if((rec.type==="battle"||rec.type==="salmon")&&rec.data&&!rec.data.sourceId
+             &&oldSv!==EXTRACT_VERSION&&!needOrigIds.has(rec.id)){
+            needSourceId.push(rec);
             needOrigIds.add(rec.id);
           }
           if(rec.search){
@@ -2181,6 +2552,21 @@ async function migrateRecordsIfNeeded(force){
                   rec.search=buildSearchText(data,(rec.path||"")+" "+fmtDate(data.date));
                 }
               }
+            }catch(e){}
+            rec.sv=EXTRACT_VERSION;
+            updated.push(rec);
+          }
+          await maybeYield();
+        }
+        for(let j=0;j<needSourceId.length;j+=25){
+          const sub=needSourceId.slice(j,j+25);
+          const origs=await idbGetMany("originals",sub.map(r=>r.hash));
+          for(let k=0;k<sub.length;k++){
+            const rec=sub[k];
+            try{
+              const text=await originalText(origs[k]);
+              const sid=sourceIdFromOriginalText(text,rec);
+              if(sid&&rec.data) rec.data.sourceId=sid;
             }catch(e){}
             rec.sv=EXTRACT_VERSION;
             updated.push(rec);
@@ -2460,8 +2846,11 @@ function bootViewHtml(){
       +"</p>"
       +'<div class="bootbtns"><button class="btn primary" id="bootReload">ページを再読み込み</button></div></div>';
   }
-  return '<div class="empty">'+icon("hourglass_top","spin")+"<h3>読み込み中…</h3>"
-    +'<p id="bootStage" class="bootstage">'+esc(state.bootStage)+"</p></div>";
+  const skel='<div class="skel" aria-hidden="true"><div class="skbar"></div>'
+    +'<div class="skcard"><div class="skline w40"></div><div class="skline w70"></div><div class="skline w55"></div></div>'
+    +'<div class="skcard"><div class="skline w40"></div><div class="skline w70"></div><div class="skline w55"></div></div>'
+    +'<div class="skcard"><div class="skline w40"></div><div class="skline w70"></div><div class="skline w55"></div></div></div>';
+  return '<div class="countline" id="bootStage">'+esc(state.bootStage)+"</div>"+skel;
 }
 function bindBootButtons(){
   const retry=$("#bootRetry"), reload=$("#bootReload"), memory=$("#bootMemory");
@@ -2534,6 +2923,25 @@ function buildTabContainer(tab){
   return el;
 }
 let lastInteractionAt=0;
+/* 裏の読み込み完了による画面更新は、スクロールや操作の最中を避けて行う
+   （一覧が作り直されて引っかかるのを防ぐ）。検索中は結果が欠けるため即時。 */
+function scheduleRenderWhenIdle(){
+  const searching=["battle","salmon"].some(t=>state.filters[t].q);
+  if(searching){ render(); return; }
+  const deadline=Date.now()+8000;
+  const check=()=>{
+    if(Date.now()-lastInteractionAt>1500||Date.now()>=deadline){ render(); return; }
+    setTimeout(check,400);
+  };
+  setTimeout(check,400);
+}
+function idlePromise(timeout){
+  return new Promise(resolve=>{
+    if(typeof requestIdleCallback!=="undefined"){
+      requestIdleCallback(()=>resolve(),{timeout:timeout||1500});
+    }else setTimeout(resolve,300);
+  });
+}
 
 /* ================= filtering ================= */
 let kwCache={q:null,kws:[]};
@@ -2907,6 +3315,7 @@ function bindViewEvents(){
   /* 仮想スクロールの窓更新はフレームごとに1回まで */
   let scrollRaf=false;
   const onScrollOrResize=()=>{
+    lastInteractionAt=Date.now();
     if(scrollRaf) return;
     scrollRaf=true;
     requestAnimationFrame(()=>{
@@ -3174,13 +3583,16 @@ async function loadDetailData(rec){
 }
 function prefetchDetailNeighbors(ids,idx){
   if(!ids||state.importing) return;
+  /* 表示直後の画像読み込みやスクロールと競合しないよう遅らせ、
+     操作が続いている間は先読みしない */
   setTimeout(()=>{
+    if(Date.now()-lastInteractionAt<600) return;
     for(const j of [idx-1,idx+1]){
       if(j<0||j>=ids.length) continue;
       const rec=recordById.get(ids[j]);
       if(rec&&!detailCache.has(rec.id)) loadDetailData(rec).catch(()=>{});
     }
-  },250);
+  },900);
 }
 /* ゴミ箱へ移したカードだけを一覧DOMから外し、全画面の再構築を避ける */
 function syncListAfterTrash(type,id){
@@ -3438,17 +3850,33 @@ function plateHtml(p){
   return '<div class="plate">'+imgWrap(p.nameplate,"ネームプレート","cover")
     +(badges?'<div class="platebadges">'+badges+"</div>":"")+"</div>";
 }
+/* プレイヤー詳細の見出しはバトル／サーモンラン共通:
+   1行目に二つ名、2行目に名前＋番号（#付きチップ）＋ウデマエ等。
+   ネームプレート画像の直下に同じ順序・同じ見た目で出す。 */
+function playerHeadHtml(p,subLine){
+  const by=Array.isArray(p.bynames)? p.bynames.filter(Boolean).join(" / ") : (p.byname||"");
+  return '<div style="margin:12px 2px">'
+    +(by? '<div style="font-size:13px;font-weight:700;color:var(--sub);line-height:1.45">'+esc(by)+"</div>" : "")
+    +'<div style="font-size:21px;font-weight:800;line-height:1.4;color:var(--ink)">'+esc(p.name||"—")+(p.crown?" ♛":"")
+    +(p.nameId? ' <span class="chip">#'+esc(p.nameId)+"</span>" : "")
+    +(p.rank? ' <span class="chip">'+esc(p.rank)+"</span>" : "")
+    +"</div>"
+    +(subLine? '<div style="font-size:13px;font-weight:700;color:var(--sub);line-height:1.45">'+esc(subLine)+"</div>" : "")
+    +"</div>";
+}
 function openBattlePlayerPanel(p){
   let html=plateHtml(p);
-  html+='<div style="margin:12px 2px"><div class="muted">'+esc(p.byname)+(p.nameId?" #"+esc(p.nameId):"")+'</div>'
-    +'<div style="font-size:21px;font-weight:800">'+esc(p.name||"—")+(p.crown?" ♛":"")+(p.rank?' <span class="chip">'+esc(p.rank)+"</span>":"")+"</div>"
-    +"</div>";
+  html+=playerHeadHtml(p);
   if(p.gear.length){
     html+='<h2 class="sec">ギア</h2><div class="gearrow">'
-      +p.gear.map(g=>'<div class="gearcard"><div class="muted small" style="font-weight:800">'+esc(g.slot)+"</div>"
-        +imgWrap(g.image,g.name)+'<div class="gname">'+esc(g.name)+"</div>"
-        +(g.brand?'<div class="muted small">'+esc(g.brand)+"</div>":"")
-        +(g.powers.length? '<div class="powers">'+g.powers.map(pw=>pw?imgWrap(pw.image,pw.name):'<span class="imgwrap" style="opacity:.35"></span>').join("")+"</div>" : "")
+      +p.gear.map(g=>'<div class="gearcard"><div class="gslot">'+esc(g.slot)+"</div>"
+        +imgWrap(g.image,g.name,"gimg")+'<div class="gname">'+esc(g.name)+"</div>"
+        +(g.brand?'<div class="gbrand">'+esc(g.brand)+"</div>":"")
+        +(g.powers.length? '<div class="powers">'+g.powers.map(pw=>pw
+            ? '<div class="power'+(pw.main?" main":"")+'">'+imgWrap(pw.image,pw.name)
+              +'<span class="pname">'+esc(pw.name||"—")+(pw.main?'<span class="maintag">メイン</span>':"")+"</span></div>"
+            : '<div class="power empty"><span class="imgwrap"></span><span class="pname">空き</span></div>'
+          ).join("")+"</div>" : "")
         +"</div>").join("")+"</div>";
   }
   html+='<h2 class="sec">ブキ</h2><div class="card"><div class="row">'+imgWrap(p.weapon.image,p.weapon.name)
@@ -3467,10 +3895,7 @@ function openBattlePlayerPanel(p){
 }
 function openSalmonPlayerPanel(p){
   let html=plateHtml(p);
-  if(p.bynames.length) html+='<div class="byname-scroll" style="margin-top:12px">'+p.bynames.map(b=>'<span class="chip">'+esc(b)+"</span>").join("")+"</div>";
-  html+='<div style="font-size:21px;font-weight:800;margin:6px 2px">'+esc(p.name||"—")
-    +(p.nameId?' <span class="muted" style="font-size:14px">#'+esc(p.nameId)+"</span>":"")+"</div>"
-    +(p.uniform&&p.uniform.name?'<div class="muted" style="margin:0 2px">'+esc(p.uniform.name)+"</div>":"");
+  html+=playerHeadHtml(p,p.uniform&&p.uniform.name? p.uniform.name : "");
   html+='<h2 class="sec">ブキ</h2><div class="card"><div class="row" style="flex-wrap:wrap">'
     +p.weapons.map(w=>'<span class="row" style="gap:6px">'+imgWrap(w.image,w.name)+'<b style="max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(w.name)+"</b></span>").join("")
     +(p.special? imgWrap(p.special.image,p.special.name) : "")
@@ -3605,8 +4030,30 @@ async function importWarnings(files){
 async function runImport(files,opts){
   opts=opts||{};
   if(state.importing){ toast("インポート実行中です"); return; }
+  // 起動直後の裏読み込みが終わる前に取り込むと、部分データで上書きしかねない
+  if(!storageFullyLoaded){
+    toast("記録の読み込み完了を待っています…");
+    try{ await awaitStorageFull(); }
+    catch(e){ toast("保存データの読み込みを完了できませんでした。ページを再読み込みしてください"); return; }
+    await loadRecords(); render();
+  }
+  /* 記録IDによる重複判定の準備: 既存記録へIDが付いていない場合は
+     先に移行（後付け）と既存重複の除去を終えてから取り込む */
+  try{
+    const ver=await metaGet("extractVersion").catch(()=>undefined);
+    const lacksId=state.records.some(r=>(r.type==="battle"||r.type==="salmon")
+      &&r.sv!==EXTRACT_VERSION&&!(r.data&&r.data.sourceId));
+    if(ver===undefined||ver<EXTRACT_VERSION||lacksId){
+      toast("重複チェックの準備をしています…");
+      await migrateRecordsIfNeeded(lacksId&&ver>=EXTRACT_VERSION);
+      await loadRecords();
+      const cleaned=await dedupeExistingRecords();
+      render();
+      if(cleaned) toast("重複していた記録 "+cleaned.toLocaleString()+" 件をゴミ箱へ移動しました");
+    }
+  }catch(e){}
   if(!(await importWarnings(files))) return;
-  const job={cancelled:false,minimized:false,finalizing:false,total:0,done:0,read:0,saved:0,dup:0,
+  const job={cancelled:false,minimized:false,finalizing:false,total:0,done:0,read:0,saved:0,dup:0,dedupedExisting:0,
              errors:[],errorCount:0,stage:"準備中",currentZip:"",perZip:[],lastRender:0};
   state.importing=job;
   const progress=force=>{
@@ -3670,6 +4117,14 @@ async function runImport(files,opts){
     }
     progress(true);
     seenHashes=new Set(existingHashes);
+    /* 記録IDの集合（既存＋今回取り込み分）。エクスポートのタイミングで
+       nextHistoryDetail等が変わってハッシュが変わっても、同じ記録IDは
+       重複としてスキップする。全置換の場合は今回分の中だけで判定する。 */
+    const seenSourceIds=new Set();
+    if(opts.mode!=="replace"){
+      for(const r of state.records){ const sid=r.data&&r.data.sourceId; if(sid) seenSourceIds.add(sid); }
+      for(const r of state.trash){ const sid=r.data&&r.data.sourceId; if(sid) seenSourceIds.add(sid); }
+    }
     let stageRecords=[], stageOriginals=[], stageBytes=0;
     const flush=async()=>{
       // 元JSONを先に保存し、記録だけが残る状態を作らない
@@ -3696,8 +4151,12 @@ async function runImport(files,opts){
           job.read++;
           const hash=await sha256Hex(canonical(parsed));
           if(seenHashes.has(hash)){ job.dup++; per.dup++; job.done++; progress(); continue; }
-          seenHashes.add(hash);
           const extracted=classifyAndExtract(parsed,entry.name);
+          const sids=extracted.map(d=>d.sourceId||"");
+          if(extracted.length&&sids.every(s=>s&&seenSourceIds.has(s))){
+            job.dup++; per.dup++; job.done++; progress(); continue;
+          }
+          seenHashes.add(hash);
           const entrySize=entry.size||text.length;
           stageOriginals.push(makeOriginal(hash,entry.name,zd.file.name,text,entrySize));
           if(!extracted.length){
@@ -3706,6 +4165,9 @@ async function runImport(files,opts){
             per.unknown++;
           }else{
             extracted.forEach((data,i)=>{
+              const sid=data.sourceId||"";
+              if(sid&&seenSourceIds.has(sid)){ job.dup++; per.dup++; return; }
+              if(sid) seenSourceIds.add(sid);
               stageRecords.push({
                 id:hash+"#"+i,hash,type:data.kind,date:data.date,path:entry.name,size:entrySize,
                 deletedAt:null,data:summarize(data),sv:EXTRACT_VERSION,
@@ -3761,6 +4223,7 @@ async function runImport(files,opts){
     await metaSet("importInProgress",null);
     await addImportHistory(job,"done");
     await loadRecords();
+    job.dedupedExisting=await dedupeExistingRecords();
     render();
     showImportResult(job);
     /* スナップショット保存は結果表示を待たせない（失敗時はバナーで知らせる） */
@@ -3798,7 +4261,8 @@ function showImportResult(job){
     +job.perZip.map(p=>'<div class="kv"><span style="word-break:break-all">'+esc(p.name)+"</span><b>バトル +"+p.battle+" / サーモン +"+p.salmon
       +(p.dup?" / 重複 "+p.dup:"")+(p.err?" / エラー "+p.err:"")+"</b></div>").join("")
     +'<div class="kv"><span>合計</span><b>バトル +'+tb+" / サーモンラン +"+ts
-    +(tu?" / 未対応JSON "+tu+" 件を保存":"")+" / 重複 "+job.dup+" / エラー "+job.errorCount+"</b></div>"
+    +(tu?" / 未対応JSON "+tu+" 件を保存":"")+" / 重複 "+job.dup+" / エラー "+job.errorCount
+      +(job.dedupedExisting?" / 既存の重複 "+job.dedupedExisting+" 件をゴミ箱へ移動":"")+"</b></div>"
     +(job.errors.length? '<h2 class="sec">エラー一覧</h2><div class="errlist">'
       +job.errors.slice(0,200).map(e=>"<div>"+esc(e.file)+"<br><span class='muted'>"+esc(e.reason)+"（"+esc(e.result)+"）</span></div>").join("")
       +(job.errorCount>200? "<div>ほか "+(job.errorCount-200).toLocaleString()+" 件</div>":"")+"</div>" : "")
@@ -4340,6 +4804,12 @@ async function deleteAllData(){
 /* バックアップも元JSONを少数ずつ読み、ZIPへ1ファイルずつ追加する。
    全記録・全JSONをメモリへ載せない。 */
 async function confirmBackup(){
+  if(!storageFullyLoaded){
+    toast("記録の読み込み完了を待っています…");
+    try{ await awaitStorageFull(); }
+    catch(e){ toast("保存データの読み込みを完了できませんでした。ページを再読み込みしてください"); return; }
+    await loadRecords(); render();
+  }
   const total=state.records.length+state.unknownCount;
   if(!total){ toast("バックアップできる記録がありません"); return; }
   const ok=await confirmModal("ZIPバックアップ",
@@ -4400,7 +4870,7 @@ async function confirmBackup(){
       }
       await maybeYield();
     }
-    const manifest={app:"Horagai Bay Viewer",version:"1.0.7",createdAt:new Date().toISOString(),
+    const manifest={app:"Horagai Bay Viewer",version:"1.0.8",createdAt:new Date().toISOString(),
       battles,salmon:salmons,unknown:unknowns,originals};
     builder.addText("manifest.json",JSON.stringify(manifest,null,2));
     const blob=builder.finish();
@@ -4434,9 +4904,10 @@ $("#restoreInput").addEventListener("change",e=>{
 function openAppInfo(){
   openPage(settingsHeader("アプリ情報")+'<div class="pagebody">'
     +'<div class="card"><div class="kv"><span>アプリ名</span><b>Horagai Bay Viewer</b></div>'
-    +'<div class="kv"><span>バージョン</span><b>1.0.7</b></div>'
+    +'<div class="kv"><span>バージョン</span><b>1.0.8</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.0.8</span><b>起動をさらに高速化：前回の保存方式を覚えてまずそれを開き、書き込み確認は表示後に回すよう変更。OPFS/Cache Storageでは新しい記録の先頭分だけ先に表示し、残りと検索用テキストは裏で読み込む。起動直後は骨組みを即表示。プレイヤー詳細のギアパワーは濃い下地＋名前表記にし、ライトテーマでも見やすくした。二つ名・名前・番号の表記をバトル／サーモンランで統一。重複判定を記録IDでも行うようにし、エクスポートのタイミングで内容が少し変わった同じ記録や、すでに保存済みの重複（ゴミ箱へ移動）も取り込まないよう変更</b></div>'
     +'<div class="kv"><span>1.0.7</span><b>起動を高速化：OPFS/Cache Storageでは元JSONを個別保存に分離し、起動時にサマリーだけを読むよう変更（旧形式データは自動移行）。IndexedDBでは新しい記録を先に表示して残りを裏で読み込み、検索用テキストも小さくした。読み込み中は進捗を表示し、完了したら自動で一覧へ進む</b></div>'
     +'<div class="kv"><span>1.0.6</span><b>バトル／サーモンラン一覧を仮想スクロール化して表示とスクロールを軽くし、ライトテーマの文字・境界・結果表示を見やすく調整</b></div>'
     +'<div class="kv"><span>1.0.5</span><b>全体の動きを軽量化：タブ切り替え・検索・追加表示・詳細表示・分析で画面や集計を作り直さないようキャッシュと差分更新を導入し、画像読み込みを画面に近づいたものだけに限定。インポート中の進捗更新も軽くした</b></div>'
@@ -4706,7 +5177,12 @@ async function maybeResumeImport(resumeCheck){
       }
       await metaSet("importInProgress",null);
       await migrateRecordsIfNeeded();
-      await loadRecords(); render(); toast("一時保存データを確定しました");
+      await loadRecords();
+      const cleaned=await dedupeExistingRecords();
+      render();
+      toast(cleaned
+        ? "一時保存データを確定しました（重複 "+cleaned.toLocaleString()+" 件をゴミ箱へ移動）"
+        : "一時保存データを確定しました");
     });
     $("#resumeReselect").addEventListener("click",async()=>{
       closeModal();
@@ -4729,64 +5205,65 @@ async function maybeResumeImport(resumeCheck){
      残りの全件読み込み・既存データ移行・中断確認は裏で進める
    - 読み込みが長引く場合は進捗（段階と件数）を表示し続け、
      終われば自動で一覧へ進む（案内画面で止まったままにしない） */
-async function bootApp(){
+async function bootApp(retried){
   startBootWatchdog();
   state.bootPartial=false;
-  let resumeCheck=null;
   const applySettings=saved=>{
     if(saved&&typeof saved==="object"){
+      const prevTab=state.tab;
       Object.assign(settings,saved);
       if(["battle","salmon","analysis"].includes(settings.tab)) state.tab=settings.tab;
       applyTheme();
+      return state.tab!==prevTab;
     }
+    return false;
   };
   try{
     setBootStage("保存領域を確認しています");
     await ensureStorage();
     if(storageMode==="memory") showStorageBanner(false);
     setBootStage("記録を読み込んでいます");
+    /* 設定や移行バージョンの確認で先頭表示を待たせない。
+       先に一覧を出し、結果が返ってから必要なら反映する。 */
     const settingsP=!settingsLS
       ? withTimeout(metaGet("settings"),1500).catch(()=>null)
       : Promise.resolve(null);
-    resumeCheck=withTimeout(Promise.all([
-      idbCount("stagingRecords"),metaGet("importInProgress")]),10000).catch(()=>null);
-    const ver=await withTimeout(metaGet("extractVersion"),1500).catch(()=>undefined);
-    if(ver!==undefined&&ver<3){
-      // 旧形式データは表示前に移行を終える（サマリー化が必要なため）
-      const mig=await migrateRecordsIfNeeded();
-      applySettings(await settingsP);
-      await loadRecords();
-      state.bootError=null; state.bootStalled=0;
-      stopBootWatchdog();
-      render();
-      if(!mig.ok) toast("既存データの移行に失敗しましたが、記録はそのまま表示しています");
-      await maybeResumeImport(resumeCheck);
-      return;
-    }
+    const verP=withTimeout(metaGet("extractVersion"),1500).catch(()=>undefined);
     await loadFirstPaint();
-    applySettings(await settingsP);
     state.bootError=null; state.bootStalled=0;
     stopBootWatchdog();
     render();
+    settingsP.then(saved=>{ if(applySettings(saved)) render(); });
     // 残りの読み込みと移行は画面表示後に裏で進める。
     // ユーザーが先にインポートを始めた場合は、その完了を待ってから進める
     // （古い状態で上書きしないため）。
     (async()=>{
       const waitImportIdle=async()=>{ while(state.importing) await sleep(500); };
       try{
+        const ver=await verP;
         await waitImportIdle();
         if(state.bootPartial){
+          if(storageMode==="idb") await idlePromise(1500);
+          await storageFullReady.catch(()=>null);
+          await waitImportIdle();
           await loadRecords();
-          render();
+          scheduleRenderWhenIdle();
         }
         await waitImportIdle();
+        const resumeCheck=withTimeout(Promise.all([
+          idbCount("stagingRecords"),metaGet("importInProgress")]),10000).catch(()=>null);
         await maybeResumeImport(resumeCheck);
         await waitImportIdle();
         if(ver===undefined||ver<EXTRACT_VERSION){
           const mig=await migrateRecordsIfNeeded();
           if(mig.changed){
             await loadRecords();
-            render();
+          }
+          const cleaned=await dedupeExistingRecords();
+          if(mig.changed||cleaned) scheduleRenderWhenIdle();
+          if(cleaned) toast("重複していた記録 "+cleaned.toLocaleString()+" 件をゴミ箱へ移動しました");
+          if(ver!==undefined&&ver<3&&!mig.ok){
+            toast("既存データの移行に失敗しましたが、記録はそのまま表示しています");
           }
         }
       }catch(e){
@@ -4795,6 +5272,15 @@ async function bootApp(){
       }
     })();
   }catch(e){
+    /* IndexedDBは開けたのに読み込みで失敗した場合は、IndexedDBを
+       除外して他の保存方式で起動し直す（1回だけ）。 */
+    if(!retried&&storageMode==="idb"&&!(e&&e.code==="idb-blocked")){
+      storageExclude.add("idb");
+      if(idbDb){ try{ idbDb.close(); }catch(_){} idbDb=null; }
+      resetStorageAttempt();
+      state.loaded=false;
+      return bootApp(true);
+    }
     stopBootWatchdog();
     // 失敗しても「読み込み中」のままにせず、状況と対処を表示する
     state.bootError=(e&&e.code==="idb-blocked")? "blocked"
