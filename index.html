@@ -16,16 +16,22 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
+/* ライトテーマは文字を黒寄りに、補助文字・結果色も白背景で
+   コントラスト比4.5:1以上になる濃さにする。カードは影ではなく
+   境界線と背景差で浮かせ、スクロール時の描画を軽くする。 */
 :root{
-  --bg:#eceef4; --bg2:#dde1ec; --card:#ffffff; --card2:#f4f6fb; --ink:#0f1117; --sub:#3c4150;
-  --line:#d8dce8; --accent:#c8d600; --accent-ink:#16181f; --blue:#3b4bff; --pink:#f02d7d;
-  --win:#e4572e; --lose:#3b4bff; --draw:#4d5468; --gold:#e8a812; --gold-ink:#96690a; --red-egg:#e4572e;
-  --danger:#d92d20; --ok:#12805c; --header:#16181f; --header-ink:#f5f6fa; --shadow:0 2px 10px rgba(20,22,40,.08);
+  --bg:#e2e6f0; --bg2:#c9d1e2; --card:#ffffff; --card2:#eef1f8; --ink:#0a0c12; --sub:#2f3547;
+  --line:#aeb8cf; --accent:#c8d600; --accent-ink:#16181f; --blue:#3342e6; --pink:#c2185b; --pink-ink:#c2185b;
+  --win:#bc3f0d; --lose:#3342e6; --draw:#3f465c; --gold:#e8a812; --gold-ink:#7c5605; --red-egg:#e4572e;
+  --danger:#b42318; --danger-ink:#b42318; --ok:#0b6e4f; --header:#16181f; --header-ink:#f5f6fa;
+  --shadow:0 1px 4px rgba(20,22,40,.12);
   --radius:18px;
 }
 [data-theme="dark"]{
-  --bg:#12141c; --bg2:#1a1d29; --card:#1e212e; --card2:#262a3a; --ink:#f0f1f7; --sub:#a3a8bc;
-  --line:#333850; --gold-ink:#f2bc45; --draw:#9aa1b5; --shadow:0 2px 10px rgba(0,0,0,.35);
+  --bg:#12141c; --bg2:#1a1d29; --card:#1e212e; --card2:#262a3a; --ink:#f0f1f7; --sub:#b4bace;
+  --line:#3d4462; --gold-ink:#f2bc45; --draw:#aab2c6; --shadow:0 1px 4px rgba(0,0,0,.4);
+  --blue:#7d8bff; --pink:#d81b60; --pink-ink:#ff7eb0;
+  --win:#ff7a45; --lose:#7d8bff; --danger:#c92a1e; --danger-ink:#ff6b5e; --ok:#2fbf8f;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
@@ -73,7 +79,8 @@ nav.bottom button.active .ic{transform:scale(1.12)}
 }
 
 /* ---------- generic ---------- */
-.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px}
+details.fcat,.playerlist,.awardlist,.wavecard,.menuitem,.setrow,.seg,.statbox,.gearcard,.bosscard,.jsonview{border:1px solid var(--line)}
 .muted{color:var(--sub);font-size:13px}
 .small{font-size:12px}
 .row{display:flex;align-items:center;gap:8px}
@@ -83,19 +90,20 @@ h2.sec{font-size:16px;font-weight:800;margin:20px 2px 10px}
 .btn.primary{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .btn.dark{background:var(--header);color:#fff;border-color:transparent}
 .btn.danger{background:var(--danger);color:#fff;border-color:transparent}
-.btn:disabled{opacity:.45;cursor:default}
+.btn:disabled{opacity:.6;cursor:default}
 .btn:active:not(:disabled){transform:scale(.97)}
 .chip{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;background:var(--card2);border:1px solid var(--line);color:var(--ink)}
-::placeholder{color:var(--sub);opacity:.85}
+::placeholder{color:var(--sub);opacity:1}
 mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .empty{text-align:center;padding:56px 20px;color:var(--sub)}
-.empty>.ic{width:56px;height:56px;color:var(--sub);opacity:.5}
+.empty>.ic{width:56px;height:56px;color:var(--sub);opacity:.7}
 .empty h3{color:var(--ink);margin:12px 0 6px;font-size:17px}
 .empty p{line-height:1.8;margin:0 auto;max-width:520px}
 .bootstage{margin-top:10px;font-weight:700}
 .bootbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px}
 .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.searchbox{flex:1;min-width:180px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px}
+.searchbox{flex:1;min-width:180px;display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;color:var(--ink)}
+.searchbox .ic{color:var(--sub)}
 .searchbox input{flex:1;border:none;background:none;outline:none;min-width:0;height:42px}
 .iconbtn{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;border-radius:50%;background:var(--card);border:1.5px solid var(--line);flex:none;position:relative}
 .iconbtn .badge{position:absolute;top:-4px;right:-4px;background:var(--pink);color:#fff;font-size:10px;font-weight:800;border-radius:999px;min-width:18px;height:18px;display:flex;align-items:center;justify-content:center;padding:0 4px}
@@ -103,34 +111,39 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .loadmore{display:block;margin:16px auto;width:min(320px,90%)}
 
 /* ---------- record cards ---------- */
-/* flexだと追加のたびに全カードの配置を再計算するためblock+余白にする（見た目は同じ） */
+/* 一覧は仮想スクロール（画面周辺のカードだけDOMに置く）。
+   そのためカード高さは固定し、行は折り返さず省略表示にする。
+   content-visibility:auto は実測でスクロールが悪化したため使わない。
+   影もスクロール描画を重くするので境界線に置き換える。
+   高さを変更したらJS側のROW_Hも合わせること。 */
 .reclist{display:block}
 .reclist>.rec{margin-bottom:10px}
-.reclist>.rec:last-child{margin-bottom:0}
-.rec{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 16px 12px;text-align:left;width:100%;display:block;content-visibility:auto;contain-intrinsic-size:auto 116px}
-.rec.salmon-rec{contain-intrinsic-size:auto 80px}
-.rec.salmon-rec.has-king{contain-intrinsic-size:auto 122px}
-.rec.trash-rec{contain-intrinsic-size:auto 72px}
-.rec:active{transform:scale(.995)}
-.rec .top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.rec .date{font-size:12.5px;color:var(--sub);font-weight:700}
-.rec .mode{font-weight:800;font-size:15px}
-.rec .rule{font-size:13px;color:var(--sub);font-weight:700}
-.rec .stage{font-weight:800;font-size:15px}
-.rec .result{margin-left:auto;font-weight:800;font-size:16px;letter-spacing:.04em}
+.vl-spacer{display:block}
+.rec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px 16px 12px;text-align:left;width:100%;display:block;contain:layout style;overflow:hidden}
+.rec.battle-rec{height:134px}
+.rec.salmon-rec{height:100px}
+.rec.salmon-rec.has-king{height:138px}
+.rec:active{background:var(--card2)}
+.rec .top{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;line-height:1.45}
+.rec .date{font-size:12.5px;color:var(--sub);font-weight:700;flex:none}
+.rec .mode{font-weight:800;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rec .rule{font-size:13px;color:var(--sub);font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rec .stage{font-weight:800;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rec .chip{flex:none}
+.rec .result{margin-left:auto;font-weight:800;font-size:16px;letter-spacing:.04em;flex:none}
 .result.WIN{color:var(--win)} .result.LOSE{color:var(--lose)} .result.DRAW{color:var(--draw)}
-.result.clear{color:var(--ok)} .result.fail{color:var(--danger)}
-.inkbar{display:flex;height:7px;border-radius:99px;overflow:hidden;margin-top:10px;background:var(--bg2)}
-.inkbar>div{height:100%}
-.inklabels{display:flex;justify-content:space-between;font-size:11.5px;color:var(--sub);font-weight:700;margin-top:4px}
-.inklabels b{color:var(--ink);font-size:12.5px}
-.rec .subrow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:7px;font-size:13.5px;font-weight:700}
+.result.clear{color:var(--ok)} .result.fail{color:var(--danger-ink)}
+.inkbar{height:7px;border-radius:99px;margin-top:10px;background:var(--bg2)}
+.inklabels{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);font-weight:700;margin-top:4px;line-height:1.4;white-space:nowrap}
+.inklabels b{color:var(--ink);font-size:13px}
+.rec .subrow{display:flex;align-items:center;gap:14px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;margin-top:7px;font-size:13.5px;font-weight:700;line-height:1.45}
+.rec .subrow .result{margin-left:0}
 .egg{display:inline-flex;align-items:center;gap:5px}
 .egg .dotegg{width:13px;height:16px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;display:inline-block}
 .dotegg.gold{background:radial-gradient(circle at 35% 30%,#ffe9a8,var(--gold))}
 .dotegg.red{background:radial-gradient(circle at 35% 30%,#ffb59d,var(--red-egg))}
 .kingline{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:13px;font-weight:700;display:flex;gap:8px;align-items:center}
-.danger-pct{font-weight:800;color:var(--pink)}
+.danger-pct{font-weight:800;color:var(--pink-ink)}
 
 /* ---------- overlays: page / sheet / modal ---------- */
 .overlay{position:fixed;inset:0;z-index:60;display:none}
@@ -169,7 +182,7 @@ body:not(.anim) #toast,body:not(.anim) .switch,body:not(.anim) .switch::after{tr
 details.fcat{background:var(--card);border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow)}
 details.fcat summary{padding:13px 16px;font-weight:800;cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:46px}
 details.fcat summary::-webkit-details-marker{display:none}
-details.fcat summary .cnt{margin-left:auto;color:var(--pink);font-size:12px}
+details.fcat summary .cnt{margin-left:auto;color:var(--pink-ink);font-size:12px;font-weight:800}
 details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .optchip{border:1.5px solid var(--line);background:var(--card2);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;min-height:38px}
 .optchip.on{background:var(--header);color:var(--accent);border-color:var(--header)}
@@ -271,8 +284,8 @@ details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .setrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px;width:100%;text-align:left}
 .setrow .grow .t{font-weight:800}
 .setrow .grow .d{font-size:12.5px;color:var(--sub)}
-.switch{width:52px;height:30px;border-radius:99px;background:var(--bg2);position:relative;flex:none;transition:background .18s;min-height:30px}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .18s}
+.switch{width:52px;height:30px;border-radius:99px;background:var(--bg2);border:1.5px solid var(--line);position:relative;flex:none;transition:background .18s;min-height:30px}
+.switch::after{content:"";position:absolute;top:1.5px;left:1.5px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .18s}
 .switch.on{background:var(--ok)}
 .switch.on::after{transform:translateX(22px)}
 input[type=text].txt,input[type=number].txt{width:100%;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
@@ -298,7 +311,7 @@ select.sel{background:var(--card2);border:1.5px solid var(--line);border-radius:
 #toast.show{opacity:1;transform:translateX(-50%)}
 .jsonview{background:var(--card);border-radius:14px;padding:14px;overflow:auto;max-height:62dvh;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre;line-height:1.5}
 .jsonview.full{max-height:none;height:calc(100dvh - 190px)}
-.jk{color:var(--blue);font-weight:700}.js{color:var(--ok)}.jn{color:var(--pink)}.jb{color:var(--gold-ink);font-weight:700}
+.jk{color:var(--blue);font-weight:700}.js{color:var(--ok)}.jn{color:var(--pink-ink)}.jb{color:var(--gold-ink);font-weight:700}
 .checkrow{display:flex;align-items:center;gap:10px}
 .checkrow input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--blue)}
 .spin{animation:rot 1s linear infinite;display:inline-block}
@@ -2081,9 +2094,17 @@ function render(){
   }
   if(bootSignature){ bootSignature=""; view.innerHTML=""; }
   let c=viewContainers[state.tab];
+  const wasVisible=!!(c&&!c.hidden);
+  const yBefore=window.scrollY;
   if(!c||c._version!==dataVersion) c=buildTabContainer(state.tab);
   for(const k in viewContainers) viewContainers[k].hidden=k!==state.tab;
-  scheduleIdleWarm();
+  /* 他タブの先読み構築はしない（分析集計などが一覧スクロール中に
+     走ってフレーム落ちの原因になっていた）。一覧は仮想スクロールで
+     構築が軽いため、タブを開いたときに作れば十分速い。 */
+  if(state.tab!=="analysis"&&c._vl){
+    renderListWindow(c,state.tab,false,wasVisible? yBefore : (state.scroll[state.tab]||0));
+  }
+  if(wasVisible&&window.scrollY!==yBefore) window.scrollTo(0,yBefore);
 }
 function buildTabContainer(tab){
   const view=$("#view");
@@ -2092,48 +2113,16 @@ function buildTabContainer(tab){
   el.innerHTML=tab==="analysis"? analysisView() : listView(tab);
   el.hidden=tab!==state.tab;
   const old=viewContainers[tab];
-  if(old) old.replaceWith(el); else view.appendChild(el);
+  if(old){ unobserveLoadMore(old); old.replaceWith(el); } else view.appendChild(el);
   viewContainers[tab]=el;
   if(tab!=="analysis"){
-    el._rendered=el.querySelectorAll(".rec").length;
-    const target=Math.min(state.filters[tab].show,getFiltered(tab).list.length);
-    if(el._rendered<target) scheduleListFill(el,tab);
+    setupListWindow(el,tab);
+    observeLoadMore(el);
   }
   hydrateImages(el);
   return el;
 }
-/* 他のタブと絞り込み候補はアイドル時間に先回りして作り、
-   タブ切り替えや絞り込みシートの初回表示を待たせない。 */
-let idleWarmScheduled=false;
 let lastInteractionAt=0;
-function scheduleIdleWarm(){
-  if(idleWarmScheduled||!state.loaded) return;
-  idleWarmScheduled=true;
-  const run=()=>{
-    idleWarmScheduled=false;
-    if(!state.loaded||state.importing||(typeof document!=="undefined"&&document.hidden)) return;
-    /* 操作直後は先読みで邪魔をしない（落ち着いてから実行する） */
-    if(Date.now()-lastInteractionAt<2000){ scheduleIdleWarm(); return; }
-    for(const t of TABS){
-      const c=viewContainers[t.id];
-      if(!c||c._version!==dataVersion){
-        if(t.id!==state.tab) buildTabContainer(t.id);
-        break;
-      }
-    }
-    filterOptions("battle");
-    filterOptions("salmon");
-    if(TABS.some(t=>!viewContainers[t.id]||viewContainers[t.id]._version!==dataVersion)){
-      scheduleIdleWarm();
-    }
-  };
-  const delay=Math.max(0,2000-(Date.now()-lastInteractionAt));
-  setTimeout(()=>{
-    if(typeof window!=="undefined"&&window.requestIdleCallback){
-      window.requestIdleCallback(run,{timeout:3000});
-    }else run();
-  },delay);
-}
 
 /* ================= filtering ================= */
 let kwCache={q:null,kws:[]};
@@ -2186,9 +2175,12 @@ function filterMatch(r,type,cat,sel,selSet){
    フィルタするだけにする（毎回の全件ソート・日付変換をしない）。 */
 function getFiltered(type){
   const f=state.filters[type];
-  const key=dataVersion+"|"+f.sort+"|"+f.from+"|"+f.to+"|"+f.q+"|"+JSON.stringify(f.sel);
+  /* スクロール中にも呼ばれるため、キー文字列を作らず条件の同一性で判定する
+     （selは適用時にオブジェクトごと差し替わる） */
   const hit=filterCache[type];
-  if(hit&&hit.key===key) return hit;
+  if(hit&&hit.version===dataVersion&&hit.sort===f.sort&&hit.from===f.from
+     &&hit.to===f.to&&hit.q===f.q&&hit.sel===f.sel) return hit;
+  const key={version:dataVersion,sort:f.sort,from:f.from,to:f.to,q:f.q,sel:f.sel};
   const kws=keywordsOf(f.q);
   const cats=Object.keys(f.sel)
     .filter(cat=>f.sel[cat]&&f.sel[cat].length)
@@ -2197,7 +2189,7 @@ function getFiltered(type){
   const toMs=f.to? new Date(f.to+"T23:59:59").getTime() : null;
   const base=f.sort==="new"? recordsByType[type] : recordsAsc(type);
   if(!kws.length&&!cats.length&&fromMs==null&&toMs==null){
-    const entry={key,list:base,ids:null};
+    const entry={...key,list:base,ids:null};
     filterCache[type]=entry;
     return entry;
   }
@@ -2218,7 +2210,7 @@ function getFiltered(type){
     for(const c of cats) if(!filterMatch(r,type,c.cat,c.sel,c.set)){ ok=false; break; }
     if(ok) list.push(r);
   }
-  const entry={key,list,ids:null};
+  const entry={...key,list,ids:null};
   filterCache[type]=entry;
   return entry;
 }
@@ -2254,35 +2246,46 @@ function teamBarHtml(d,big){
     widths=total>0? scores.map(s=>s/total*100) : scores.map(()=>100/teams.length);
     labels=teams.map(t=>t.score!=null? "<b>"+t.score+"</b> カウント" : "—");
   }else return "";
-  return '<div class="inkbar"'+(big?' style="height:12px"':"")+">"
-    +teams.map((t,i)=>'<div style="width:'+widths[i].toFixed(2)+'%;background:'+esc(t.color||"#999")+'"></div>').join("")
-    +'</div><div class="inklabels">'+labels.map(l=>"<span>"+l+"</span>").join("")+"</div>";
+  /* チームごとの子要素を作らず、1要素のグラデーション境界で分割する */
+  const totalW=widths.reduce((s,v)=>s+v,0)||100;
+  let acc=0;
+  const stops=teams.map((t,i)=>{
+    const from=acc/totalW*100; acc+=widths[i];
+    const to=i===teams.length-1? 100 : acc/totalW*100;
+    const c=esc(t.color||"#999");
+    return c+" "+from.toFixed(2)+"% "+to.toFixed(2)+"%";
+  }).join(",");
+  return '<div class="inkbar" style="background:linear-gradient(90deg,'+stops+")"
+    +(big?";height:12px":"")+'"></div>'
+    +'<div class="inklabels">'+labels.map(l=>"<span>"+l+"</span>").join("")+"</div>";
 }
 function battleCard(r,kws){
   const d=r.data;
+  const hl=kws&&kws.length? t=>highlight(t,kws) : esc;
   const bar=teamBarHtml(d,false);
   const res=d.judgement? '<span class="result '+d.judgement+'">'+d.judgement+"</span>" : "";
   return '<button class="rec battle-rec" data-open="'+r.id+'">'
     +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'+res+'</span>'
-    +'<span class="top" style="margin-top:2px"><span class="mode">'+highlight(d.mode,kws)+'</span>'
-    +(d.event?'<span class="chip">'+highlight(d.event,kws)+"</span>":"")
-    +'<span class="rule">'+highlight(d.rule,kws)+'</span>'
-    +'<span class="rule">'+highlight(d.stage,kws)+"</span></span>"
+    +'<span class="top" style="margin-top:2px"><span class="mode">'+hl(d.mode)+'</span>'
+    +(d.event?'<span class="chip">'+hl(d.event)+"</span>":"")+"</span>"
+    +'<span class="top" style="margin-top:2px"><span class="rule">'+hl(d.rule)+'</span>'
+    +'<span class="rule">'+hl(d.stage)+"</span></span>"
     +bar+"</button>";
 }
 function salmonCard(r,kws){
   const d=r.data;
+  const hl=kws&&kws.length? t=>highlight(t,kws) : esc;
   const res=d.clear===true? '<span class="result clear">クリア</span>' : d.clear===false? '<span class="result fail">失敗</span>' : "";
-  const king=d.king? '<span class="kingline">'+icon("crown")+"オカシラシャケ："+highlight(d.king.name,kws)
+  const king=d.king? '<span class="kingline">'+icon("crown")+"オカシラシャケ："+hl(d.king.name)
     +(d.king.result===true?' <span class="result clear">成功</span>':d.king.result===false?' <span class="result fail">失敗</span>':"")+"</span>" : "";
   return '<button class="rec salmon-rec'+(d.king?" has-king":"")+'" data-open="'+r.id+'">'
     +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'
-    +'<span class="stage">'+highlight(d.stage||"ステージ不明",kws)+"</span>"
     +(d.danger!=null?'<span class="danger-pct">'+d.danger+"%</span>":"")
-    +(d.salmonKind!=="通常バイト"?'<span class="chip">'+esc(d.salmonKind)+"</span>":"")
+    +(d.salmonKind!=="通常バイト"?'<span class="chip" style="margin-left:auto">'+esc(d.salmonKind)+"</span>":"")
     +"</span>"
+    +'<span class="top" style="margin-top:2px"><span class="stage">'+hl(d.stage||"ステージ不明")+"</span></span>"
     +'<span class="subrow">'+res
-    +(d.grade?'<span>'+highlight(d.grade,kws)+((d.gradePoint??d.score)!=null?" "+(d.gradePoint??d.score):"")+"</span>"
+    +(d.grade?'<span>'+hl(d.grade)+((d.gradePoint??d.score)!=null?" "+(d.gradePoint??d.score):"")+"</span>"
       :(d.jobScore!=null?'<span>スコア '+d.jobScore+"</span>":""))
     +(d.golden!=null?'<span class="egg"><span class="dotegg gold"></span>'+d.golden+"</span>":"")
     +(d.red!=null?'<span class="egg"><span class="dotegg red"></span>'+d.red+"</span>":"")
@@ -2293,12 +2296,14 @@ function cardHtml(r,type,kws,kwKey){
   let html=cardHtmlCache.get(key);
   if(!html){
     html=type==="battle"? battleCard(r,kws) : salmonCard(r,kws);
-    if(cardHtmlCache.size>1500) cardHtmlCache.clear();
+    if(cardHtmlCache.size>9000) cardHtmlCache.clear();
     cardHtmlCache.set(key,html);
   }
   return html;
 }
-function listResultsHtml(type,limit){
+/* 一覧の骨格だけを返す。カード自体は仮想スクロールで
+   画面周辺分だけ後から入れる（全件のDOMを作らない）。 */
+function listResultsHtml(type){
   const f=state.filters[type];
   const total=recordsOf(type).length;
   if(total===0){
@@ -2308,15 +2313,12 @@ function listResultsHtml(type,limit){
       +'<button class="btn primary" data-action="empty-import" style="margin-top:10px">'+icon("upload_file")+"ZIPインポート</button></div>";
   }
   const list=getFiltered(type).list;
-  const kws=keywordsOf(f.q), kwKey=kws.join("\u0001");
   let html='<div class="countline">'+list.length.toLocaleString()+" 件"+(list.length!==total?"（全 "+total.toLocaleString()+" 件中）":"")+"</div>";
   if(list.length===0){
     html+='<div class="empty">'+icon("search_off")+"<h3>条件に合う記録がありません</h3><p>検索・絞り込み条件を変えてみてください。</p></div>";
     return html;
   }
-  const target=Math.min(f.show,list.length);
-  const shown=list.slice(0,limit==null? target : Math.min(limit,target));
-  html+='<div class="reclist">'+shown.map(r=>cardHtml(r,type,kws,kwKey)).join("")+"</div>";
+  html+='<div class="reclist"></div>';
   if(list.length>f.show) html+='<button class="btn loadmore" data-action="more">さらに表示（残り '+(list.length-f.show).toLocaleString()+" 件）</button>";
   return html;
 }
@@ -2327,7 +2329,7 @@ function listView(type){
     +'<label class="searchbox">'+icon("search")+'<input class="search-input" type="search" placeholder="'+(type==="battle"?"プレイヤー名・ブキ・ステージなど":"キーワードで検索")+'" value="'+esc(f.q)+'"></label>'
     +'<button class="iconbtn" data-action="filter" aria-label="絞り込み">'+icon("tune")+(fc?'<span class="badge">'+fc+"</span>":"")+"</button>"
     +'<button class="btn" data-action="sort">'+icon("swap_vert")+(f.sort==="new"?"新しい順":"古い順")+"</button>"
-    +'</div><div class="list-results">'+listResultsHtml(type,60)+"</div>";
+    +'</div><div class="list-results">'+listResultsHtml(type)+"</div>";
 }
 function updateFilterBadge(container,type){
   const btn=container.querySelector('[data-action="filter"]');
@@ -2339,59 +2341,134 @@ function updateFilterBadge(container,type){
     badge.textContent=fc;
   }else if(badge) badge.remove();
 }
-/* 表示件数が多いときは先頭60件を即描画し、残りはフレームごとに足す。
-   検索・並び替え・タブ復帰で数百枚のカード描画を待たせない。 */
-const listRenderTokens={};
-function scheduleListFill(container,type){
-  const token=(listRenderTokens[type]=(listRenderTokens[type]||0)+1);
-  const step=()=>{
-    if(listRenderTokens[type]!==token||!container.isConnected) return;
-    const f=state.filters[type];
-    const list=getFiltered(type).list;
-    const target=Math.min(f.show,list.length);
-    const rendered=container._rendered||0;
-    if(rendered>=target) return;
-    const reclist=container.querySelector(".reclist");
-    if(!reclist) return;
-    const next=Math.min(target,rendered+60);
-    const kws=keywordsOf(f.q), kwKey=kws.join("\u0001");
-    reclist.insertAdjacentHTML("beforeend",list.slice(rendered,next).map(r=>cardHtml(r,type,kws,kwKey)).join(""));
-    container._rendered=next;
-    if(next<target) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
+/* ================= 仮想スクロール =================
+   表示対象が何千件あっても、DOMに置くのは画面周辺の数十枚だけ。
+   上下のスペーサーで全体の高さを保つためスクロール位置・
+   スクロールバーの挙動は全件描画時と変わらない。
+   カード高さはCSSで固定（.battle-rec 134px / .salmon-rec 100px /
+   .has-king 138px）し、ここでは余白10px込みの行高を使う。 */
+const ROW_H={battle:144,salmon:110,salmonKing:148};
+const VL_OVERSCAN_PX=700;
+const VL_GROW=240;
+function rowHeight(type,r){
+  if(type==="battle") return ROW_H.battle;
+  return r.data&&r.data.king? ROW_H.salmonKing : ROW_H.salmon;
+}
+function setupListWindow(container,type,keepWindow){
+  const list=getFiltered(type).list;
+  const shown=Math.min(state.filters[type].show,list.length);
+  const offsets=new Float64Array(shown+1);
+  for(let i=0;i<shown;i++) offsets[i+1]=offsets[i]+rowHeight(type,list[i]);
+  const kws=keywordsOf(state.filters[type].q);
+  const prev=keepWindow? container._vl : null;
+  container._vl={type,list,shown,offsets,kws,kwKey:kws.join("\u0001"),
+    start:prev?prev.start:-1,end:prev?prev.end:-1,
+    nodes:prev?prev.nodes:new Map(),
+    topSpacer:prev?prev.topSpacer:null,bottomSpacer:prev?prev.bottomSpacer:null};
+}
+function renderListWindow(container,type,force,targetY){
+  const vl=container._vl;
+  if(!vl||vl.type!==type) return;
+  const reclist=container.querySelector(".reclist");
+  if(!reclist) return;
+  if(vl.shown===0){
+    if(force||vl.start!==0){ reclist.innerHTML=""; vl.start=0; vl.end=0; }
+    return;
+  }
+  const listTop=reclist.getBoundingClientRect().top+window.scrollY;
+  const viewTop=(targetY!=null? targetY : window.scrollY)-listTop;
+  /* 既存の窓が画面＋少しの余白を覆っている間は作り直さない */
+  if(!force&&vl.start>=0&&(vl.start===0||vl.offsets[vl.start]<=viewTop-200)
+     &&(vl.end===vl.shown||vl.offsets[vl.end]>=viewTop+window.innerHeight+200)){
+    const last=reclist.lastElementChild;
+    if(last&&last.classList.contains("vl-spacer")){
+      last.style.height=(vl.offsets[vl.shown]-vl.offsets[vl.end])+"px";
+    }
+    return;
+  }
+  const from=viewTop-VL_OVERSCAN_PX, to=viewTop+window.innerHeight+VL_OVERSCAN_PX;
+  let lo=0,hi=vl.shown;
+  while(lo<hi){ const mid=(lo+hi)>>1; if(vl.offsets[mid+1]<=from) lo=mid+1; else hi=mid; }
+  const start=lo;
+  lo=start; hi=vl.shown;
+  while(lo<hi){ const mid=(lo+hi)>>1; if(vl.offsets[mid]<to) lo=mid+1; else hi=mid; }
+  const end=Math.max(start,lo);
+  if(!force&&start===vl.start&&end===vl.end){
+    /* 追加表示で総高だけ変わった場合は下スペーサーを直す */
+    const last=reclist.lastElementChild;
+    if(last&&last.classList.contains("vl-spacer")){
+      last.style.height=(vl.offsets[vl.shown]-vl.offsets[end])+"px";
+    }
+    return;
+  }
+  /* 窓がずれても重なるカードのDOMは使い回し、新しく入る分だけ作る */
+  if(!vl.topSpacer){ vl.topSpacer=document.createElement("div"); vl.topSpacer.className="vl-spacer"; }
+  if(!vl.bottomSpacer){ vl.bottomSpacer=document.createElement("div"); vl.bottomSpacer.className="vl-spacer"; }
+  vl.topSpacer.style.height=vl.offsets[start]+"px";
+  vl.bottomSpacer.style.height=(vl.offsets[vl.shown]-vl.offsets[end])+"px";
+  const frag=document.createDocumentFragment();
+  frag.appendChild(vl.topSpacer);
+  const nextNodes=new Map();
+  for(let i=start;i<end;i++){
+    let el=vl.nodes.get(i);
+    if(!el){
+      const tpl=document.createElement("template");
+      tpl.innerHTML=cardHtml(vl.list[i],type,vl.kws,vl.kwKey);
+      el=tpl.content.firstElementChild;
+    }
+    nextNodes.set(i,el);
+    frag.appendChild(el);
+  }
+  frag.appendChild(vl.bottomSpacer);
+  reclist.replaceChildren(frag);
+  vl.nodes=nextNodes;
+  vl.start=start; vl.end=end;
+}
+/* 末尾に近づいたら自動で表示対象を広げる（ボタンも残す） */
+const loadMoreObserver=(typeof IntersectionObserver!=="undefined")
+  ? new IntersectionObserver(entries=>{
+      for(const en of entries){
+        if(!en.isIntersecting) continue;
+        const c=en.target.closest(".tabview");
+        if(c) appendMore(c,c.dataset.tab);
+      }
+    },{rootMargin:"1200px 0px"})
+  : null;
+function observeLoadMore(container){
+  if(!loadMoreObserver) return;
+  const btn=container.querySelector('[data-action="more"]');
+  if(btn) loadMoreObserver.observe(btn);
+}
+function unobserveLoadMore(container){
+  if(!loadMoreObserver||!container) return;
+  const btn=container.querySelector('[data-action="more"]');
+  if(btn) loadMoreObserver.unobserve(btn);
 }
 /* 検索・並び替え・絞り込みではツールバー（入力欄）を触らず結果だけ差し替える */
 function updateListResults(container,type){
-  listRenderTokens[type]=(listRenderTokens[type]||0)+1;
   const el=container.querySelector(".list-results");
-  if(el) el.innerHTML=listResultsHtml(type,60);
-  container._rendered=el? el.querySelectorAll(".rec").length : 0;
+  /* 骨格差し替えの瞬間に高さが潰れてスクロール位置が飛ばないよう保持する */
+  const y=window.scrollY;
+  if(el){ unobserveLoadMore(container); el.innerHTML=listResultsHtml(type); }
+  setupListWindow(container,type);
+  renderListWindow(container,type,true,y);
+  if(window.scrollY!==y) window.scrollTo(0,y);
   updateFilterBadge(container,type);
-  const target=Math.min(state.filters[type].show,getFiltered(type).list.length);
-  if(container._rendered<target) scheduleListFill(container,type);
+  observeLoadMore(container);
 }
-/* 追加表示は新しい60件だけを末尾に足す（表示済みカードを作り直さない） */
+/* 追加表示は表示対象を広げるだけ。DOMは仮想スクロールの窓の分しか増えない。 */
 function appendMore(container,type){
   const f=state.filters[type];
   const list=getFiltered(type).list;
-  const reclist=container.querySelector(".reclist");
-  f.show+=60;
-  if(!reclist){ updateListResults(container,type); return; }
-  const target=Math.min(f.show,list.length);
-  const rendered=container._rendered!=null? container._rendered : reclist.querySelectorAll(".rec").length;
-  const next=Math.min(target,rendered+60);
-  if(next>rendered){
-    const kws=keywordsOf(f.q), kwKey=kws.join("\u0001");
-    reclist.insertAdjacentHTML("beforeend",list.slice(rendered,next).map(r=>cardHtml(r,type,kws,kwKey)).join(""));
-    container._rendered=next;
-  }
+  if(f.show>=list.length) return;
+  f.show+=VL_GROW;
+  setupListWindow(container,type,true);
   const moreBtn=container.querySelector('[data-action="more"]');
   if(moreBtn){
     if(list.length>f.show) moreBtn.textContent="さらに表示（残り "+(list.length-f.show).toLocaleString()+" 件）";
-    else moreBtn.remove();
+    else{ if(loadMoreObserver) loadMoreObserver.unobserve(moreBtn); moreBtn.remove(); }
   }
-  if(container._rendered<target) scheduleListFill(container,type);
+  renderListWindow(container,type);
 }
 const searchTimers={};
 function scheduleSearch(type,input){
@@ -2410,6 +2487,20 @@ function bindViewEvents(){
   const view=$("#view");
   if(!view) return;
   viewEventsBound=true;
+  /* 仮想スクロールの窓更新はフレームごとに1回まで */
+  let scrollRaf=false;
+  const onScrollOrResize=()=>{
+    if(scrollRaf) return;
+    scrollRaf=true;
+    requestAnimationFrame(()=>{
+      scrollRaf=false;
+      if(state.tab==="analysis") return;
+      const c=viewContainers[state.tab];
+      if(c&&!c.hidden) renderListWindow(c,state.tab);
+    });
+  };
+  window.addEventListener("scroll",onScrollOrResize,{passive:true});
+  window.addEventListener("resize",onScrollOrResize);
   view.addEventListener("click",e=>{
     const container=e.target.closest(".tabview");
     if(!container) return;
@@ -2679,23 +2770,7 @@ function syncListAfterTrash(type,id){
   for(const t of ["battle","salmon"]){
     const c=viewContainers[t];
     if(!c) continue;
-    if(t===type){
-      const card=c.querySelector('[data-open="'+String(id).replace(/["\\]/g,"\\$&")+'"]');
-      if(card) card.remove();
-      const list=getFiltered(t).list;
-      const total=recordsOf(t).length;
-      const countEl=c.querySelector(".countline");
-      if(countEl) countEl.textContent=list.length.toLocaleString()+" 件"+(list.length!==total?"（全 "+total.toLocaleString()+" 件中）":"");
-      const rendered=c.querySelectorAll(".rec").length;
-      const moreBtn=c.querySelector('[data-action="more"]');
-      if(moreBtn){
-        if(list.length>rendered) moreBtn.textContent="さらに表示（残り "+(list.length-rendered).toLocaleString()+" 件）";
-        else moreBtn.remove();
-      }
-      c._rendered=rendered;
-      if(!rendered) updateListResults(c,t);
-      else if(rendered<Math.min(state.filters[t].show,list.length)) scheduleListFill(c,t);
-    }
+    if(t===type) updateListResults(c,t);
     c._version=dataVersion;
   }
 }
@@ -3754,7 +3829,7 @@ async function openDataManagement(){
     +'<h2 class="sec">データ削除（ゴミ箱へ移動）</h2>'
     +'<button class="setrow" id="delBattles"><div class="grow"><div class="t">バトルのみ削除</div><div class="d">'+battles.toLocaleString()+" 件</div></div>"+icon("delete")+"</button>"
     +'<button class="setrow" id="delSalmons"><div class="grow"><div class="t">サーモンランのみ削除</div><div class="d">'+salmons.toLocaleString()+" 件</div></div>"+icon("delete")+"</button>"
-    +'<button class="setrow" id="delAll"><div class="grow"><div class="t" style="color:var(--danger)">すべて削除</div><div class="d">バトル・サーモンラン・未対応JSON</div></div>'+icon("delete_forever")+"</button>"
+    +'<button class="setrow" id="delAll"><div class="grow"><div class="t" style="color:var(--danger-ink)">すべて削除</div><div class="d">バトル・サーモンラン・未対応JSON</div></div>'+icon("delete_forever")+"</button>"
     +'<h2 class="sec">インポート履歴</h2><div class="card" id="dmHist"><p class="muted">確認中…</p></div></div>');
   $("#sBack").addEventListener("click",openSettingsTop);
   $("#backupBtn").addEventListener("click",confirmBackup);
@@ -3926,7 +4001,7 @@ $("#restoreInput").addEventListener("change",e=>{
   if(!file) return;
   openModal("<h3>バックアップ復元</h3><p style='word-break:break-all'>"+esc(file.name)+"</p>"
     +'<button class="setrow" id="restoreMerge"><div class="grow"><div class="t">追加・統合</div><div class="d">既存データを保持し、新規データのみ追加（重複はスキップ）</div></div></button>'
-    +'<button class="setrow" id="restoreReplace"><div class="grow"><div class="t" style="color:var(--danger)">全置換</div><div class="d">検証後に既存データを置き換えます。失敗時は既存データを維持します</div></div></button>'
+    +'<button class="setrow" id="restoreReplace"><div class="grow"><div class="t" style="color:var(--danger-ink)">全置換</div><div class="d">検証後に既存データを置き換えます。失敗時は既存データを維持します</div></div></button>'
     +'<div class="modalbtns"><button class="btn" id="restoreCancel">キャンセル</button></div>');
   $("#restoreCancel").addEventListener("click",closeModal);
   $("#restoreMerge").addEventListener("click",()=>{ closeModal(); runImport([file],{mode:"restore"}); });
