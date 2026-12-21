@@ -57,7 +57,7 @@ header.top .title .dot{color:var(--accent)}
 nav.side{display:none}
 main#view{flex:1;min-width:0;max-width:860px;margin:0 auto;width:100%;padding:14px 14px 110px}
 nav.bottom{
-  position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--header);color:#c9ccd8;
+  position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--header);color:#c9ccd8;transform:translateZ(0);
   display:flex;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
 nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 7px;font-size:11px;font-weight:700;color:#c9ccd8;min-height:56px}
@@ -103,8 +103,14 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .loadmore{display:block;margin:16px auto;width:min(320px,90%)}
 
 /* ---------- record cards ---------- */
-.reclist{display:flex;flex-direction:column;gap:10px}
-.rec{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 16px 12px;text-align:left;width:100%;display:block}
+/* flexだと追加のたびに全カードの配置を再計算するためblock+余白にする（見た目は同じ） */
+.reclist{display:block}
+.reclist>.rec{margin-bottom:10px}
+.reclist>.rec:last-child{margin-bottom:0}
+.rec{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:13px 16px 12px;text-align:left;width:100%;display:block;content-visibility:auto;contain-intrinsic-size:auto 116px}
+.rec.salmon-rec{contain-intrinsic-size:auto 80px}
+.rec.salmon-rec.has-king{contain-intrinsic-size:auto 122px}
+.rec.trash-rec{contain-intrinsic-size:auto 72px}
 .rec:active{transform:scale(.995)}
 .rec .top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .rec .date{font-size:12.5px;color:var(--sub);font-weight:700}
@@ -132,8 +138,8 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .overlay .scrim{position:absolute;inset:0;background:rgba(10,11,18,.5)}
 .pagepanel{position:absolute;inset:0;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch}
 @media(min-width:900px){.pagepanel{left:auto;width:min(720px,92vw);box-shadow:-8px 0 30px rgba(0,0,0,.25)}}
-.anim .pagepanel{animation:slidein .25s ease}
-@keyframes slidein{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+.anim .pagepanel{animation:slidein .18s ease-out}
+@keyframes slidein{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
 .pagehead{position:sticky;top:0;z-index:5;background:var(--header);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top,0px))}
 .pagehead .ptitle{flex:1;font-weight:800;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pagehead button{color:#fff;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
@@ -141,16 +147,23 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 .pagebody{max-width:760px;margin:0 auto;padding:14px 14px calc(40px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:92dvh;background:var(--bg);border-radius:22px 22px 0 0;overflow-y:auto;padding:10px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
 @media(min-width:900px){.sheet{left:50%;right:auto;transform:translateX(-50%);width:min(640px,94vw)}}
-.anim .sheet{animation:sheetup .25s ease}
-@keyframes sheetup{from{transform:translateY(50px);opacity:.5}to{transform:translateY(0);opacity:1}}
-@media(min-width:900px){@keyframes sheetup{from{transform:translate(-50%,50px);opacity:.5}to{transform:translate(-50%,0);opacity:1}}}
+.anim .sheet{animation:sheetup .18s ease-out}
+@keyframes sheetup{from{transform:translateY(32px);opacity:.5}to{transform:translateY(0);opacity:1}}
+@media(min-width:900px){@keyframes sheetup{from{transform:translate(-50%,32px);opacity:.5}to{transform:translate(-50%,0);opacity:1}}}
 .sheet .grab{width:44px;height:5px;border-radius:99px;background:var(--line);margin:2px auto 12px}
 .sheethead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .sheethead h3{flex:1;margin:0;font-size:16px;font-weight:800}
 .modalbox{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw);max-height:88dvh;overflow-y:auto;background:var(--card);border-radius:20px;padding:20px;box-shadow:0 18px 50px rgba(0,0,0,.35)}
 .modalbox h3{margin:0 0 10px;font-size:17px;font-weight:800}
 .modalbtns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
-@media(prefers-reduced-motion:reduce){.anim .pagepanel,.anim .sheet{animation:none}}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){
+  .anim .pagepanel,.anim .sheet{animation:none}
+  #toast,.switch,.switch::after{transition:none}
+  .spin{animation-duration:2.4s}
+  .hbtn:active,.btn:active:not(:disabled),.rec:active{transform:none}
+}
+body:not(.anim) #toast,body:not(.anim) .switch,body:not(.anim) .switch::after{transition:none}
 
 /* filter sheet */
 details.fcat{background:var(--card);border-radius:14px;margin-bottom:8px;box-shadow:var(--shadow)}
@@ -258,14 +271,14 @@ details.fcat .opts{padding:0 14px 14px;display:flex;flex-wrap:wrap;gap:7px}
 .setrow{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:10px;width:100%;text-align:left}
 .setrow .grow .t{font-weight:800}
 .setrow .grow .d{font-size:12.5px;color:var(--sub)}
-.switch{width:52px;height:30px;border-radius:99px;background:var(--bg2);position:relative;flex:none;transition:background .2s;min-height:30px}
-.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:left .2s}
+.switch{width:52px;height:30px;border-radius:99px;background:var(--bg2);position:relative;flex:none;transition:background .18s;min-height:30px}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .18s}
 .switch.on{background:var(--ok)}
-.switch.on::after{left:25px}
+.switch.on::after{transform:translateX(22px)}
 input[type=text].txt,input[type=number].txt{width:100%;background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;min-height:46px}
 select.sel{background:var(--card2);border:1.5px solid var(--line);border-radius:12px;padding:10px;min-height:44px;font-weight:700}
 .progressbar{height:12px;background:var(--bg2);border-radius:99px;overflow:hidden}
-.progressbar>div{height:100%;background:var(--accent);border-radius:99px;transition:width .2s}
+.progressbar>div{height:100%;background:var(--accent);border-radius:99px}
 .errlist{max-height:220px;overflow-y:auto;font-size:12.5px;background:var(--card2);border-radius:12px;padding:10px 12px}
 .errlist div{padding:5px 0;border-bottom:1px dashed var(--line);word-break:break-all}
 .errlist div:last-child{border-bottom:none}
@@ -281,7 +294,7 @@ select.sel{background:var(--card2);border:1.5px solid var(--line);border-radius:
 #importPanel.open{display:block}
 #importPanel .progressbar{background:rgba(255,255,255,.18)}
 #importPanel button{color:#fff}
-#toast{position:fixed;left:50%;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:var(--header);color:#fff;border-radius:999px;padding:11px 20px;font-weight:700;font-size:13.5px;z-index:90;opacity:0;pointer-events:none;transition:all .25s;max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+#toast{position:fixed;left:50%;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));transform:translateX(-50%) translateY(20px);background:var(--header);color:#fff;border-radius:999px;padding:11px 20px;font-weight:700;font-size:13.5px;z-index:90;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.3)}
 #toast.show{opacity:1;transform:translateX(-50%)}
 .jsonview{background:var(--card);border-radius:14px;padding:14px;overflow:auto;max-height:62dvh;font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre;line-height:1.5}
 .jsonview.full{max-height:none;height:calc(100dvh - 190px)}
@@ -329,12 +342,22 @@ select.sel{background:var(--card2);border:1.5px solid var(--line);border-radius:
 /* ================= utilities ================= */
 const $=(s,r)=> (r||document).querySelector(s);
 const $$=(s,r)=> Array.from((r||document).querySelectorAll(s));
-const esc=s=> String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ESC_RE=/[&<>"']/;
+const esc=s=>{ const t=String(s==null?"":s); return ESC_RE.test(t)? t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) : t; };
 const ICON_PATHS={"fullscreen_exit": "M240-240h-80q-17 0-28.5-11.5T120-280q0-17 11.5-28.5T160-320h120q17 0 28.5 11.5T320-280v120q0 17-11.5 28.5T280-120q-17 0-28.5-11.5T240-160v-80Zm480 0v80q0 17-11.5 28.5T680-120q-17 0-28.5-11.5T640-160v-120q0-17 11.5-28.5T680-320h120q17 0 28.5 11.5T840-280q0 17-11.5 28.5T800-240h-80ZM240-720v-80q0-17 11.5-28.5T280-840q17 0 28.5 11.5T320-800v120q0 17-11.5 28.5T280-640H160q-17 0-28.5-11.5T120-680q0-17 11.5-28.5T160-720h80Zm480 0h80q17 0 28.5 11.5T840-680q0 17-11.5 28.5T800-640H680q-17 0-28.5-11.5T640-680v-120q0-17 11.5-28.5T680-840q17 0 28.5 11.5T720-800v80Z", "fullscreen": "M200-200h80q17 0 28.5 11.5T320-160q0 17-11.5 28.5T280-120H160q-17 0-28.5-11.5T120-160v-120q0-17 11.5-28.5T160-320q17 0 28.5 11.5T200-280v80Zm560 0v-80q0-17 11.5-28.5T800-320q17 0 28.5 11.5T840-280v120q0 17-11.5 28.5T800-120H680q-17 0-28.5-11.5T640-160q0-17 11.5-28.5T680-200h80ZM200-760v80q0 17-11.5 28.5T160-640q-17 0-28.5-11.5T120-680v-120q0-17 11.5-28.5T160-840h120q17 0 28.5 11.5T320-800q0 17-11.5 28.5T280-760h-80Zm560 0h-80q-17 0-28.5-11.5T640-800q0-17 11.5-28.5T680-840h120q17 0 28.5 11.5T840-800v120q0 17-11.5 28.5T800-640q-17 0-28.5-11.5T760-680v-80Z", "download": "M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z", "content_copy": "M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-520q0-17 11.5-28.5T160-720q17 0 28.5 11.5T200-680v520h400q17 0 28.5 11.5T640-120q0 17-11.5 28.5T600-80H200Zm160-240v-480 480Z", "info": "M508.5-291.5Q520-303 520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280q17 0 28.5-11.5Zm0-320Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z", "database": "M480-120q-151 0-255.5-46.5T120-280v-400q0-66 105.5-113T480-840q149 0 254.5 47T840-680v400q0 67-104.5 113.5T480-120Zm0-479q89 0 179-25.5T760-679q-11-29-100.5-55T480-760q-91 0-178.5 25.5T200-679q14 30 101.5 55T480-599Zm0 199q42 0 81-4t74.5-11.5q35.5-7.5 67-18.5t57.5-25v-120q-26 14-57.5 25t-67 18.5Q600-528 561-524t-81 4q-42 0-82-4t-75.5-11.5Q287-543 256-554t-56-25v120q25 14 56 25t66.5 18.5Q358-408 398-404t82 4Zm0 200q46 0 93.5-7t87.5-18.5q40-11.5 67-26t32-29.5v-98q-26 14-57.5 25t-67 18.5Q600-328 561-324t-81 4q-42 0-82-4t-75.5-11.5Q287-343 256-354t-56-25v99q5 15 31.5 29t66.5 25.5q40 11.5 88 18.5t94 7Z", "image_not_supported": "M200-120q-33 0-56.5-23.5T120-200v-527l-64-65q-11-11-11.5-27.5T56-848q11-11 28-11t28 11l736 736q12 12 11.5 28T847-56q-12 11-28 11.5T791-56l-64-64H200Zm0-80h447l-80-80H280q-12 0-18-11t2-21l80-106q6-8 16-8t16 8l64 87 34-42-274-274v447Zm640-560v432q0 20-12.5 30T800-288q-15 0-27.5-10.5T760-329v-431H320q-20 0-30-12.5T280-800q0-15 10-27.5t30-12.5h440q33 0 56.5 23.5T840-760ZM539-534ZM424-423Z", "unarchive": "M508.5-264.5Q520-276 520-293v-128l36 36q11 11 28 11t28-11q11-11 11-28t-11-28L508-544q-12-12-28-12t-28 12L348-441q-11 11-11 28t11 28q11 11 28 11t28-11l36-36v128q0 17 11.5 28.5T480-253q17 0 28.5-11.5ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z", "archive": "M451.5-548.5Q440-537 440-520v128l-36-36q-11-11-28-11t-28 11q-11 11-11 28t11 28l104 104q12 12 28 12t28-12l104-104q11-11 11-28t-11-28q-11-11-28-11t-28 11l-36 36v-128q0-17-11.5-28.5T480-560q-17 0-28.5 11.5ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z", "ios_share": "M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h80q17 0 28.5 11.5T360-600q0 17-11.5 28.5T320-560h-80v400h480v-400h-80q-17 0-28.5-11.5T600-600q0-17 11.5-28.5T640-640h80q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm211.5-251.5Q440-343 440-360v-407l-36 36q-12 12-28 11.5T348-732q-11-12-11.5-28t11.5-28l104-104q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l104 104q11 11 11 27.5T612-732q-12 12-28.5 12T555-732l-35-35v407q0 17-11.5 28.5T480-320q-17 0-28.5-11.5Z", "date_range": "M291.5-411.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5Zm160 0Q440-423 440-440t11.5-28.5Q463-480 480-480t28.5 11.5Q520-457 520-440t-11.5 28.5Q497-400 480-400t-28.5-11.5Zm160 0Q600-423 600-440t11.5-28.5Q623-480 640-480t28.5 11.5Q680-457 680-440t-11.5 28.5Q657-400 640-400t-28.5-11.5ZM200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-40q0-17 11.5-28.5T280-880q17 0 28.5 11.5T320-840v40h320v-40q0-17 11.5-28.5T680-880q17 0 28.5 11.5T720-840v40h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "military_tech": "m480-174-74 56q-12 9-24 .5t-7-22.5l29-92-73-52q-12-8-7-22t19-14h89l28-92-142-84q-18-11-28-29t-10-41v-234q0-33 23.5-56.5T360-880h240q33 0 56.5 23.5T680-800v234q0 23-10 41t-28 29l-142 84 28 92h89q14 0 19 14t-7 22l-73 52 29 92q5 14-7 22.5t-24-.5l-74-56ZM360-800v234l80 48v-282h-80Zm240 0h-80v282l80-48v-234ZM480-647Zm-40-12Zm80 0Z", "image": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0 0v-560 560Zm80-80h400q12 0 18-11t-2-21L586-459q-6-8-16-8t-16 8L450-320l-74-99q-6-8-16-8t-16 8l-80 107q-8 10-2 21t18 11Z", "broken_image": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm40-337 132-132q12-12 28-12t28 12l132 132 132-132q12-12 28-12t28 12l12 12v-183H200v263l40 40Zm-40 257h560v-264l-40-40-132 132q-12 12-28 12t-28-12L400-504 268-372q-12 12-28 12t-28-12l-12-12v184Zm0 0v-264 80-376 560Z", "delete_forever": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520Zm-400 0v520-520Zm200 316 76 76q11 11 28 11t28-11q11-11 11-28t-11-28l-76-76 76-76q11-11 11-28t-11-28q-11-11-28-11t-28 11l-76 76-76-76q-11-11-28-11t-28 11q-11 11-11 28t11 28l76 76-76 76q-11 11-11 28t11 28q11 11 28 11t28-11l76-76Z", "restore_from_trash": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520Zm-400 0v520-520Zm160 234v126q0 17 11.5 28.5T480-320q17 0 28.5-11.5T520-360v-126l36 35q11 11 27.5 11t28.5-12q11-11 11-28t-11-28L508-612q-12-12-28-12t-28 12L348-508q-11 11-11.5 27.5T348-452q11 11 27.5 11.5T404-451l36-35Z", "data_object": "M600-160q-17 0-28.5-11.5T560-200q0-17 11.5-28.5T600-240h80q17 0 28.5-11.5T720-280v-80q0-38 22-69t58-44v-14q-36-13-58-44t-22-69v-80q0-17-11.5-28.5T680-720h-80q-17 0-28.5-11.5T560-760q0-17 11.5-28.5T600-800h80q50 0 85 35t35 85v80q0 17 11.5 28.5T840-560t28.5 11.5Q880-537 880-520v80q0 17-11.5 28.5T840-400t-28.5 11.5Q800-377 800-360v80q0 50-35 85t-85 35h-80Zm-320 0q-50 0-85-35t-35-85v-80q0-17-11.5-28.5T120-400t-28.5-11.5Q80-423 80-440v-80q0-17 11.5-28.5T120-560t28.5-11.5Q160-583 160-600v-80q0-50 35-85t85-35h80q17 0 28.5 11.5T400-760q0 17-11.5 28.5T360-720h-80q-17 0-28.5 11.5T240-680v80q0 38-22 69t-58 44v14q36 13 58 44t22 69v80q0 17 11.5 28.5T280-240h80q17 0 28.5 11.5T400-200q0 17-11.5 28.5T360-160h-80Z", "delete": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM428.5-291.5Q440-303 440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280q17 0 28.5-11.5Zm160 0Q600-303 600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280q17 0 28.5-11.5ZM280-720v520-520Z", "chevron_right": "M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z", "chevron_left": "m432-480 156 156q11 11 11 28t-11 28q-11 11-28 11t-28-11L348-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l184-184q11-11 28-11t28 11q11 11 11 28t-11 28L432-480Z", "arrow_back": "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z", "expand_less": "M480-529 324-373q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-529Z", "expand_more": "M465-364.5q-7-2.5-13-8.5L268-557q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-373q-6 6-13 8.5t-15 2.5q-8 0-15-2.5Z", "close": "M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z", "hourglass_top": "M320-160h320v-120q0-66-47-113t-113-47q-66 0-113 47t-47 113v120ZM200-80q-17 0-28.5-11.5T160-120q0-17 11.5-28.5T200-160h40v-120q0-61 28.5-114.5T348-480q-51-32-79.5-85.5T240-680v-120h-40q-17 0-28.5-11.5T160-840q0-17 11.5-28.5T200-880h560q17 0 28.5 11.5T800-840q0 17-11.5 28.5T760-800h-40v120q0 61-28.5 114.5T612-480q51 32 79.5 85.5T720-280v120h40q17 0 28.5 11.5T800-120q0 17-11.5 28.5T760-80H200Z", "search_off": "m280-252 56 57q6 6 14 6t14-6q6-6 6-14.5t-6-14.5l-56-56 57-57q6-6 6-14t-6-14q-6-6-14-6t-14 6l-57 57-57-57q-6-6-14-6t-14 6q-6 6-6 14t6 14l57 57-57 57q-6 6-6 14t6 14q6 6 14 6t14-6l57-57ZM138.5-138.5Q80-197 80-280t58.5-141.5Q197-480 280-480t141.5 58.5Q480-363 480-280t-58.5 141.5Q363-80 280-80t-141.5-58.5ZM568-376q-12-13-25.5-26.5T516-428q38-24 61-64t23-88q0-75-52.5-127.5T420-760q-75 0-127.5 52.5T240-580q0 6 .5 11.5T242-557q-18 2-39.5 8T164-535q-2-11-3-22t-1-23q0-109 75.5-184.5T420-840q109 0 184.5 75.5T680-580q0 43-13.5 81.5T629-428l223 224q11 11 11.5 27.5T852-148q-11 11-28 11t-28-11L568-376Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "settings": "M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z", "light_mode": "M565-395q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35Zm-226.5 56.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM80-440q-17 0-28.5-11.5T40-480q0-17 11.5-28.5T80-520h80q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440H80Zm720 0q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520h80q17 0 28.5 11.5T920-480q0 17-11.5 28.5T880-440h-80ZM451.5-771.5Q440-783 440-800v-80q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v80q0 17-11.5 28.5T480-760q-17 0-28.5-11.5Zm0 720Q440-63 440-80v-80q0-17 11.5-28.5T480-200q17 0 28.5 11.5T520-160v80q0 17-11.5 28.5T480-40q-17 0-28.5-11.5ZM226-678l-43-42q-12-11-11.5-28t11.5-29q12-12 29-12t28 12l42 43q11 12 11 28t-11 28q-11 12-27.5 11.5T226-678Zm494 495-42-43q-11-12-11-28.5t11-27.5q11-12 27.5-11.5T734-282l43 42q12 11 11.5 28T777-183q-12 12-29 12t-28-12Zm-42-495q-12-11-11.5-27.5T678-734l42-43q11-12 28-11.5t29 11.5q12 12 12 29t-12 28l-43 42q-12 11-28 11t-28-11ZM183-183q-12-12-12-29t12-28l43-42q12-11 28.5-11t27.5 11q12 11 11.5 27.5T282-226l-42 43q-11 12-28 11.5T183-183Zm297-297Z", "dark_mode": "M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
-const icon=(n,cls)=> '<span class="ic '+(cls||"")+'"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="'+(ICON_PATHS[n]||ICON_PATHS.info)+'"/></svg></span>';
+const iconCache=new Map();
+const icon=(n,cls)=>{ const key=n+"|"+(cls||""); let v=iconCache.get(key);
+  if(!v){ v='<span class="ic '+(cls||"")+'"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="'+(ICON_PATHS[n]||ICON_PATHS.info)+'"/></svg></span>'; iconCache.set(key,v); }
+  return v; };
 const isObj=v=> v!==null && typeof v==="object" && !Array.isArray(v);
 const num=v=>{ const n=typeof v==="number"?v:(typeof v==="string"?parseFloat(v):NaN); return Number.isFinite(n)?n:null; };
 const sleep=ms=> new Promise(r=>setTimeout(r,ms));
+/* 長いループでは毎回ではなく、一定時間ごとにだけUIへ制御を返す */
+let lastYieldAt=0;
+async function maybeYield(){
+  const now=Date.now();
+  if(now-lastYieldAt>=12){ lastYieldAt=now; await sleep(0); }
+}
 function nameOf(v){ if(v==null) return ""; if(typeof v==="string") return v; if(isObj(v)) return v.name||v.title||v.label||""; return ""; }
 function imageOf(v){
   if(!v) return "";
@@ -351,11 +374,17 @@ function imageOf(v){
 }
 function pick(obj,keys){ if(!isObj(obj)) return undefined; for(const k of keys){ if(obj[k]!==undefined && obj[k]!==null) return obj[k]; } return undefined; }
 const JST_FMT=new Intl.DateTimeFormat("ja-JP",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const fmtDateCache=new Map();
 function fmtDate(ms){
   if(!ms) return "日時不明";
+  let v=fmtDateCache.get(ms);
+  if(v) return v;
   const parts={};
   for(const part of JST_FMT.formatToParts(new Date(ms))) parts[part.type]=part.value;
-  return parts.year+"/"+parts.month+"/"+parts.day+" "+parts.hour+":"+parts.minute;
+  v=parts.year+"/"+parts.month+"/"+parts.day+" "+parts.hour+":"+parts.minute;
+  if(fmtDateCache.size>6000) fmtDateCache.clear();
+  fmtDateCache.set(ms,v);
+  return v;
 }
 function fmtBytes(b){
   if(b==null||!Number.isFinite(b)) return "—";
@@ -364,10 +393,21 @@ function fmtBytes(b){
   do{ b/=1024; i++; }while(b>=1024 && i<u.length-1);
   return b.toFixed(b>=100?0:1)+" "+u[i];
 }
+const normalizeCache=new Map();
 function normalizeText(s){
-  return String(s||"").normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+  const t=String(s||"");
+  if(t.length<=64){
+    let v=normalizeCache.get(t);
+    if(v!==undefined) return v;
+    v=t.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
+    if(normalizeCache.size>1000) normalizeCache.clear();
+    normalizeCache.set(t,v);
+    return v;
+  }
+  return t.normalize("NFKC").toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60));
 }
 function highlight(text,keywords){
+  if(!keywords||!keywords.length) return esc(text);
   let out=esc(text);
   for(const kw of keywords||[]){
     if(!kw) continue;
@@ -959,8 +999,8 @@ async function idbClear(store){
 async function idbPutMany(store,items,opts){
   await ensureStorage();
   if(storageMode==="idb"){
-    for(let i=0;i<items.length;i+=100){
-      const chunk=items.slice(i,i+100);
+    for(let i=0;i<items.length;i+=200){
+      const chunk=items.slice(i,i+200);
       await idbTx(store,"readwrite",st=>{ for(const it of chunk) st.put(it); });
     }
     return;
@@ -974,8 +1014,8 @@ async function idbPutMany(store,items,opts){
 async function idbDeleteMany(store,keys,opts){
   await ensureStorage();
   if(storageMode==="idb"){
-    for(let i=0;i<keys.length;i+=100){
-      const chunk=keys.slice(i,i+100);
+    for(let i=0;i<keys.length;i+=200){
+      const chunk=keys.slice(i,i+200);
       await idbTx(store,"readwrite",st=>{ for(const k of chunk) st.delete(k); });
     }
     return;
@@ -988,7 +1028,7 @@ async function idbDeleteMany(store,keys,opts){
 async function moveStore(from,to,onProgress){
   await ensureStorage();
   const keys=await idbKeys(from);
-  const batchSize=from.toLowerCase().includes("original")? 10 : 100;
+  const batchSize=from.toLowerCase().includes("original")? 25 : 200;
   holdPersist();
   try{
     for(let i=0;i<keys.length;i+=batchSize){
@@ -997,7 +1037,7 @@ async function moveStore(from,to,onProgress){
       if(items.length) await idbPutMany(to,items,{noPersist:true});
       await idbDeleteMany(from,batchKeys,{noPersist:true});
       if(onProgress) onProgress(Math.min(keys.length,i+batchSize),keys.length);
-      if(keys.length>batchSize) await sleep(0);
+      if(keys.length>batchSize) await maybeYield();
     }
   }finally{
     releasePersist();
@@ -1144,8 +1184,25 @@ async function readEntryText(file,entry){
   }
   throw new Error("未対応の圧縮形式です (method "+entry.method+")");
 }
-const CRC_TABLE=(()=>{ const t=new Int32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1? 0xedb88320^(c>>>1) : c>>>1; t[n]=c; } return t; })();
-function crc32(u8){ let c=-1; for(let i=0;i<u8.length;i++) c=(c>>>8)^CRC_TABLE[(c^u8[i])&0xff]; return (c^-1)>>>0; }
+const CRC_TABLES=(()=>{ const tables=[];
+  const t0=new Int32Array(256);
+  for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1? 0xedb88320^(c>>>1) : c>>>1; t0[n]=c; }
+  tables.push(t0);
+  for(let k=1;k<8;k++){ const prev=tables[k-1], t=new Int32Array(256);
+    for(let n=0;n<256;n++) t[n]=(prev[n]>>>8)^t0[prev[n]&0xff];
+    tables.push(t); }
+  return tables; })();
+function crc32(u8){
+  const T=CRC_TABLES; let c=-1; let i=0; const len=u8.length;
+  const end8=len-(len%8);
+  for(;i<end8;i+=8){
+    const lo=c^(u8[i]|(u8[i+1]<<8)|(u8[i+2]<<16)|(u8[i+3]<<24));
+    c=T[7][lo&0xff]^T[6][(lo>>>8)&0xff]^T[5][(lo>>>16)&0xff]^T[4][(lo>>>24)&0xff]
+     ^T[3][u8[i+4]]^T[2][u8[i+5]]^T[1][u8[i+6]]^T[0][u8[i+7]];
+  }
+  for(;i<len;i++) c=(c>>>8)^T[0][(c^u8[i])&0xff];
+  return (c^-1)>>>0;
+}
 /* ZIP書き出しも1ファイルずつ追加する形にし、全ファイルのバイト列を保持しない。
    追加したデータは即Blob化して参照を手放す（ブラウザ側でディスクへ退避され得る）。 */
 const ZIP_ENC=new TextEncoder();
@@ -1188,11 +1245,14 @@ function buildZipBlob(files){ // files: [{name, data:Uint8Array}]
   for(const f of files) builder.add(f.name,f.data);
   return builder.finish();
 }
+const UTF8_FATAL=new TextDecoder("utf-8",{fatal:true});
+const UTF8_LOOSE=new TextDecoder("utf-8");
+let SJIS_DECODER=null;
 function decodeText(bytes){
-  try{ return new TextDecoder("utf-8",{fatal:true}).decode(bytes); }
+  try{ return UTF8_FATAL.decode(bytes); }
   catch(e){
-    try{ return new TextDecoder("shift_jis").decode(bytes); }
-    catch(e2){ return new TextDecoder("utf-8").decode(bytes); }
+    try{ if(!SJIS_DECODER) SJIS_DECODER=new TextDecoder("shift_jis"); return SJIS_DECODER.decode(bytes); }
+    catch(e2){ return UTF8_LOOSE.decode(bytes); }
   }
 }
 /* キー順を無視した正規化。1件分だけを部品配列へ積んで最後に連結し、
@@ -1200,27 +1260,37 @@ function decodeText(bytes){
 function canonical(v){
   const parts=[];
   (function walk(x){
-    if(x===null||typeof x!=="object"){ parts.push(JSON.stringify(x)); return; }
+    if(x===null){ parts.push("null"); return; }
+    const t=typeof x;
+    if(t==="number"||t==="boolean"){ parts.push(String(x)); return; }
+    if(t!=="object"){ parts.push(JSON.stringify(x)); return; }
     if(Array.isArray(x)){
       parts.push("[");
-      x.forEach((el,i)=>{ if(i) parts.push(","); walk(el); });
+      for(let i=0;i<x.length;i++){ if(i) parts.push(","); walk(x[i]); }
       parts.push("]");
       return;
     }
     parts.push("{");
-    Object.keys(x).sort().forEach((k,i)=>{
+    const keys=Object.keys(x);
+    let sorted=true;
+    for(let i=1;i<keys.length;i++){ if(keys[i-1]>keys[i]){ sorted=false; break; } }
+    if(!sorted) keys.sort();
+    for(let i=0;i<keys.length;i++){
       if(i) parts.push(",");
-      parts.push(JSON.stringify(k)+":");
-      walk(x[k]);
-    });
+      parts.push(JSON.stringify(keys[i]),":");
+      walk(x[keys[i]]);
+    }
     parts.push("}");
   })(v);
   return parts.join("");
 }
+const HEX_TABLE=Array.from({length:256},(_,i)=>i.toString(16).padStart(2,"0"));
 async function sha256Hex(text){
   if(crypto && crypto.subtle){
-    const buf=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(text));
-    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+    const buf=new Uint8Array(await crypto.subtle.digest("SHA-256",ZIP_ENC.encode(text)));
+    let out="";
+    for(let i=0;i<buf.length;i++) out+=HEX_TABLE[buf[i]];
+    return out;
   }
   let h1=0x811c9dc5,h2=0x01000193;
   for(let i=0;i<text.length;i++){ h1=Math.imul(h1^text.charCodeAt(i),0x01000193); h2=Math.imul(h2+text.charCodeAt(i),0x85ebca6b); }
@@ -1534,15 +1604,16 @@ function extractSalmon(d){
     me:me? {golden:me.golden,red:me.red,death:me.death,rescue:me.rescue} : null
   };
 }
+const SEARCH_SKIP_RE=/(image|nameplate|badges|color)$/i;
 function buildSearchText(data,extra){
   const parts=[extra||""];
   (function walk(v,key){
     if(v==null) return;
-    if(key&&/(image|nameplate|badges|color)$/i.test(key)) return;
+    if(key&&SEARCH_SKIP_RE.test(key)) return;
     if(typeof v==="string"){ if(!/^https?:\/\//.test(v)) parts.push(v); return; }
     if(typeof v==="number"){ parts.push(String(v)); return; }
-    if(Array.isArray(v)){ v.forEach(x=>walk(x,key)); return; }
-    if(isObj(v)){ for(const k of Object.keys(v)) walk(v[k],k); }
+    if(Array.isArray(v)){ for(let i=0;i<v.length;i++) walk(v[i],key); return; }
+    if(isObj(v)){ for(const k in v) walk(v[k],k); }
   })(data,"");
   return normalizeText(parts.join(" "));
 }
@@ -1559,7 +1630,10 @@ function classifyAndExtract(root,path){
    詳細表示のときに1件だけ読み出して再抽出する。 */
 function summarize(data){
   if(!data) return null;
-  return JSON.parse(JSON.stringify(summarizeRaw(data)));
+  const out=summarizeRaw(data);
+  // JSONクローンで落ちていた undefined を落として形を揃える（クローン自体はしない）
+  for(const k of Object.keys(out)) if(out[k]===undefined) delete out[k];
+  return out;
 }
 function summarizeRaw(data){
   if(data.kind==="battle"){
@@ -1573,7 +1647,7 @@ function summarizeRaw(data){
       knockout:!!data.knockout, stage:data.stage,
       teams:(data.teams||[]).map(t=>({color:t.color,ratio:t.ratio,score:t.score})),
       awards:(data.awards||[]).map(a=>({name:a.name})),
-      myWeapon:data.myWeapon||"", weaponsAll:Array.from(weapons), me:data.me||null
+      myWeapon:data.myWeapon||"", weaponsAll:Array.from(weapons), me:data.me? {...data.me} : null
     };
   }
   return {
@@ -1583,7 +1657,7 @@ function summarizeRaw(data){
     golden:data.golden, red:data.red,
     bosses:(data.bosses||[]).map(b=>({name:b.name,count:b.count})),
     king:data.king? {name:data.king.name,result:data.king.result} : null,
-    me:data.me||null
+    me:data.me? {...data.me} : null
   };
 }
 function isHeavyData(d){
@@ -1595,7 +1669,7 @@ function isHeavyData(d){
 /* ================= state ================= */
 const state={
   tab:["battle","salmon","analysis"].includes(settings.tab)? settings.tab : "battle",
-  records:[], trash:[], unknownCount:0, loaded:false,
+  records:[], trash:[], unknowns:[], unknownCount:0, loaded:false,
   bootStage:"保存領域を確認しています", bootStalled:0, bootError:null,
   filters:{
     battle:{q:"",sel:{},from:"",to:"",sort:"new",show:60},
@@ -1605,22 +1679,78 @@ const state={
   scroll:{battle:0,salmon:0,analysis:0},
   importing:null
 };
+/* データが変わるたびに世代を進め、絞り込み・分析・画面キャッシュを
+   世代が一致するときだけ再利用する。 */
+let dataVersion=0;
+let filterCache={};
+const analysisCache=new Map();
+let filterOptionsCache={};
+const cardHtmlCache=new Map();
+let recordsByType={battle:[],salmon:[]};
+let recordsByTypeAsc={battle:[],salmon:[]};
+let ascVersion=-1;
+function recordsAsc(type){
+  if(ascVersion!==dataVersion){
+    recordsByTypeAsc={battle:[...recordsByType.battle].sort(dateAsc),
+                      salmon:[...recordsByType.salmon].sort(dateAsc)};
+    ascVersion=dataVersion;
+  }
+  return recordsByTypeAsc[type];
+}
+let recordById=new Map();
+const dateDesc=(a,b)=> !a.date&&!b.date?0 : !a.date?1 : !b.date?-1 : b.date-a.date;
+const dateAsc=(a,b)=> !a.date&&!b.date?0 : !a.date?1 : !b.date?-1 : a.date-b.date;
+function rebuildIndexes(){
+  const battle=[], salmon=[];
+  for(const r of state.records){ if(r.type==="battle") battle.push(r); else if(r.type==="salmon") salmon.push(r); }
+  battle.sort(dateDesc); salmon.sort(dateDesc);
+  recordsByType={battle,salmon};
+  recordsByTypeAsc={battle:[],salmon:[]};
+  ascVersion=-1;
+  recordById=new Map();
+  for(const r of state.records) recordById.set(r.id,r);
+  for(const r of state.trash) recordById.set(r.id,r);
+}
+function bumpDataVersion(){
+  dataVersion++;
+  filterCache={};
+  analysisCache.clear();
+  filterOptionsCache={};
+  cardHtmlCache.clear();
+}
+function syncAfterRecordChange(){
+  rebuildIndexes();
+  bumpDataVersion();
+}
 async function loadRecords(){
   const all=await idbGetAll("records");
-  state.records=all.filter(r=>!r.deletedAt && (r.type==="battle"||r.type==="salmon"));
-  state.trash=all.filter(r=>r.deletedAt);
-  state.unknownCount=all.filter(r=>!r.deletedAt&&r.type==="unknown").length;
+  const records=[], trash=[], unknowns=[];
+  for(const r of all){
+    if(r.deletedAt) trash.push(r);
+    else if(r.type==="battle"||r.type==="salmon") records.push(r);
+    else if(r.type==="unknown") unknowns.push({id:r.id,hash:r.hash,type:r.type,path:r.path,size:r.size});
+  }
+  trash.sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
+  state.records=records;
+  state.trash=trash;
+  state.unknowns=unknowns;
+  state.unknownCount=unknowns.length;
   state.loaded=true;
+  syncAfterRecordChange();
 }
-function recordsOf(type){ return state.records.filter(r=>r.type===type); }
+/* 日付降順に整列済みの配列を返す（呼び出し側で破壊しないこと） */
+function recordsOf(type){ return recordsByType[type]||[]; }
 
 const EXTRACT_VERSION=3;
 /* 既存データの移行。重い抽出済み詳細を持つ旧記録はサマリーへ変換し、
    必要なら元JSONを少数ずつ読み直して再抽出する。全件を一度に載せない。 */
+let migrationChanged=false;
 async function migrateRecordsIfNeeded(force){
+  migrationChanged=false;
   try{
     const ver=await metaGet("extractVersion");
     if(!force&&ver>=EXTRACT_VERSION) return true;
+    migrationChanged=true;
     const keys=await idbKeys("records");
     for(let i=0;i<keys.length;i+=100){
       const batch=await idbGetMany("records",keys.slice(i,i+100));
@@ -1659,12 +1789,12 @@ async function migrateRecordsIfNeeded(force){
           rec.sv=EXTRACT_VERSION;
           updated.push(rec);
         }
-        await sleep(0);
+        await maybeYield();
       }
       if(updated.length) await idbPutMany("records",updated);
       if(keys.length>100){
         reportBootStage("既存データを移行しています（"+Math.min(keys.length,i+100).toLocaleString()+" / "+keys.length.toLocaleString()+" 件）");
-        await sleep(0);
+        await maybeYield();
       }
     }
     await metaSet("extractVersion",EXTRACT_VERSION);
@@ -1690,72 +1820,161 @@ function revokeAllObjectUrls(){
   for(const ou of objectUrls.values()) URL.revokeObjectURL(ou);
   objectUrls.clear();
 }
+function setImg(wrap,url,ou){
+  if(!wrap.isConnected) return;
+  const img=document.createElement("img");
+  img.alt=wrap.dataset.alt||"";
+  img.decoding="async";
+  if(wrap.dataset.priority==="high"){ img.loading="eager"; try{ img.fetchPriority="high"; }catch(e){} }
+  else img.loading="lazy";
+  img.onerror=()=>{
+    if(!wrap.isConnected) return;
+    wrap.innerHTML='<div class="imgerr">'+icon("broken_image")+'<span role="button" tabindex="0" style="color:var(--blue);font-weight:800;font-size:11px;padding:4px 10px;cursor:pointer">再試行</span></div>';
+    wrap.querySelector("[role=button]").addEventListener("click",ev=>{
+      ev.stopPropagation();
+      // 壊れたキャッシュを捨てて取り直す
+      const bad=objectUrls.get(url);
+      if(bad){ URL.revokeObjectURL(bad); objectUrls.delete(url); }
+      if(storageMode==="idb") idbDeleteMany("images",[url]).catch(()=>{});
+      wrap.innerHTML=""; wrap.dataset.done="1"; queueImageWraps([wrap]);
+    });
+  };
+  wrap.innerHTML=""; wrap.appendChild(img);
+  img.src=ou||url; // キャッシュできない場合は直接表示を試みる
+}
+/* 画像キャッシュへの書き込みは表示を待たせないようまとめて非同期に行う */
+let pendingImageWrites=[], imageWriteTimer=null;
+function queueImageCacheWrite(item){
+  pendingImageWrites.push(item);
+  if(pendingImageWrites.length>=8){ flushImageCacheWrites(); return; }
+  if(!imageWriteTimer) imageWriteTimer=setTimeout(flushImageCacheWrites,600);
+}
+function flushImageCacheWrites(){
+  if(imageWriteTimer){ clearTimeout(imageWriteTimer); imageWriteTimer=null; }
+  if(!pendingImageWrites.length) return;
+  const items=pendingImageWrites; pendingImageWrites=[];
+  idbPutMany("images",items).catch(()=>{});
+}
+let imgFetchActive=0;
+const imgFetchWaiters=[];
+function fetchImageObjectUrl(url){
+  return new Promise(resolve=>{
+    const run=async()=>{
+      imgFetchActive++;
+      try{
+        const res=await fetch(url,{mode:"cors"});
+        if(!res.ok) throw new Error("HTTP "+res.status);
+        const blob=await res.blob();
+        const ou=URL.createObjectURL(blob);
+        rememberObjectUrl(url,ou);
+        if(storageMode==="idb"&&blob.size<=3*1024*1024){
+          queueImageCacheWrite({url,blob,size:blob.size,savedAt:Date.now()});
+        }
+        resolve(ou);
+      }catch(e){ resolve(null); }
+      imgFetchActive--;
+      const next=imgFetchWaiters.shift();
+      if(next) next();
+    };
+    if(imgFetchActive<6) run(); else imgFetchWaiters.push(run);
+  });
+}
+const imgInFlight=new Map(); // url -> Promise<objectUrl|null>（同じ画像の重複取得を防ぐ）
+function sharedFetchImage(url){
+  let pr=imgInFlight.get(url);
+  if(!pr){
+    pr=fetchImageObjectUrl(url).finally(()=>{ imgInFlight.delete(url); });
+    imgInFlight.set(url,pr);
+  }
+  return pr;
+}
+let imgQueue=[], imgPumpScheduled=false;
+function queueImageWraps(wraps){
+  // ステージ画像などの優先画像を先に読む
+  const prio=wraps.filter(w=>w.dataset.priority==="high");
+  const rest=wraps.filter(w=>w.dataset.priority!=="high");
+  imgQueue.push(...prio,...rest);
+  if(imgPumpScheduled) return;
+  imgPumpScheduled=true;
+  setTimeout(pumpImageQueue,0);
+}
+async function pumpImageQueue(){
+  imgPumpScheduled=false;
+  const wraps=imgQueue.splice(0,48).filter(w=>w.isConnected);
+  if(imgQueue.length) queueImageWraps([]);
+  if(!wraps.length) return;
+  const byUrl=new Map();
+  for(const w of wraps){
+    const url=w.dataset.img;
+    if(!url) continue;
+    if(!byUrl.has(url)) byUrl.set(url,[]);
+    byUrl.get(url).push(w);
+  }
+  const misses=[];
+  for(const [url,list] of byUrl){
+    if(objectUrls.has(url)){
+      const ou=objectUrls.get(url);
+      objectUrls.delete(url); objectUrls.set(url,ou); // LRU更新
+      for(const w of list) setImg(w,url,ou);
+    }else if(imgInFlight.has(url)){
+      sharedFetchImage(url).then(ou=>{ for(const w of list) setImg(w,url,ou); });
+    }else misses.push(url);
+  }
+  let toFetch=misses;
+  if(misses.length&&storageMode==="idb"){
+    // キャッシュ読み出しは1トランザクションにまとめる
+    try{
+      const cachedList=await idbGetMany("images",misses);
+      toFetch=[];
+      misses.forEach((url,i)=>{
+        const cached=cachedList[i];
+        if(cached&&cached.blob){
+          const ou=URL.createObjectURL(cached.blob);
+          rememberObjectUrl(url,ou);
+          for(const w of byUrl.get(url)) setImg(w,url,ou);
+        }else toFetch.push(url);
+      });
+    }catch(e){ toFetch=misses; }
+  }
+  for(const url of toFetch){
+    const list=byUrl.get(url);
+    sharedFetchImage(url).then(ou=>{ for(const w of list) setImg(w,url,ou); });
+  }
+}
 async function loadImageInto(wrap,url){
   if(!url) return;
-  wrap.dataset.url=url;
-  const img=document.createElement("img");
-  img.alt=wrap.dataset.alt||""; img.loading="lazy";
-  const showError=()=>{
-    wrap.innerHTML='<div class="imgerr">'+icon("broken_image")+'<span role="button" tabindex="0" style="color:var(--blue);font-weight:800;font-size:11px;padding:4px 10px;cursor:pointer">再試行</span></div>';
-    wrap.querySelector("[role=button]").addEventListener("click",ev=>{ ev.stopPropagation(); wrap.innerHTML=""; loadImageInto(wrap,url); });
-  };
-  img.onerror=showError;
-  wrap.innerHTML=""; wrap.appendChild(img);
-  if(objectUrls.has(url)){
-    const ou=objectUrls.get(url);
-    objectUrls.delete(url); objectUrls.set(url,ou); // LRU更新
-    img.src=ou;
-    return;
-  }
-  const useCache=storageMode==="idb";
-  if(useCache){
-    try{
-      const cached=await idbGet("images",url);
-      if(cached&&cached.blob){
-        const ou=URL.createObjectURL(cached.blob);
-        rememberObjectUrl(url,ou);
-        img.src=ou;
-        return;
-      }
-    }catch(e){}
-  }
-  try{
-    const res=await fetch(url,{mode:"cors"});
-    if(!res.ok) throw new Error("HTTP "+res.status);
-    const blob=await res.blob();
-    if(useCache&&blob.size<=3*1024*1024){
-      try{ await idbPutMany("images",[{url,blob,size:blob.size,savedAt:Date.now()}]); }catch(e){}
-    }
-    const ou=URL.createObjectURL(blob);
-    rememberObjectUrl(url,ou);
-    img.src=ou;
-  }catch(e){
-    // CORS等でキャッシュできない場合は直接表示を試みる
-    img.src=url;
-  }
+  wrap.dataset.img=url; wrap.dataset.done="1";
+  queueImageWraps([wrap]);
 }
 function imgWrap(url,alt,cls){
   if(!url) return '<span class="imgwrap '+(cls||"")+'">'+icon("image")+'</span>';
-  return '<span class="imgwrap '+(cls||"")+'" data-img="'+esc(url)+'" data-alt="'+esc(alt||"")+'"></span>';
+  const prio=(cls||"").includes("cover")? ' data-priority="high"' : "";
+  return '<span class="imgwrap '+(cls||"")+'" data-img="'+esc(url)+'" data-alt="'+esc(alt||"")+'"'+prio+'></span>';
 }
-let imgQueue=[], imgActive=0;
-function hydrateImages(root){
-  $$("[data-img]",root||document).forEach(w=>{
-    if(w.dataset.done) return;
-    w.dataset.done="1";
-    imgQueue.push(w);
-  });
-  pumpImageQueue();
-}
-function pumpImageQueue(){
-  while(imgActive<4&&imgQueue.length){
-    const w=imgQueue.shift();
-    if(!w.isConnected) continue;
-    imgActive++;
-    loadImageInto(w,w.dataset.img)
-      .catch(()=>{})
-      .finally(()=>{ imgActive--; pumpImageQueue(); });
+/* 画面に近づいた画像だけ読み込む（詳細の下の方の画像で画面を固まらせない） */
+const observedImgs=new Set();
+const imgObserver=(typeof IntersectionObserver!=="undefined")
+  ? new IntersectionObserver(entries=>{
+      const ready=[];
+      for(const en of entries){
+        if(en.isIntersecting){ imgObserver.unobserve(en.target); observedImgs.delete(en.target); ready.push(en.target); }
+      }
+      if(ready.length) queueImageWraps(ready);
+    },{rootMargin:"600px 0px"})
+  : null;
+function pruneObservedImages(){
+  if(!imgObserver) return;
+  for(const w of Array.from(observedImgs)){
+    if(!w.isConnected){ imgObserver.unobserve(w); observedImgs.delete(w); }
   }
+}
+function hydrateImages(root){
+  const wraps=$$("[data-img]",root||document).filter(w=>!w.dataset.done);
+  if(!wraps.length) return;
+  for(const w of wraps) w.dataset.done="1";
+  if(imgObserver){
+    for(const w of wraps){ observedImgs.add(w); imgObserver.observe(w); }
+  }else queueImageWraps(wraps);
 }
 
 /* ================= navigation / main render ================= */
@@ -1764,19 +1983,28 @@ const TABS=[
   {id:"salmon",label:"サーモンラン",icon:"set_meal"},
   {id:"analysis",label:"分析",icon:"monitoring"}
 ];
+let navBuilt=false;
+const viewContainers={};
+let bootSignature="";
 function renderNav(){
-  const html=TABS.map(t=>'<button data-tab="'+t.id+'" class="'+(state.tab===t.id?"active":"")+'">'+icon(t.icon)+'<span>'+t.label+'</span></button>').join("");
-  $("#bottomNav").innerHTML=html; $("#sideNav").innerHTML=html;
-  $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
-    state.scroll[state.tab]=window.scrollY;
-    state.tab=b.dataset.tab; settings.tab=state.tab; saveSettings();
-    closeSheet(); render();
-    window.scrollTo(0,state.scroll[state.tab]||0);
-  }));
+  if(!navBuilt){
+    const html=TABS.map(t=>'<button data-tab="'+t.id+'">'+icon(t.icon)+'<span>'+t.label+'</span></button>').join("");
+    $("#bottomNav").innerHTML=html; $("#sideNav").innerHTML=html;
+    $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{
+      closeSheet();
+      if(state.tab===b.dataset.tab) return;
+      state.scroll[state.tab]=window.scrollY;
+      state.tab=b.dataset.tab; settings.tab=state.tab; saveSettings();
+      render();
+      window.scrollTo(0,state.scroll[state.tab]||0);
+    }));
+    navBuilt=true;
+  }
+  $$("[data-tab]").forEach(b=>b.classList.toggle("active",b.dataset.tab===state.tab));
 }
 function setBootStage(msg){
   state.bootStage=msg;
-  if(state.loaded||typeof document==="undefined") return;
+  if(typeof document==="undefined") return;
   const el=document.getElementById("bootStage");
   if(el) el.textContent=msg;
 }
@@ -1835,18 +2063,86 @@ function bindBootButtons(){
     forceMemoryMode(); render(); bootApp();
   });
 }
+/* タブごとの画面DOMを保持し、切り替え・詳細から戻る操作で
+   全画面を再構築しない。データ世代が変わったタブだけ作り直す。 */
 function render(){
   renderNav();
   const view=$("#view");
-  if(!state.loaded){ view.innerHTML=bootViewHtml(); bindBootButtons(); return; }
-  if(state.tab==="battle") view.innerHTML=listView("battle");
-  else if(state.tab==="salmon") view.innerHTML=listView("salmon");
-  else view.innerHTML=analysisView();
-  bindListEvents(); hydrateImages(view);
+  if(!view) return;
+  if(!state.loaded){
+    const sig=state.bootError+"|"+state.bootStalled;
+    if(bootSignature!==sig){
+      bootSignature=sig;
+      for(const k in viewContainers) delete viewContainers[k];
+      view.innerHTML=bootViewHtml();
+      bindBootButtons();
+    }
+    return;
+  }
+  if(bootSignature){ bootSignature=""; view.innerHTML=""; }
+  let c=viewContainers[state.tab];
+  if(!c||c._version!==dataVersion) c=buildTabContainer(state.tab);
+  for(const k in viewContainers) viewContainers[k].hidden=k!==state.tab;
+  scheduleIdleWarm();
+}
+function buildTabContainer(tab){
+  const view=$("#view");
+  const el=document.createElement("div");
+  el.className="tabview"; el.dataset.tab=tab; el._version=dataVersion;
+  el.innerHTML=tab==="analysis"? analysisView() : listView(tab);
+  el.hidden=tab!==state.tab;
+  const old=viewContainers[tab];
+  if(old) old.replaceWith(el); else view.appendChild(el);
+  viewContainers[tab]=el;
+  if(tab!=="analysis"){
+    el._rendered=el.querySelectorAll(".rec").length;
+    const target=Math.min(state.filters[tab].show,getFiltered(tab).list.length);
+    if(el._rendered<target) scheduleListFill(el,tab);
+  }
+  hydrateImages(el);
+  return el;
+}
+/* 他のタブと絞り込み候補はアイドル時間に先回りして作り、
+   タブ切り替えや絞り込みシートの初回表示を待たせない。 */
+let idleWarmScheduled=false;
+let lastInteractionAt=0;
+function scheduleIdleWarm(){
+  if(idleWarmScheduled||!state.loaded) return;
+  idleWarmScheduled=true;
+  const run=()=>{
+    idleWarmScheduled=false;
+    if(!state.loaded||state.importing||(typeof document!=="undefined"&&document.hidden)) return;
+    /* 操作直後は先読みで邪魔をしない（落ち着いてから実行する） */
+    if(Date.now()-lastInteractionAt<2000){ scheduleIdleWarm(); return; }
+    for(const t of TABS){
+      const c=viewContainers[t.id];
+      if(!c||c._version!==dataVersion){
+        if(t.id!==state.tab) buildTabContainer(t.id);
+        break;
+      }
+    }
+    filterOptions("battle");
+    filterOptions("salmon");
+    if(TABS.some(t=>!viewContainers[t.id]||viewContainers[t.id]._version!==dataVersion)){
+      scheduleIdleWarm();
+    }
+  };
+  const delay=Math.max(0,2000-(Date.now()-lastInteractionAt));
+  setTimeout(()=>{
+    if(typeof window!=="undefined"&&window.requestIdleCallback){
+      window.requestIdleCallback(run,{timeout:3000});
+    }else run();
+  },delay);
 }
 
 /* ================= filtering ================= */
-function keywordsOf(q){ return normalizeText(q).split(/\s+/).filter(Boolean); }
+let kwCache={q:null,kws:[]};
+function keywordsOf(q){
+  if(kwCache.q===q) return kwCache.kws;
+  const kws=normalizeText(q).split(/\s+/).filter(Boolean);
+  kwCache={q,kws};
+  return kws;
+}
 function dateInRange(date,f){
   if(!f.from&&!f.to) return true;
   if(!date) return false;
@@ -1869,41 +2165,68 @@ const FILTER_DEFS={
   battle:[["mode","モード"],["rule","ルール"],["stage","ステージ"],["weapon","ブキ"],["result","結果"]],
   salmon:[["kind","バイト種類"],["stage","ステージ"],["result","結果"],["danger","危険度"],["grade","評価"],["king","オカシラシャケ"]]
 };
-function filterMatch(r,type,cat,sel){
+function filterMatch(r,type,cat,sel,selSet){
   const d=r.data||{};
   if(type==="battle"){
     if(cat==="weapon") return sel.some(v=>(d.weaponsAll||[]).includes(v));
     const value=cat==="mode"? d.mode : cat==="rule"? d.rule : cat==="stage"? d.stage
       : d.judgement==="WIN"? "勝利" : d.judgement==="LOSE"? "敗北" : d.judgement==="DRAW"? "引き分け" : "";
-    return sel.includes(value);
+    return selSet.has(value);
   }
   if(cat==="danger"){
     const value=d.danger==null? "" : d.danger<100? "100%未満" : d.danger<200? "100〜199%" : d.danger<300? "200〜299%" : "300%以上";
-    return sel.includes(value);
+    return selSet.has(value);
   }
   const value=cat==="kind"? d.salmonKind : cat==="stage"? d.stage : cat==="grade"? d.grade
     : cat==="king"? (d.king?d.king.name:"")
     : d.clear===true? "クリア" : d.clear===false? "失敗" : "";
-  return sel.includes(value);
+  return selSet.has(value);
 }
-function applyFilters(type){
-  const f=state.filters[type], kws=keywordsOf(f.q);
-  const cats=Object.keys(f.sel).filter(cat=>f.sel[cat]&&f.sel[cat].length);
-  let list=recordsOf(type).filter(r=>{
-    if(kws.length&&!kws.every(k=>(r.search||"").includes(k))) return false;
-    if(!dateInRange(r.date,f)) return false;
-    for(const cat of cats){
-      if(!filterMatch(r,type,cat,f.sel[cat])) return false;
+/* 絞り込み結果は条件が変わるまでキャッシュし、整列済み配列を
+   フィルタするだけにする（毎回の全件ソート・日付変換をしない）。 */
+function getFiltered(type){
+  const f=state.filters[type];
+  const key=dataVersion+"|"+f.sort+"|"+f.from+"|"+f.to+"|"+f.q+"|"+JSON.stringify(f.sel);
+  const hit=filterCache[type];
+  if(hit&&hit.key===key) return hit;
+  const kws=keywordsOf(f.q);
+  const cats=Object.keys(f.sel)
+    .filter(cat=>f.sel[cat]&&f.sel[cat].length)
+    .map(cat=>({cat,sel:f.sel[cat],set:new Set(f.sel[cat])}));
+  const fromMs=f.from? new Date(f.from+"T00:00:00").getTime() : null;
+  const toMs=f.to? new Date(f.to+"T23:59:59").getTime() : null;
+  const base=f.sort==="new"? recordsByType[type] : recordsAsc(type);
+  if(!kws.length&&!cats.length&&fromMs==null&&toMs==null){
+    const entry={key,list:base,ids:null};
+    filterCache[type]=entry;
+    return entry;
+  }
+  const list=[];
+  for(const r of base){
+    if(kws.length){
+      const text=r.search||"";
+      let ok=true;
+      for(const k of kws) if(!text.includes(k)){ ok=false; break; }
+      if(!ok) continue;
     }
-    return true;
-  });
-  list.sort((a,b)=>{
-    if(!a.date&&!b.date) return 0;
-    if(!a.date) return 1;
-    if(!b.date) return -1;
-    return f.sort==="new"? b.date-a.date : a.date-b.date;
-  });
-  return list;
+    if(fromMs!=null||toMs!=null){
+      if(!r.date) continue;
+      if(fromMs!=null&&r.date<fromMs) continue;
+      if(toMs!=null&&r.date>toMs) continue;
+    }
+    let ok=true;
+    for(const c of cats) if(!filterMatch(r,type,c.cat,c.sel,c.set)){ ok=false; break; }
+    if(ok) list.push(r);
+  }
+  const entry={key,list,ids:null};
+  filterCache[type]=entry;
+  return entry;
+}
+function applyFilters(type){ return getFiltered(type).list; }
+function filteredIds(type){
+  const entry=getFiltered(type);
+  if(!entry.ids) entry.ids=entry.list.map(r=>r.id);
+  return entry.ids;
 }
 function activeFilterCount(type){
   const f=state.filters[type];
@@ -1939,7 +2262,7 @@ function battleCard(r,kws){
   const d=r.data;
   const bar=teamBarHtml(d,false);
   const res=d.judgement? '<span class="result '+d.judgement+'">'+d.judgement+"</span>" : "";
-  return '<button class="rec" data-open="'+r.id+'">'
+  return '<button class="rec battle-rec" data-open="'+r.id+'">'
     +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'+res+'</span>'
     +'<span class="top" style="margin-top:2px"><span class="mode">'+highlight(d.mode,kws)+'</span>'
     +(d.event?'<span class="chip">'+highlight(d.event,kws)+"</span>":"")
@@ -1952,7 +2275,7 @@ function salmonCard(r,kws){
   const res=d.clear===true? '<span class="result clear">クリア</span>' : d.clear===false? '<span class="result fail">失敗</span>' : "";
   const king=d.king? '<span class="kingline">'+icon("crown")+"オカシラシャケ："+highlight(d.king.name,kws)
     +(d.king.result===true?' <span class="result clear">成功</span>':d.king.result===false?' <span class="result fail">失敗</span>':"")+"</span>" : "";
-  return '<button class="rec" data-open="'+r.id+'">'
+  return '<button class="rec salmon-rec'+(d.king?" has-king":"")+'" data-open="'+r.id+'">'
     +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'
     +'<span class="stage">'+highlight(d.stage||"ステージ不明",kws)+"</span>"
     +(d.danger!=null?'<span class="danger-pct">'+d.danger+"%</span>":"")
@@ -1965,73 +2288,188 @@ function salmonCard(r,kws){
     +(d.red!=null?'<span class="egg"><span class="dotegg red"></span>'+d.red+"</span>":"")
     +"</span>"+king+"</button>";
 }
-function listView(type){
+function cardHtml(r,type,kws,kwKey){
+  const key=type+"|"+r.id+"|"+kwKey;
+  let html=cardHtmlCache.get(key);
+  if(!html){
+    html=type==="battle"? battleCard(r,kws) : salmonCard(r,kws);
+    if(cardHtmlCache.size>1500) cardHtmlCache.clear();
+    cardHtmlCache.set(key,html);
+  }
+  return html;
+}
+function listResultsHtml(type,limit){
   const f=state.filters[type];
   const total=recordsOf(type).length;
-  const list=applyFilters(type);
-  const kws=keywordsOf(f.q);
-  const fc=activeFilterCount(type);
-  let html='<div class="toolbar">'
-    +'<label class="searchbox">'+icon("search")+'<input id="searchInput" type="search" placeholder="'+(type==="battle"?"プレイヤー名・ブキ・ステージなど":"キーワードで検索")+'" value="'+esc(f.q)+'"></label>'
-    +'<button class="iconbtn" id="filterBtn" aria-label="絞り込み">'+icon("tune")+(fc?'<span class="badge">'+fc+"</span>":"")+"</button>"
-    +'<button class="btn" id="sortBtn">'+icon("swap_vert")+(f.sort==="new"?"新しい順":"古い順")+"</button>"
-    +"</div>";
   if(total===0){
-    html+='<div class="empty">'+icon(type==="battle"?"sports_esports":"set_meal")
+    return '<div class="empty">'+icon(type==="battle"?"sports_esports":"set_meal")
       +"<h3>"+(type==="battle"?"バトル記録がまだありません":"サーモンラン記録がまだありません")+"</h3>"
       +"<p>Horagai Bay のZIPファイルを取り込むと、ここに記録が表示されます。</p>"
-      +'<button class="btn primary" id="emptyImportBtn" style="margin-top:10px">'+icon("upload_file")+"ZIPインポート</button></div>";
-    return html;
+      +'<button class="btn primary" data-action="empty-import" style="margin-top:10px">'+icon("upload_file")+"ZIPインポート</button></div>";
   }
-  html+='<div class="countline">'+list.length.toLocaleString()+" 件"+(list.length!==total?"（全 "+total.toLocaleString()+" 件中）":"")+"</div>";
+  const list=getFiltered(type).list;
+  const kws=keywordsOf(f.q), kwKey=kws.join("\u0001");
+  let html='<div class="countline">'+list.length.toLocaleString()+" 件"+(list.length!==total?"（全 "+total.toLocaleString()+" 件中）":"")+"</div>";
   if(list.length===0){
     html+='<div class="empty">'+icon("search_off")+"<h3>条件に合う記録がありません</h3><p>検索・絞り込み条件を変えてみてください。</p></div>";
     return html;
   }
-  const shown=list.slice(0,f.show);
-  html+='<div class="reclist">'+shown.map(r=>type==="battle"?battleCard(r,kws):salmonCard(r,kws)).join("")+"</div>";
-  if(list.length>f.show) html+='<button class="btn loadmore" id="moreBtn">さらに表示（残り '+(list.length-f.show).toLocaleString()+" 件）</button>";
+  const target=Math.min(f.show,list.length);
+  const shown=list.slice(0,limit==null? target : Math.min(limit,target));
+  html+='<div class="reclist">'+shown.map(r=>cardHtml(r,type,kws,kwKey)).join("")+"</div>";
+  if(list.length>f.show) html+='<button class="btn loadmore" data-action="more">さらに表示（残り '+(list.length-f.show).toLocaleString()+" 件）</button>";
   return html;
 }
-let searchTimer=null;
-function bindListEvents(){
-  const type=state.tab;
-  if(type==="analysis"){ bindAnalysisEvents(); return; }
-  const si=$("#searchInput");
-  if(si){
-    si.addEventListener("input",()=>{
-      clearTimeout(searchTimer);
-      searchTimer=setTimeout(()=>{
-        state.filters[type].q=si.value; state.filters[type].show=60;
-        const pos=si.selectionStart; render();
-        const nsi=$("#searchInput"); if(nsi){ nsi.focus(); try{nsi.setSelectionRange(pos,pos);}catch(e){} }
-      },300);
-    });
+function listView(type){
+  const f=state.filters[type];
+  const fc=activeFilterCount(type);
+  return '<div class="toolbar">'
+    +'<label class="searchbox">'+icon("search")+'<input class="search-input" type="search" placeholder="'+(type==="battle"?"プレイヤー名・ブキ・ステージなど":"キーワードで検索")+'" value="'+esc(f.q)+'"></label>'
+    +'<button class="iconbtn" data-action="filter" aria-label="絞り込み">'+icon("tune")+(fc?'<span class="badge">'+fc+"</span>":"")+"</button>"
+    +'<button class="btn" data-action="sort">'+icon("swap_vert")+(f.sort==="new"?"新しい順":"古い順")+"</button>"
+    +'</div><div class="list-results">'+listResultsHtml(type,60)+"</div>";
+}
+function updateFilterBadge(container,type){
+  const btn=container.querySelector('[data-action="filter"]');
+  if(!btn) return;
+  const fc=activeFilterCount(type);
+  let badge=btn.querySelector(".badge");
+  if(fc){
+    if(!badge){ badge=document.createElement("span"); badge.className="badge"; btn.appendChild(badge); }
+    badge.textContent=fc;
+  }else if(badge) badge.remove();
+}
+/* 表示件数が多いときは先頭60件を即描画し、残りはフレームごとに足す。
+   検索・並び替え・タブ復帰で数百枚のカード描画を待たせない。 */
+const listRenderTokens={};
+function scheduleListFill(container,type){
+  const token=(listRenderTokens[type]=(listRenderTokens[type]||0)+1);
+  const step=()=>{
+    if(listRenderTokens[type]!==token||!container.isConnected) return;
+    const f=state.filters[type];
+    const list=getFiltered(type).list;
+    const target=Math.min(f.show,list.length);
+    const rendered=container._rendered||0;
+    if(rendered>=target) return;
+    const reclist=container.querySelector(".reclist");
+    if(!reclist) return;
+    const next=Math.min(target,rendered+60);
+    const kws=keywordsOf(f.q), kwKey=kws.join("\u0001");
+    reclist.insertAdjacentHTML("beforeend",list.slice(rendered,next).map(r=>cardHtml(r,type,kws,kwKey)).join(""));
+    container._rendered=next;
+    if(next<target) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+/* 検索・並び替え・絞り込みではツールバー（入力欄）を触らず結果だけ差し替える */
+function updateListResults(container,type){
+  listRenderTokens[type]=(listRenderTokens[type]||0)+1;
+  const el=container.querySelector(".list-results");
+  if(el) el.innerHTML=listResultsHtml(type,60);
+  container._rendered=el? el.querySelectorAll(".rec").length : 0;
+  updateFilterBadge(container,type);
+  const target=Math.min(state.filters[type].show,getFiltered(type).list.length);
+  if(container._rendered<target) scheduleListFill(container,type);
+}
+/* 追加表示は新しい60件だけを末尾に足す（表示済みカードを作り直さない） */
+function appendMore(container,type){
+  const f=state.filters[type];
+  const list=getFiltered(type).list;
+  const reclist=container.querySelector(".reclist");
+  f.show+=60;
+  if(!reclist){ updateListResults(container,type); return; }
+  const target=Math.min(f.show,list.length);
+  const rendered=container._rendered!=null? container._rendered : reclist.querySelectorAll(".rec").length;
+  const next=Math.min(target,rendered+60);
+  if(next>rendered){
+    const kws=keywordsOf(f.q), kwKey=kws.join("\u0001");
+    reclist.insertAdjacentHTML("beforeend",list.slice(rendered,next).map(r=>cardHtml(r,type,kws,kwKey)).join(""));
+    container._rendered=next;
   }
-  const fb=$("#filterBtn"); if(fb) fb.addEventListener("click",()=>openFilterSheet(type));
-  const sb=$("#sortBtn"); if(sb) sb.addEventListener("click",()=>{
-    const f=state.filters[type]; f.sort=f.sort==="new"?"old":"new"; render();
+  const moreBtn=container.querySelector('[data-action="more"]');
+  if(moreBtn){
+    if(list.length>f.show) moreBtn.textContent="さらに表示（残り "+(list.length-f.show).toLocaleString()+" 件）";
+    else moreBtn.remove();
+  }
+  if(container._rendered<target) scheduleListFill(container,type);
+}
+const searchTimers={};
+function scheduleSearch(type,input){
+  clearTimeout(searchTimers[type]);
+  searchTimers[type]=setTimeout(()=>{
+    const f=state.filters[type];
+    if(f.q===input.value) return;
+    f.q=input.value; f.show=60;
+    const c=viewContainers[type];
+    if(c) updateListResults(c,type);
+  },90);
+}
+let viewEventsBound=false;
+function bindViewEvents(){
+  if(viewEventsBound) return;
+  const view=$("#view");
+  if(!view) return;
+  viewEventsBound=true;
+  view.addEventListener("click",e=>{
+    const container=e.target.closest(".tabview");
+    if(!container) return;
+    const type=container.dataset.tab;
+    const openEl=e.target.closest("[data-open]");
+    if(openEl){
+      state.scroll[type]=window.scrollY;
+      openDetail(type,openEl.dataset.open,filteredIds(type));
+      return;
+    }
+    const ak=e.target.closest("[data-akind]");
+    if(ak){ state.analysis.kind=ak.dataset.akind; state.analysis.detail="all"; refreshAnalysis(container); return; }
+    const ad=e.target.closest("[data-adetail]");
+    if(ad){ state.analysis.detail=ad.dataset.adetail; refreshAnalysis(container,"detail"); return; }
+    const rd=e.target.closest("[data-rankdir]");
+    if(rd){ state.analysis.rankDir=rd.dataset.rankdir; refreshAnalysis(container,"rank"); return; }
+    const act=e.target.closest("[data-action]");
+    if(!act) return;
+    const a=act.dataset.action;
+    if(a==="filter") openFilterSheet(type);
+    else if(a==="sort"){
+      const f=state.filters[type];
+      f.sort=f.sort==="new"?"old":"new";
+      act.innerHTML=icon("swap_vert")+(f.sort==="new"?"新しい順":"古い順");
+      updateListResults(container,type);
+    }
+    else if(a==="more") appendMore(container,type);
+    else if(a==="empty-import") $("#zipInput").click();
+    else if(a==="period") openPeriodSheet();
+    else if(a==="export") exportAnalysisImage();
   });
-  const mb=$("#moreBtn"); if(mb) mb.addEventListener("click",()=>{ state.filters[type].show+=60; render(); });
-  const ei=$("#emptyImportBtn"); if(ei) ei.addEventListener("click",()=>$("#zipInput").click());
-  $$("[data-open]").forEach(el=>el.addEventListener("click",()=>{
-    state.scroll[type]=window.scrollY;
-    const ids=applyFilters(type).map(r=>r.id);
-    openDetail(type,el.dataset.open,ids);
-  }));
+  view.addEventListener("input",e=>{
+    if(e.target.classList.contains("search-input")&&!e.isComposing){
+      const c=e.target.closest(".tabview");
+      if(c) scheduleSearch(c.dataset.tab,e.target);
+    }
+  });
+  view.addEventListener("compositionend",e=>{
+    if(e.target.classList.contains("search-input")){
+      const c=e.target.closest(".tabview");
+      if(c) scheduleSearch(c.dataset.tab,e.target);
+    }
+  });
 }
 
 /* ================= sheet / modal / page ================= */
 let sheetCloseHandler=null;
 function openSheet(html,onClose){
-  $("#sheetBox").dataset.lockScrim="";
-  $("#sheetBox").innerHTML='<div class="grab"></div>'+html;
+  const box=$("#sheetBox");
+  box.dataset.lockScrim="";
+  box.ontouchstart=null; box.ontouchend=null;
+  box.innerHTML='<div class="grab"></div>'+html;
   $("#sheetOverlay").classList.add("open");
   sheetCloseHandler=onClose||null;
   hydrateImages($("#sheetBox"));
 }
 function closeSheet(){
   $("#sheetOverlay").classList.remove("open");
+  $("#sheetBox").innerHTML="";
+  pruneObservedImages();
   if(sheetCloseHandler){ const h=sheetCloseHandler; sheetCloseHandler=null; h(); }
 }
 $("#sheetScrim").addEventListener("click",()=>{
@@ -2045,7 +2483,11 @@ function openModal(html,dismissable){
   $("#modalOverlay").classList.add("open");
   hydrateImages($("#modalBox"));
 }
-function closeModal(){ $("#modalOverlay").classList.remove("open"); }
+function closeModal(){
+  $("#modalOverlay").classList.remove("open");
+  $("#modalBox").innerHTML="";
+  pruneObservedImages();
+}
 $("#modalScrim").addEventListener("click",()=>{ if(modalDismissable) closeModal(); });
 function confirmModal(title,body,okLabel,danger){
   return new Promise(resolve=>{
@@ -2064,6 +2506,8 @@ function openPage(html){
 }
 function closePage(){
   $("#pageOverlay").classList.remove("open");
+  $("#pagePanel").innerHTML="";
+  pruneObservedImages();
   render();
   window.scrollTo(0,state.scroll[state.tab]||0);
 }
@@ -2076,59 +2520,112 @@ document.addEventListener("keydown",e=>{
 });
 
 /* ================= filter sheet ================= */
+function filterOptions(type){
+  const hit=filterOptionsCache[type];
+  if(hit&&hit.version===dataVersion) return hit.options;
+  const sets={};
+  for(const [cat] of FILTER_DEFS[type]) sets[cat]=new Set();
+  if(type==="battle"){
+    for(const r of recordsOf(type)){
+      const d=r.data||{};
+      if(d.mode) sets.mode.add(d.mode);
+      if(d.rule) sets.rule.add(d.rule);
+      if(d.stage) sets.stage.add(d.stage);
+      for(const w of d.weaponsAll||[]) if(w) sets.weapon.add(w);
+      sets.result.add(d.judgement==="WIN"?"勝利":d.judgement==="LOSE"?"敗北":d.judgement==="DRAW"?"引き分け":"");
+    }
+    sets.result.delete("");
+  }else{
+    for(const r of recordsOf(type)){
+      const d=r.data||{};
+      if(d.salmonKind) sets.kind.add(d.salmonKind);
+      if(d.stage) sets.stage.add(d.stage);
+      if(d.clear===true) sets.result.add("クリア");
+      else if(d.clear===false) sets.result.add("失敗");
+      if(d.danger!=null) sets.danger.add(d.danger<100?"100%未満":d.danger<200?"100〜199%":d.danger<300?"200〜299%":"300%以上");
+      if(d.grade) sets.grade.add(d.grade);
+      if(d.king&&d.king.name) sets.king.add(d.king.name);
+    }
+  }
+  const options={};
+  for(const [cat] of FILTER_DEFS[type]){
+    options[cat]=Array.from(sets[cat]).sort((a,b)=>a.localeCompare(b,"ja"));
+  }
+  filterOptionsCache[type]={version:dataVersion,options};
+  return options;
+}
 function openFilterSheet(type){
   const f=state.filters[type];
   const draft=JSON.parse(JSON.stringify(f.sel));
   let draftFrom=f.from, draftTo=f.to;
-  const valFn=type==="battle"? battleFilterValues : salmonFilterValues;
-  const options={};
-  for(const [cat] of FILTER_DEFS[type]) options[cat]=new Set();
-  for(const r of recordsOf(type)){
-    const vals=valFn(r);
-    for(const [cat] of FILTER_DEFS[type]) for(const v of vals[cat]||[]) if(v) options[cat].add(v);
+  const options=filterOptions(type);
+  let html='<div class="sheethead"><h3>絞り込み</h3><button class="iconbtn" id="fClose">'+icon("close")+"</button></div>";
+  for(const [cat,label] of FILTER_DEFS[type]){
+    const opts=options[cat];
+    if(!opts.length) continue;
+    const cnt=(draft[cat]||[]).length;
+    html+='<details class="fcat" data-fcat="'+cat+'"><summary>'+esc(label)
+      +'<span class="cnt"'+(cnt?"":' style="display:none"')+">"+(cnt?cnt+" 件選択中":"")+"</span>"
+      +icon("expand_more")+'</summary><div class="opts">'
+      +opts.map(o=>'<button class="optchip '+((draft[cat]||[]).includes(o)?"on":"")+'" data-cat="'+cat+'" data-val="'+esc(o)+'">'+esc(o)+"</button>").join("")
+      +"</div></details>";
   }
-  function draw(){
-    let html='<div class="sheethead"><h3>絞り込み</h3><button class="iconbtn" id="fClose">'+icon("close")+"</button></div>";
-    for(const [cat,label] of FILTER_DEFS[type]){
-      const opts=Array.from(options[cat]).sort((a,b)=>a.localeCompare(b,"ja"));
-      if(!opts.length) continue;
+  html+='<details class="fcat" data-fcat="__date"><summary>日付'
+    +'<span class="cnt"'+((draftFrom||draftTo)?"":' style="display:none"')+">"+((draftFrom||draftTo)?"指定中":"")+"</span>"
+    +icon("expand_more")+'</summary>'
+    +'<div class="dateinputs"><input type="date" id="fFrom" value="'+esc(draftFrom)+'"><span>〜</span><input type="date" id="fTo" value="'+esc(draftTo)+'"></div></details>';
+  html+='<div class="row" style="margin-top:14px"><button class="btn grow" id="fClear">すべて解除</button>'
+    +'<button class="btn primary grow" id="fApply">適用</button></div>';
+  openSheet(html);
+  const sheet=$("#sheetBox");
+  const updateCnt=cat=>{
+    const det=sheet.querySelector('[data-fcat="'+cat+'"]');
+    if(!det) return;
+    const cntEl=det.querySelector(".cnt");
+    if(cat==="__date"){
+      const on=!!(draftFrom||draftTo);
+      cntEl.textContent=on? "指定中" : "";
+      cntEl.style.display=on? "" : "none";
+    }else{
       const cnt=(draft[cat]||[]).length;
-      html+='<details class="fcat"><summary>'+esc(label)+(cnt?'<span class="cnt">'+cnt+" 件選択中</span>":"")+icon("expand_more")+'</summary><div class="opts">'
-        +opts.map(o=>'<button class="optchip '+((draft[cat]||[]).includes(o)?"on":"")+'" data-cat="'+cat+'" data-val="'+esc(o)+'">'+esc(o)+"</button>").join("")
-        +"</div></details>";
+      cntEl.textContent=cnt? cnt+" 件選択中" : "";
+      cntEl.style.display=cnt? "" : "none";
     }
-    html+='<details class="fcat"><summary>日付'+((draftFrom||draftTo)?'<span class="cnt">指定中</span>':"")+icon("expand_more")+'</summary>'
-      +'<div class="dateinputs"><input type="date" id="fFrom" value="'+esc(draftFrom)+'"><span>〜</span><input type="date" id="fTo" value="'+esc(draftTo)+'"></div></details>';
-    html+='<div class="row" style="margin-top:14px"><button class="btn grow" id="fClear">すべて解除</button>'
-      +'<button class="btn primary grow" id="fApply">適用</button></div>';
-    openSheet(html);
-    $("#fClose").addEventListener("click",closeSheet);
-    $$(".optchip[data-cat]").forEach(ch=>ch.addEventListener("click",()=>{
-      const cat=ch.dataset.cat, val=ch.dataset.val;
-      draft[cat]=draft[cat]||[];
-      const i=draft[cat].indexOf(val);
-      if(i>=0) draft[cat].splice(i,1); else draft[cat].push(val);
-      const openCats=$$("details.fcat").map(d=>d.open);
-      draw();
-      $$("details.fcat").forEach((d,i)=>{ d.open=!!openCats[i]; });
-    }));
-    $("#fFrom").addEventListener("change",e=>draftFrom=e.target.value);
-    $("#fTo").addEventListener("change",e=>draftTo=e.target.value);
-    $("#fClear").addEventListener("click",()=>{
-      for(const k of Object.keys(draft)) draft[k]=[];
-      draftFrom=""; draftTo=""; draw();
-    });
-    $("#fApply").addEventListener("click",()=>{
-      f.sel=draft; f.from=draftFrom; f.to=draftTo; f.show=60;
-      closeSheet(); render();
-    });
-  }
-  draw();
+  };
+  $("#fClose").addEventListener("click",closeSheet);
+  /* チップの切り替えはその場でクラスだけ変える（シート全体を作り直さない） */
+  sheet.addEventListener("click",e=>{
+    const ch=e.target.closest(".optchip[data-cat]");
+    if(!ch) return;
+    const cat=ch.dataset.cat, val=ch.dataset.val;
+    draft[cat]=draft[cat]||[];
+    const i=draft[cat].indexOf(val);
+    if(i>=0){ draft[cat].splice(i,1); ch.classList.remove("on"); }
+    else{ draft[cat].push(val); ch.classList.add("on"); }
+    updateCnt(cat);
+  });
+  $("#fFrom").addEventListener("change",e=>{ draftFrom=e.target.value; updateCnt("__date"); });
+  $("#fTo").addEventListener("change",e=>{ draftTo=e.target.value; updateCnt("__date"); });
+  $("#fClear").addEventListener("click",()=>{
+    for(const k of Object.keys(draft)) draft[k]=[];
+    draftFrom=""; draftTo="";
+    $$(".optchip.on",sheet).forEach(ch=>ch.classList.remove("on"));
+    for(const [cat] of FILTER_DEFS[type]) updateCnt(cat);
+    updateCnt("__date");
+    $("#fFrom").value=""; $("#fTo").value="";
+  });
+  $("#fApply").addEventListener("click",()=>{
+    f.sel=draft; f.from=draftFrom; f.to=draftTo; f.show=60;
+    closeSheet();
+    const c=viewContainers[type];
+    if(c) updateListResults(c,type); else render();
+    window.scrollTo(0,0);
+  });
 }
 
 /* ================= detail ================= */
-function detailHeader(title,ids,id,extraBtns){
-  const idx=ids? ids.indexOf(id) : -1;
+function detailHeader(title,ids,id,extraBtns,idx){
+  if(idx==null) idx=ids? ids.indexOf(id) : -1;
   return '<div class="pagehead"><button id="dBack" aria-label="戻る">'+icon("arrow_back")+"</button>"
     +'<div class="ptitle">'+esc(title)+"</div>"
     +(extraBtns||"")
@@ -2137,24 +2634,79 @@ function detailHeader(title,ids,id,extraBtns){
     +"</div>";
 }
 let detailSeq=0;
+/* 詳細データは内容アドレス（ハッシュ）で不変なので小さくキャッシュし、
+   前後移動・再表示で元JSONのパースを繰り返さない。 */
+const detailCache=new Map();
+function detailCacheGet(id){
+  const v=detailCache.get(id);
+  if(v){ detailCache.delete(id); detailCache.set(id,v); }
+  return v;
+}
+function detailCacheSet(id,data){
+  if(!data) return;
+  if(detailCache.has(id)) detailCache.delete(id);
+  detailCache.set(id,data);
+  while(detailCache.size>8) detailCache.delete(detailCache.keys().next().value);
+}
 /* 詳細は元JSONを1件だけ読み出して再抽出する（全件保持しない）。 */
 async function loadDetailData(rec){
-  if(isHeavyData(rec.data)) return rec.data;
+  const hit=detailCacheGet(rec.id);
+  if(hit) return hit;
+  if(isHeavyData(rec.data)){ detailCacheSet(rec.id,rec.data); return rec.data; }
   try{
     const orig=await withTimeout(idbGet("originals",rec.hash),15000);
     const text=await originalText(orig);
     if(!text) return null;
     const extracted=classifyAndExtract(JSON.parse(text),rec.path);
     const m=/#(\d+)$/.exec(rec.id||"");
-    return extracted[m?Number(m[1]):0]||extracted[0]||null;
+    const data=extracted[m?Number(m[1]):0]||extracted[0]||null;
+    detailCacheSet(rec.id,data);
+    return data;
   }catch(e){ return null; }
+}
+function prefetchDetailNeighbors(ids,idx){
+  if(!ids||state.importing) return;
+  setTimeout(()=>{
+    for(const j of [idx-1,idx+1]){
+      if(j<0||j>=ids.length) continue;
+      const rec=recordById.get(ids[j]);
+      if(rec&&!detailCache.has(rec.id)) loadDetailData(rec).catch(()=>{});
+    }
+  },250);
+}
+/* ゴミ箱へ移したカードだけを一覧DOMから外し、全画面の再構築を避ける */
+function syncListAfterTrash(type,id){
+  for(const t of ["battle","salmon"]){
+    const c=viewContainers[t];
+    if(!c) continue;
+    if(t===type){
+      const card=c.querySelector('[data-open="'+String(id).replace(/["\\]/g,"\\$&")+'"]');
+      if(card) card.remove();
+      const list=getFiltered(t).list;
+      const total=recordsOf(t).length;
+      const countEl=c.querySelector(".countline");
+      if(countEl) countEl.textContent=list.length.toLocaleString()+" 件"+(list.length!==total?"（全 "+total.toLocaleString()+" 件中）":"");
+      const rendered=c.querySelectorAll(".rec").length;
+      const moreBtn=c.querySelector('[data-action="more"]');
+      if(moreBtn){
+        if(list.length>rendered) moreBtn.textContent="さらに表示（残り "+(list.length-rendered).toLocaleString()+" 件）";
+        else moreBtn.remove();
+      }
+      c._rendered=rendered;
+      if(!rendered) updateListResults(c,t);
+      else if(rendered<Math.min(state.filters[t].show,list.length)) scheduleListFill(c,t);
+    }
+    c._version=dataVersion;
+  }
 }
 async function openDetail(type,id,ids,opts){
   opts=opts||{};
-  const rec=(opts.fromTrash? state.trash : state.records).find(r=>r.id===id)
+  const rec=recordById.get(id)
+    || (opts.fromTrash? state.trash : state.records).find(r=>r.id===id)
     || state.records.find(r=>r.id===id) || state.trash.find(r=>r.id===id);
   if(!rec){ toast("記録が見つかりませんでした"); return; }
   const seq=++detailSeq;
+  const idx=ids? ids.indexOf(id) : -1;
   let extra="";
   if(opts.fromTrash){
     extra='<button id="dJson" aria-label="JSON閲覧">'+icon("data_object")+"</button>";
@@ -2168,19 +2720,27 @@ async function openDetail(type,id,ids,opts){
       +'<div class="row" style="margin-top:12px"><button class="btn primary grow" id="dRestore">'+icon("restore_from_trash")+"復元</button>"
       +'<button class="btn danger grow" id="dPurge">'+icon("delete_forever")+"完全削除</button></div></div>";
   }
-  openPage(detailHeader(fmtDate(rec.date),ids,id,extra)
+  const cached=detailCacheGet(rec.id)||(isHeavyData(rec.data)? rec.data : null);
+  const bodyHtml=cached
+    ? (type==="battle"? battleDetailBody(rec,cached) : salmonDetailBody(rec,cached))
+    : '<div class="empty">'+icon("hourglass_top","spin")+"<h3>読み込み中…</h3></div>";
+  openPage(detailHeader(fmtDate(rec.date),ids,id,extra,idx)
     +'<div class="pagebody">'+trashBar
-    +'<div id="detailBody"><div class="empty">'+icon("hourglass_top","spin")+"<h3>読み込み中…</h3></div></div></div>");
+    +'<div id="detailBody">'+bodyHtml+"</div></div>");
   $("#dBack").addEventListener("click",()=>{
     detailSeq++;
     if(opts.onBack) opts.onBack(); else closePage();
   });
   const prev=$("#dPrev"), next=$("#dNext");
-  if(prev) prev.addEventListener("click",()=>{ const i=ids.indexOf(id); if(i>0) openDetail(type,ids[i-1],ids,opts); });
-  if(next) next.addEventListener("click",()=>{ const i=ids.indexOf(id); if(i<ids.length-1) openDetail(type,ids[i+1],ids,opts); });
+  if(prev) prev.addEventListener("click",()=>{ if(idx>0) openDetail(type,ids[idx-1],ids,opts); });
+  if(next) next.addEventListener("click",()=>{ if(idx>=0&&idx<ids.length-1) openDetail(type,ids[idx+1],ids,opts); });
   const trashBtn=$("#dTrash");
   if(trashBtn) trashBtn.addEventListener("click",async()=>{
-    if(await moveToTrash([rec])){ toast("ゴミ箱へ移動しました"); closePage(); }
+    if(await moveToTrash([rec])){
+      toast("ゴミ箱へ移動しました");
+      syncListAfterTrash(type,id);
+      closePage();
+    }
   });
   const jsonBtn=$("#dJson");
   if(jsonBtn) jsonBtn.addEventListener("click",()=>openJsonViewer(rec));
@@ -2196,6 +2756,14 @@ async function openDetail(type,id,ids,opts){
       if(opts.onBack) opts.onBack(); else closePage();
     }
   });
+  if(cached){
+    detailCacheSet(rec.id,cached);
+    const bodyEl=$("#detailBody");
+    hydrateImages(bodyEl);
+    bindPlayerTaps(rec,cached);
+    prefetchDetailNeighbors(ids,idx);
+    return;
+  }
   const data=await loadDetailData(rec);
   if(seq!==detailSeq) return; // 別の記録へ移動済み
   const bodyEl=$("#detailBody");
@@ -2204,6 +2772,7 @@ async function openDetail(type,id,ids,opts){
     bodyEl.innerHTML=type==="battle"? battleDetailBody(rec,data) : salmonDetailBody(rec,data);
     hydrateImages(bodyEl);
     bindPlayerTaps(rec,data);
+    prefetchDetailNeighbors(ids,idx);
   }else{
     const d=rec.data||{};
     bodyEl.innerHTML='<div class="card"><p class="muted">元のJSONを読み込めなかったため、詳細を表示できません。</p>'
@@ -2338,15 +2907,22 @@ function salmonPlayerRow(p,pi,waveNum){
     +"</span></span></button>";
 }
 function bindPlayerTaps(rec,data){
-  $$("[data-bplayer]").forEach(el=>el.addEventListener("click",()=>{
-    const [ti,pi]=el.dataset.bplayer.split("-").map(Number);
-    const p=data.teams[ti]&&data.teams[ti].players[pi];
-    if(p) openBattlePlayerPanel(p);
-  }));
-  $$("[data-splayer]").forEach(el=>el.addEventListener("click",()=>{
-    const p=data.players[Number(el.dataset.splayer)];
-    if(p) openSalmonPlayerPanel(p);
-  }));
+  const bodyEl=$("#detailBody");
+  if(!bodyEl) return;
+  bodyEl.addEventListener("click",e=>{
+    const b=e.target.closest("[data-bplayer]");
+    if(b){
+      const [ti,pi]=b.dataset.bplayer.split("-").map(Number);
+      const p=data.teams[ti]&&data.teams[ti].players[pi];
+      if(p) openBattlePlayerPanel(p);
+      return;
+    }
+    const sp=e.target.closest("[data-splayer]");
+    if(sp){
+      const p=data.players[Number(sp.dataset.splayer)];
+      if(p) openSalmonPlayerPanel(p);
+    }
+  });
 }
 function openPlayerSheet(html){
   openSheet('<div class="sheethead"><h3>プレイヤー詳細</h3><button class="iconbtn" id="pClose">'+icon("close")+"</button></div>"+html);
@@ -2470,29 +3046,42 @@ async function openImportConfirm(){
   }
   draw();
 }
+/* 進捗パネルはDOMを1度だけ作り、数値とバーの幅だけ更新する */
 function renderImportPanel(job){
   const panel=$("#importPanel");
-  if(!job){ panel.classList.remove("open"); panel.innerHTML=""; return; }
+  if(!job){ panel.classList.remove("open"); panel.innerHTML=""; panel._job=null; return; }
   panel.classList.add("open");
+  if(panel._job!==job){
+    panel._job=job;
+    panel.innerHTML='<div class="row"><b class="grow" id="impTitle"></b>'
+      +'<button id="impMin" aria-label="最小化・展開"></button>'
+      +'<button id="impCancelBtn" style="font-weight:800">キャンセル</button></div>'
+      +'<div class="progressbar" style="margin:8px 0"><div id="impBar"></div></div>'
+      +'<div class="small" id="impDetail" style="opacity:.85"></div>';
+    $("#impMin").addEventListener("click",()=>{ job.minimized=!job.minimized; renderImportPanel(job); });
+    $("#impCancelBtn").addEventListener("click",async()=>{
+      if(job.finalizing) return;
+      if(await confirmModal("インポートをキャンセル","今回取り込み中のデータを破棄します。既存のデータは変更されません。","キャンセルする",true)){
+        job.cancelled=true;
+      }
+    });
+  }
   const pct=job.total? Math.min(100,Math.round(job.done/job.total*100)) : 0;
-  panel.innerHTML='<div class="row"><b class="grow">インポート中 '+(job.finalizing? "" : pct+"%")+"</b>"
-    +'<button id="impMin" aria-label="最小化・展開">'+icon(job.minimized?"expand_less":"expand_more")+"</button>"
-    +(job.finalizing
-      ? '<button id="impCancelBtn" disabled style="opacity:.5;font-weight:800">保存中…</button>'
-      : '<button id="impCancelBtn" style="font-weight:800">キャンセル</button>')
-    +"</div>"
-    +'<div class="progressbar" style="margin:8px 0"><div style="width:'+(job.finalizing?100:pct)+'%"></div></div>'
-    +(job.minimized? "" :
-      '<div class="small" style="opacity:.85">'+esc(job.stage||"")+(job.currentZip?"<br>"+esc(job.currentZip):"")
-      +"<br>読み込み "+job.read.toLocaleString()+" / 保存 "+job.saved.toLocaleString()
-      +" / 重複 "+job.dup.toLocaleString()+" / エラー "+job.errorCount.toLocaleString()+"</div>");
-  $("#impMin").addEventListener("click",()=>{ job.minimized=!job.minimized; renderImportPanel(job); });
+  $("#impTitle").textContent="インポート中 "+(job.finalizing? "" : pct+"%");
+  $("#impMin").innerHTML=icon(job.minimized?"expand_less":"expand_more");
   const cancelBtn=$("#impCancelBtn");
-  if(cancelBtn&&!job.finalizing) cancelBtn.addEventListener("click",async()=>{
-    if(await confirmModal("インポートをキャンセル","今回取り込み中のデータを破棄します。既存のデータは変更されません。","キャンセルする",true)){
-      job.cancelled=true;
-    }
-  });
+  cancelBtn.disabled=!!job.finalizing;
+  cancelBtn.style.opacity=job.finalizing? ".5" : "";
+  cancelBtn.textContent=job.finalizing? "保存中…" : "キャンセル";
+  $("#impBar").style.width=(job.finalizing?100:pct)+"%";
+  const detail=$("#impDetail");
+  detail.style.display=job.minimized? "none" : "";
+  if(!job.minimized){
+    const html=esc(job.stage||"")+(job.currentZip?"<br>"+esc(job.currentZip):"")
+      +"<br>読み込み "+job.read.toLocaleString()+" / 保存 "+job.saved.toLocaleString()
+      +" / 重複 "+job.dup.toLocaleString()+" / エラー "+job.errorCount.toLocaleString();
+    if(detail._html!==html){ detail._html=html; detail.innerHTML=html; }
+  }
 }
 /* 大きいZIPで落ちやすい環境・容量不足が見込まれる場合に事前確認する */
 async function importWarnings(files){
@@ -2639,7 +3228,7 @@ async function runImport(files,opts){
           if(stageRecords.length>=25||stageBytes>=2*1024*1024){
             await flush();
             progress();
-            await sleep(0);
+            await maybeYield();
           }
         }catch(e){
           pushError(entry.name,friendlyError(e,"読み込みに失敗しました"));
@@ -2649,7 +3238,7 @@ async function runImport(files,opts){
         }
         job.done++;
         progress();
-        if(job.done%10===0) await sleep(0);
+        await maybeYield();
       }
       zd.entries=null;
       await flush();
@@ -2681,8 +3270,9 @@ async function runImport(files,opts){
     await addImportHistory(job,"done");
     await loadRecords();
     render();
-    await flushPersist();
     showImportResult(job);
+    /* スナップショット保存は結果表示を待たせない（失敗時はバナーで知らせる） */
+    flushPersist();
   }catch(e){
     try{ await idbClear("stagingRecords"); await idbClear("stagingOriginals"); await metaSet("importInProgress",null); }catch(_){}
     await addImportHistory(job,"error").catch(()=>{});
@@ -2734,6 +3324,7 @@ function periodRange(){
   return [-Infinity,Infinity];
 }
 function analysisRecords(kind){
+  if(state.analysis.period==="all") return recordsOf(kind);
   const [from,to]=periodRange();
   return recordsOf(kind).filter(r=>!r.date||(r.date>=from&&r.date<=to));
 }
@@ -2754,16 +3345,60 @@ function groupStats(list,keyFn,winFn){
       const g=map.get(key); g.n++; if(winFn(r)) g.win++;
     }
   }
-  return Array.from(map.values()).map(g=>({...g,rate:g.n?g.win/g.n:0}));
+  const out=Array.from(map.values());
+  for(const g of out) g.rate=g.n? g.win/g.n : 0;
+  return out;
 }
+function getGroups(cache,name,compute){
+  if(!cache[name]) cache[name]=compute();
+  return cache[name];
+}
+/* 分析結果はデータ・期間・表示条件が同じ間キャッシュし、
+   タブや詳細タブの切り替えで集計を繰り返さない。 */
 function analysisView(){
+  const a=state.analysis;
+  const cacheKey=dataVersion+"|"+a.kind+"|"+a.period+"|"+a.from+"|"+a.to+"|"+a.detail+"|"+a.rankDir
+    +((a.period==="7d"||a.period==="30d")? "|"+Math.floor(Date.now()/3600000) : "");
+  const hit=analysisCache.get(cacheKey);
+  if(hit) return hit;
+  const html=buildAnalysisView();
+  if(analysisCache.size>24) analysisCache.clear();
+  analysisCache.set(cacheKey,html);
+  return html;
+}
+let analysisGroupsKey="", analysisGroupsCache={};
+function currentAnalysisGroups(){
+  const a=state.analysis;
+  const key=dataVersion+"|"+a.kind+"|"+a.period+"|"+a.from+"|"+a.to
+    +((a.period==="7d"||a.period==="30d")? "|"+Math.floor(Date.now()/3600000) : "");
+  if(key!==analysisGroupsKey){ analysisGroupsKey=key; analysisGroupsCache={}; }
+  return analysisGroupsCache;
+}
+function refreshAnalysis(container,part){
+  const a=state.analysis;
+  if(part==="detail"||part==="rank"){
+    const list=analysisRecords(a.kind);
+    if(part==="detail"){
+      $$("[data-adetail]",container).forEach(b=>b.classList.toggle("on",b.dataset.adetail===a.detail));
+      const card=container.querySelector("#detailCard");
+      if(card){ card.innerHTML=detailAnalysisHtml(list,currentAnalysisGroups()); return; }
+    }else{
+      $$("[data-rankdir]",container).forEach(b=>b.classList.toggle("on",b.dataset.rankdir===a.rankDir));
+      const card=container.querySelector("#rankCard");
+      if(card){ card.innerHTML=rankingHtml(list,currentAnalysisGroups()); return; }
+    }
+  }
+  container.innerHTML=analysisView();
+  hydrateImages(container);
+}
+function buildAnalysisView(){
   const a=state.analysis;
   const periodLabel={all:"全期間","7d":"直近7日","30d":"直近30日",custom:"カスタム期間"}[a.period];
   let html='<div class="seg" style="margin-bottom:12px">'
     +'<button data-akind="battle" class="'+(a.kind==="battle"?"on":"")+'">バトル分析</button>'
     +'<button data-akind="salmon" class="'+(a.kind==="salmon"?"on":"")+'">サーモンラン分析</button></div>'
-    +'<div class="toolbar"><button class="btn" id="periodBtn">'+icon("date_range")+periodLabel+"</button>"
-    +'<button class="btn" id="exportBtn">'+icon("ios_share")+"画像出力</button></div>";
+    +'<div class="toolbar"><button class="btn" data-action="period">'+icon("date_range")+periodLabel+"</button>"
+    +'<button class="btn" data-action="export">'+icon("ios_share")+"画像出力</button></div>";
   const list=analysisRecords(a.kind);
   if(!list.length){
     html+='<div class="empty">'+icon("monitoring")+"<h3>分析できる記録がありません</h3><p>ZIPをインポートすると、ここに統計が表示されます。</p></div>";
@@ -2773,13 +3408,22 @@ function analysisView(){
   if(list.length<10) html+='<div class="warnbox">データ数が少ないため、統計のばらつきが大きくなります。</div>';
   const statBox=(v,label)=>'<div class="statbox"><b>'+v+"</b><span>"+label+"</span></div>";
   if(a.kind==="battle"){
-    const judged=list.filter(r=>r.data.judgement);
-    const wins=judged.filter(r=>r.data.judgement==="WIN").length;
-    const mes=list.map(r=>r.data.me).filter(Boolean);
-    const avgKill=avg(mes.map(m=>m.kill)), avgDeath=avg(mes.map(m=>m.death));
-    const avgSp=avg(mes.map(m=>m.special)), avgPaint=avg(mes.map(m=>m.paint));
+    let judged=0,wins=0;
+    const sums={kill:0,death:0,special:0,paint:0}, counts={kill:0,death:0,special:0,paint:0};
+    for(const r of list){
+      const d=r.data;
+      if(d.judgement){ judged++; if(d.judgement==="WIN") wins++; }
+      const m=d.me;
+      if(m) for(const k of ["kill","death","special","paint"]){
+        if(m[k]!=null){ sums[k]+=m[k]; counts[k]++; }
+      }
+    }
+    const avgKill=counts.kill? sums.kill/counts.kill : null;
+    const avgDeath=counts.death? sums.death/counts.death : null;
+    const avgSp=counts.special? sums.special/counts.special : null;
+    const avgPaint=counts.paint? sums.paint/counts.paint : null;
     html+='<div class="statgrid">'
-      +statBox(judged.length?fmtNum(wins/judged.length*100,1)+"%":"—","勝率")
+      +statBox(judged?fmtNum(wins/judged*100,1)+"%":"—","勝率")
       +statBox(fmtNum(avgKill),"平均キル")+statBox(fmtNum(avgDeath),"平均デス")
       +statBox(fmtNum(avgSp),"平均スペシャル")+statBox(fmtNum(avgPaint,0),"平均塗り")
       +statBox(avgKill!=null&&avgDeath?fmtNum(avgKill/avgDeath):"—","K/D")
@@ -2787,56 +3431,70 @@ function analysisView(){
       +statBox(avgPaint!=null&&avgDeath?fmtNum(avgPaint/avgDeath,0):"—","塗り/D")
       +"</div>";
   }else{
-    const judged=list.filter(r=>r.data.clear!=null);
-    const clears=judged.filter(r=>r.data.clear).length;
-    const mes=list.map(r=>r.data.me).filter(Boolean);
+    let judged=0,clears=0;
+    const sums={golden:0,red:0,rescue:0,death:0}, counts={golden:0,red:0,rescue:0,death:0};
+    for(const r of list){
+      const d=r.data;
+      if(d.clear!=null){ judged++; if(d.clear) clears++; }
+      if(d.golden!=null){ sums.golden+=d.golden; counts.golden++; }
+      if(d.red!=null){ sums.red+=d.red; counts.red++; }
+      const m=d.me;
+      if(m){
+        if(m.rescue!=null){ sums.rescue+=m.rescue; counts.rescue++; }
+        if(m.death!=null){ sums.death+=m.death; counts.death++; }
+      }
+    }
+    const mean=k=>counts[k]? sums[k]/counts[k] : null;
     html+='<div class="statgrid">'
-      +statBox(judged.length?fmtNum(clears/judged.length*100,1)+"%":"—","成功率")
-      +statBox(fmtNum(avg(list.map(r=>r.data.golden)),1),"平均金イクラ")
-      +statBox(fmtNum(avg(list.map(r=>r.data.red)),1),"平均赤イクラ")
-      +statBox(fmtNum(avg(mes.map(m=>m.rescue))),"平均救助")
-      +statBox(fmtNum(avg(mes.map(m=>m.death))),"平均デス")
+      +statBox(judged?fmtNum(clears/judged*100,1)+"%":"—","成功率")
+      +statBox(fmtNum(mean("golden"),1),"平均金イクラ")
+      +statBox(fmtNum(mean("red"),1),"平均赤イクラ")
+      +statBox(fmtNum(mean("rescue")),"平均救助")
+      +statBox(fmtNum(mean("death")),"平均デス")
       +"</div>";
   }
   const detailTabs=a.kind==="battle"
     ? [["all","すべて"],["rule","ルール"],["stage","ステージ"],["weapon","ブキ"],["ink","インク色"],["award","表彰"]]
     : [["all","すべて"],["danger","危険度"],["stage","ステージ"],["king","オカシラシャケ"],["boss","ボスシャケ"]];
   if(!detailTabs.some(t=>t[0]===a.detail)) a.detail="all";
+  const groupsCache=currentAnalysisGroups();
   html+='<h2 class="sec">詳細分析</h2><div class="tabrow">'
     +detailTabs.map(t=>'<button class="optchip '+(a.detail===t[0]?"on":"")+'" data-adetail="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>";
-  html+='<div class="card" id="detailCard">'+detailAnalysisHtml(list)+"</div>";
+  html+='<div class="card" id="detailCard">'+detailAnalysisHtml(list,groupsCache)+"</div>";
   html+='<h2 class="sec">ランキング</h2><div class="toolbar">'
     +'<div class="seg" style="flex:1"><button data-rankdir="good" class="'+(a.rankDir==="good"?"on":"")+'">良い順</button>'
     +'<button data-rankdir="bad" class="'+(a.rankDir==="bad"?"on":"")+'">悪い順</button></div></div>'
-    +'<div class="card">'+rankingHtml(list)+"</div>";
+    +'<div class="card" id="rankCard">'+rankingHtml(list,groupsCache)+"</div>";
   return html;
 }
-function detailAnalysisHtml(list){
+function detailAnalysisHtml(list,groupsCache){
+  groupsCache=groupsCache||{};
   const a=state.analysis;
   const winBattle=r=>r.data.judgement==="WIN";
   const winSalmon=r=>r.data.clear===true;
-  const toRows=groups=>groups.sort((x,y)=>y.n-x.n).slice(0,20)
+  const toRows=groups=>[...groups].sort((x,y)=>y.n-x.n).slice(0,20)
     .map(g=>({label:g.label,value:g.rate,text:fmtNum(g.rate*100,1)+"% ("+g.n+"戦)"}));
   if(a.kind==="battle"){
-    if(a.detail==="rule") return barRows(toRows(groupStats(list,r=>[r.data.rule],winBattle)));
-    if(a.detail==="stage") return barRows(toRows(groupStats(list,r=>[r.data.stage],winBattle)));
-    if(a.detail==="weapon") return barRows(toRows(groupStats(list,r=>[r.data.myWeapon],winBattle)));
-    if(a.detail==="ink") return barRows(toRows(groupStats(list,r=>[r.data.teams[0]?r.data.teams[0].color:""],winBattle))
+    if(a.detail==="rule") return barRows(toRows(getGroups(groupsCache,"rule",()=>groupStats(list,r=>[r.data.rule],winBattle))));
+    if(a.detail==="stage") return barRows(toRows(getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],winBattle))));
+    if(a.detail==="weapon") return barRows(toRows(getGroups(groupsCache,"weapon",()=>groupStats(list,r=>[r.data.myWeapon],winBattle))));
+    if(a.detail==="ink") return barRows(toRows(getGroups(groupsCache,"ink",()=>groupStats(list,r=>[r.data.teams[0]?r.data.teams[0].color:""],winBattle)))
       .map(r=>({...r,label:r.label||"不明"})));
     if(a.detail==="award"){
-      const groups=groupStats(list,r=>r.data.awards.map(x=>x.name),winBattle);
-      return barRows(groups.sort((x,y)=>y.n-x.n).slice(0,20)
+      const groups=[...getGroups(groupsCache,"award",()=>groupStats(list,r=>r.data.awards.map(x=>x.name),winBattle))]
+        .sort((x,y)=>y.n-x.n);
+      return barRows(groups.slice(0,20)
         .map(g=>({label:g.label,value:g.n/(groups[0]?groups[0].n:1),text:g.n+"回"})));
     }
     return "<h3 style='margin:0 0 8px'>モード別勝率</h3>"
-      +barRows(toRows(groupStats(list,r=>[r.data.mode],winBattle)))
+      +barRows(toRows(getGroups(groupsCache,"mode",()=>groupStats(list,r=>[r.data.mode],winBattle))))
       +"<h3 style='margin:16px 0 8px'>ルール別勝率</h3>"
-      +barRows(toRows(groupStats(list,r=>[r.data.rule],winBattle)));
+      +barRows(toRows(getGroups(groupsCache,"rule",()=>groupStats(list,r=>[r.data.rule],winBattle))));
   }else{
-    if(a.detail==="danger") return barRows(toRows(groupStats(list,r=>[r.data.danger!=null?r.data.danger+"%":""],winSalmon)));
-    if(a.detail==="stage") return barRows(toRows(groupStats(list,r=>[r.data.stage],winSalmon)));
+    if(a.detail==="danger") return barRows(toRows(getGroups(groupsCache,"danger",()=>groupStats(list,r=>[r.data.danger!=null?r.data.danger+"%":""],winSalmon))));
+    if(a.detail==="stage") return barRows(toRows(getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],winSalmon))));
     if(a.detail==="king"){
-      const groups=groupStats(list.filter(r=>r.data.king),r=>[r.data.king.name],r=>r.data.king.result===true);
+      const groups=getGroups(groupsCache,"king",()=>groupStats(list.filter(r=>r.data.king),r=>[r.data.king.name],r=>r.data.king.result===true));
       return barRows(toRows(groups));
     }
     if(a.detail==="boss"){
@@ -2846,22 +3504,23 @@ function detailAnalysisHtml(list){
       return barRows(rows.map(r=>({label:r.label,value:rows[0]?r.n/rows[0].n:0,text:r.n+"体"})));
     }
     return "<h3 style='margin:0 0 8px'>バイト種類別成功率</h3>"
-      +barRows(toRows(groupStats(list,r=>[r.data.salmonKind],winSalmon)))
+      +barRows(toRows(getGroups(groupsCache,"kind",()=>groupStats(list,r=>[r.data.salmonKind],winSalmon))))
       +"<h3 style='margin:16px 0 8px'>ステージ別成功率</h3>"
-      +barRows(toRows(groupStats(list,r=>[r.data.stage],winSalmon)));
+      +barRows(toRows(getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],winSalmon))));
   }
 }
-function rankingHtml(list){
+function rankingHtml(list,groupsCache){
+  groupsCache=groupsCache||{};
   const a=state.analysis;
-  let groups;
+  let groups, title;
   if(a.kind==="battle"){
-    groups=groupStats(list,r=>[r.data.stage],r=>r.data.judgement==="WIN")
+    groups=getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],r=>r.data.judgement==="WIN"))
       .filter(g=>g.n>=3);
-    var title="ステージ別勝率（3戦以上）";
+    title="ステージ別勝率（3戦以上）";
   }else{
-    groups=groupStats(list,r=>[r.data.stage],r=>r.data.clear===true)
+    groups=getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],r=>r.data.clear===true))
       .filter(g=>g.n>=3);
-    var title="ステージ別成功率（3戦以上）";
+    title="ステージ別成功率（3戦以上）";
   }
   if(!groups.length) return '<p class="muted">ランキングを表示できるデータがまだありません（同じステージで3戦以上必要です）。</p>';
   groups.sort((x,y)=>a.rankDir==="good"? y.rate-x.rate||y.n-x.n : x.rate-y.rate||y.n-x.n);
@@ -2869,37 +3528,30 @@ function rankingHtml(list){
     +groups.slice(0,10).map((g,i)=>'<div class="rankrow"><span class="no">'+(i+1)+'</span><span class="grow">'+esc(g.label)
       +'</span><span>'+fmtNum(g.rate*100,1)+'%</span><span class="muted small">'+g.n+"戦</span></div>").join("");
 }
-function bindAnalysisEvents(){
-  const a=state.analysis;
-  $$("[data-akind]").forEach(b=>b.addEventListener("click",()=>{ a.kind=b.dataset.akind; a.detail="all"; render(); }));
-  $$("[data-adetail]").forEach(b=>b.addEventListener("click",()=>{ a.detail=b.dataset.adetail; render(); }));
-  $$("[data-rankdir]").forEach(b=>b.addEventListener("click",()=>{ a.rankDir=b.dataset.rankdir; render(); }));
-  const pb=$("#periodBtn");
-  if(pb) pb.addEventListener("click",openPeriodSheet);
-  const eb=$("#exportBtn");
-  if(eb) eb.addEventListener("click",exportAnalysisImage);
-}
 function openPeriodSheet(){
   const a=state.analysis;
   let period=a.period, from=a.from, to=a.to;
-  function draw(){
-    const opts=[["all","全期間"],["7d","直近7日"],["30d","直近30日"],["custom","カスタム期間"]];
-    openSheet('<div class="sheethead"><h3>期間指定</h3><button class="iconbtn" id="perClose">'+icon("close")+"</button></div>"
-      +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px">'
-      +opts.map(o=>'<button class="optchip '+(period===o[0]?"on":"")+'" data-period="'+o[0]+'">'+o[1]+"</button>").join("")+"</div>"
-      +(period==="custom"? '<div class="dateinputs" style="padding:0 0 14px"><input type="date" id="perFrom" value="'+esc(from)+'"><span>〜</span><input type="date" id="perTo" value="'+esc(to)+'"></div>' : "")
-      +'<button class="btn primary" id="perApply" style="width:100%">適用</button>');
-    $("#perClose").addEventListener("click",closeSheet);
-    $$("[data-period]").forEach(b=>b.addEventListener("click",()=>{ period=b.dataset.period; draw(); }));
-    const pf=$("#perFrom"), pt=$("#perTo");
-    if(pf) pf.addEventListener("change",e=>from=e.target.value);
-    if(pt) pt.addEventListener("change",e=>to=e.target.value);
-    $("#perApply").addEventListener("click",()=>{
-      a.period=period; a.from=from; a.to=to;
-      closeSheet(); render();
-    });
-  }
-  draw();
+  const opts=[["all","全期間"],["7d","直近7日"],["30d","直近30日"],["custom","カスタム期間"]];
+  openSheet('<div class="sheethead"><h3>期間指定</h3><button class="iconbtn" id="perClose">'+icon("close")+"</button></div>"
+    +'<div class="row" style="flex-wrap:wrap;margin-bottom:12px">'
+    +opts.map(o=>'<button class="optchip '+(period===o[0]?"on":"")+'" data-period="'+o[0]+'">'+o[1]+"</button>").join("")+"</div>"
+    +'<div class="dateinputs" id="perDates" style="padding:0 0 14px'+(period==="custom"?"":";display:none")+'">'
+    +'<input type="date" id="perFrom" value="'+esc(from)+'"><span>〜</span><input type="date" id="perTo" value="'+esc(to)+'"></div>'
+    +'<button class="btn primary" id="perApply" style="width:100%">適用</button>');
+  $("#perClose").addEventListener("click",closeSheet);
+  $$("[data-period]").forEach(b=>b.addEventListener("click",()=>{
+    period=b.dataset.period;
+    $$("[data-period]").forEach(x=>x.classList.toggle("on",x===b));
+    $("#perDates").style.display=period==="custom"? "" : "none";
+  }));
+  $("#perFrom").addEventListener("change",e=>from=e.target.value);
+  $("#perTo").addEventListener("change",e=>to=e.target.value);
+  $("#perApply").addEventListener("click",()=>{
+    a.period=period; a.from=from; a.to=to;
+    closeSheet();
+    const c=viewContainers.analysis;
+    if(c) refreshAnalysis(c); else render();
+  });
 }
 async function exportAnalysisImage(){
   const a=state.analysis;
@@ -2964,6 +3616,7 @@ function downloadBlob(blob,name){
 
 /* ================= trash ================= */
 function trashBytes(){ return state.trash.reduce((s,r)=>s+(r.size||0),0); }
+/* ゴミ箱操作では全記録を読み直さず、メモリ上の状態だけを同期する */
 async function moveToTrash(recs){
   const limit=(settings.trashLimitMB||500)*1024*1024;
   const addBytes=recs.reduce((s,r)=>s+(r.size||0),0);
@@ -2974,7 +3627,10 @@ async function moveToTrash(recs){
   const now=Date.now();
   const updated=recs.map(r=>({...r,deletedAt:now}));
   await idbPutMany("records",updated);
-  await loadRecords();
+  const ids=new Set(recs.map(r=>r.id));
+  state.records=state.records.filter(r=>!ids.has(r.id));
+  state.trash=[...updated,...state.trash].sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
+  syncAfterRecordChange();
   const ratio=trashBytes()/limit;
   if(ratio>=0.9) toast("ゴミ箱の使用量が90%を超えています");
   else if(ratio>=0.8) toast("ゴミ箱の使用量が80%を超えています");
@@ -2983,16 +3639,27 @@ async function moveToTrash(recs){
 async function restoreFromTrash(recs){
   const updated=recs.map(r=>({...r,deletedAt:null}));
   await idbPutMany("records",updated);
-  await loadRecords();
+  const ids=new Set(recs.map(r=>r.id));
+  state.trash=state.trash.filter(r=>!ids.has(r.id));
+  for(const r of updated){
+    if(r.type==="battle"||r.type==="salmon") state.records.push(r);
+    else if(r.type==="unknown") state.unknowns.push({id:r.id,hash:r.hash,type:r.type,path:r.path,size:r.size});
+  }
+  state.unknownCount=state.unknowns.length;
+  syncAfterRecordChange();
 }
 async function purgeRecords(recs){
+  const ids=new Set(recs.map(r=>r.id));
   await idbDeleteMany("records",recs.map(r=>r.id));
-  // 同じ元JSONを参照する記録が他になければ original も削除（ハッシュ集合だけ集める）
+  // 同じ元JSONを参照する記録が他になければ original も削除（メモリ上の状態で判定）
   const usedHashes=new Set();
-  await idbIterate("records",r=>{ usedHashes.add(r.hash); });
+  for(const r of state.records) usedHashes.add(r.hash);
+  for(const r of state.unknowns) usedHashes.add(r.hash);
+  for(const r of state.trash) if(!ids.has(r.id)) usedHashes.add(r.hash);
   const orphanHashes=Array.from(new Set(recs.map(r=>r.hash))).filter(h=>!usedHashes.has(h));
   if(orphanHashes.length) await idbDeleteMany("originals",orphanHashes);
-  await loadRecords();
+  state.trash=state.trash.filter(r=>!ids.has(r.id));
+  syncAfterRecordChange();
 }
 
 /* ================= settings ================= */
@@ -3061,13 +3728,6 @@ async function imageCacheInfo(){
   return {count,size};
 }
 async function openDataManagement(){
-  openPage(settingsHeader("データ管理")+'<div class="pagebody"><div class="empty">'+icon("hourglass_top","spin")+"</div></div>");
-  $("#sBack").addEventListener("click",openSettingsTop);
-  let st={usage:null,quota:null,persisted:null}, img={count:0,size:0}, hist=null;
-  try{
-    [st,img,hist]=await Promise.all([storageInfo(),imageCacheInfo(),
-      withTimeout(metaGet("importHistory"),10000).catch(()=>null)]);
-  }catch(e){ /* 取得できなくても画面自体は表示する */ }
   const battles=recordsOf("battle").length, salmons=recordsOf("salmon").length;
   openPage(settingsHeader("データ管理")+'<div class="pagebody">'
     +'<h2 class="sec" style="margin-top:2px">保存容量</h2><div class="card">'
@@ -3075,13 +3735,10 @@ async function openDataManagement(){
     +'<div class="kv"><span>サーモンラン</span><b>'+salmons.toLocaleString()+" 件</b></div>"
     +'<div class="kv"><span>未対応JSON</span><b>'+state.unknownCount.toLocaleString()+" 件</b></div>"
     +'<div class="kv"><span>ゴミ箱</span><b>'+state.trash.length.toLocaleString()+" 件 / "+fmtBytes(trashBytes())+"</b></div>"
-    +'<div class="kv"><span>使用容量（推定）</span><b>'+fmtBytes(st.usage)+(st.quota?" / "+fmtBytes(st.quota):"")+"</b></div>"
+    +'<div class="kv"><span>使用容量（推定）</span><b id="dmUsage">確認中…</b></div>'
     +'<div class="kv"><span>保存方式</span><b>'+esc(storageModeLabel())+"</b></div>"
-    +'<div class="kv"><span>永続化（自動削除の防止）</span><b>'+(storageMode==="memory"? "無効（この画面を開いている間だけ保持）"
-        : st.persisted===null? "不明（保存自体は有効です）"
-        : st.persisted? "有効"
-        : "未許可（保存自体は有効です）")+"</b></div>"
-    +(storageMode!=="memory"&&st.persisted===false? '<button class="btn" id="persistBtn" style="margin-top:10px">自動削除を防ぐ（永続化を要求）</button>' : "")
+    +'<div class="kv"><span>永続化（自動削除の防止）</span><b id="dmPersist">確認中…</b></div>'
+    +'<span id="dmPersistBtn"></span>'
     +(storageDiagnostics.length
       ? '<div class="muted small" style="margin-top:10px;line-height:1.7">保存方式の判定：<br>'
         +storageDiagnostics.map(d=>esc(d.name)+"："+esc(d.note)).join("<br>")+"</div>"
@@ -3091,28 +3748,15 @@ async function openDataManagement(){
     +'<button class="setrow" id="backupBtn"><div class="grow"><div class="t">ZIPバックアップ</div><div class="d">全記録と元のJSONをZIPに保存</div></div>'+icon("archive")+"</button>"
     +'<button class="setrow" id="restoreBtn"><div class="grow"><div class="t">バックアップ復元</div><div class="d">追加・統合 / 全置換</div></div>'+icon("unarchive")+"</button>"
     +'<h2 class="sec">画像キャッシュ</h2><div class="card">'
-    +'<div class="kv"><span>保存済み画像</span><b>'+img.count.toLocaleString()+" 件 / "+fmtBytes(img.size)+"</b></div>"
+    +'<div class="kv"><span>保存済み画像</span><b id="dmImg">確認中…</b></div>'
     +'<button class="btn" id="clearImgBtn" style="margin-top:10px">'+icon("image_not_supported")+"画像キャッシュを削除</button>"
     +'<p class="muted small">画像キャッシュを削除しても、バトル・サーモンラン・JSONは削除されません。</p></div>'
     +'<h2 class="sec">データ削除（ゴミ箱へ移動）</h2>'
     +'<button class="setrow" id="delBattles"><div class="grow"><div class="t">バトルのみ削除</div><div class="d">'+battles.toLocaleString()+" 件</div></div>"+icon("delete")+"</button>"
     +'<button class="setrow" id="delSalmons"><div class="grow"><div class="t">サーモンランのみ削除</div><div class="d">'+salmons.toLocaleString()+" 件</div></div>"+icon("delete")+"</button>"
     +'<button class="setrow" id="delAll"><div class="grow"><div class="t" style="color:var(--danger)">すべて削除</div><div class="d">バトル・サーモンラン・未対応JSON</div></div>'+icon("delete_forever")+"</button>"
-    +'<h2 class="sec">インポート履歴</h2><div class="card">'
-    +((hist&&hist.length)? hist.map(h=>'<div class="kv"><span>'+fmtDate(h.date)+"<br><span class='muted small'>"
-        +esc(h.perZip.map(p=>p.name).join(", "))+"</span></span><b>"
-        +(h.status==="done"? "バトル +"+h.totalBattle+" / サーモン +"+h.totalSalmon
-          : h.status==="cancelled"? "キャンセル" : "エラー")
-        +(h.dup?" / 重複 "+h.dup:"")+(h.err?" / エラー "+h.err:"")+"</b></div>").join("")
-      : '<p class="muted">履歴はまだありません。</p>')
-    +"</div></div>");
+    +'<h2 class="sec">インポート履歴</h2><div class="card" id="dmHist"><p class="muted">確認中…</p></div></div>');
   $("#sBack").addEventListener("click",openSettingsTop);
-  const pb=$("#persistBtn");
-  if(pb) pb.addEventListener("click",async()=>{
-    const ok=navigator.storage&&navigator.storage.persist? await navigator.storage.persist() : false;
-    toast(ok?"永続化が有効になりました":"永続化は許可されませんでした");
-    openDataManagement();
-  });
   $("#backupBtn").addEventListener("click",confirmBackup);
   $("#restoreBtn").addEventListener("click",()=>$("#restoreInput").click());
   $("#clearImgBtn").addEventListener("click",async()=>{
@@ -3124,6 +3768,34 @@ async function openDataManagement(){
   $("#delBattles").addEventListener("click",()=>deleteCategory("battle"));
   $("#delSalmons").addEventListener("click",()=>deleteCategory("salmon"));
   $("#delAll").addEventListener("click",deleteAllData);
+  /* 容量・履歴の取得は画面表示を待たせない */
+  let st={usage:null,quota:null,persisted:null}, img={count:0,size:0}, hist=null;
+  try{
+    [st,img,hist]=await Promise.all([storageInfo(),imageCacheInfo(),
+      withTimeout(metaGet("importHistory"),10000).catch(()=>null)]);
+  }catch(e){ /* 取得できなくても画面自体は表示する */ }
+  const usageEl=$("#dmUsage");
+  if(!usageEl) return; // 別の画面へ移動済み
+  usageEl.textContent=fmtBytes(st.usage)+(st.quota?" / "+fmtBytes(st.quota):"");
+  $("#dmPersist").textContent=storageMode==="memory"? "無効（この画面を開いている間だけ保持）"
+    : st.persisted===null? "不明（保存自体は有効です）"
+    : st.persisted? "有効"
+    : "未許可（保存自体は有効です）";
+  if(storageMode!=="memory"&&st.persisted===false){
+    $("#dmPersistBtn").innerHTML='<button class="btn" id="persistBtn" style="margin-top:10px">自動削除を防ぐ（永続化を要求）</button>';
+    $("#persistBtn").addEventListener("click",async()=>{
+      const ok=navigator.storage&&navigator.storage.persist? await navigator.storage.persist() : false;
+      toast(ok?"永続化が有効になりました":"永続化は許可されませんでした");
+      openDataManagement();
+    });
+  }
+  $("#dmImg").textContent=img.count.toLocaleString()+" 件 / "+fmtBytes(img.size);
+  $("#dmHist").innerHTML=(hist&&hist.length)? hist.map(h=>'<div class="kv"><span>'+fmtDate(h.date)+"<br><span class='muted small'>"
+      +esc(h.perZip.map(p=>p.name).join(", "))+"</span></span><b>"
+      +(h.status==="done"? "バトル +"+h.totalBattle+" / サーモン +"+h.totalSalmon
+        : h.status==="cancelled"? "キャンセル" : "エラー")
+      +(h.dup?" / 重複 "+h.dup:"")+(h.err?" / エラー "+h.err:"")+"</b></div>").join("")
+    : '<p class="muted">履歴はまだありません。</p>';
 }
 async function deleteCategory(type){
   const recs=recordsOf(type);
@@ -3136,9 +3808,8 @@ async function deleteCategory(type){
 async function deleteAllData(){
   const stubs=[];
   let activeBytes=0;
-  await idbIterate("records",r=>{
-    if(!r.deletedAt){ stubs.push({id:r.id,type:r.type}); activeBytes+=r.size||0; }
-  });
+  for(const r of state.records){ stubs.push({id:r.id,type:r.type}); activeBytes+=r.size||0; }
+  for(const r of state.unknowns){ stubs.push({id:r.id,type:r.type}); activeBytes+=r.size||0; }
   if(!stubs.length){ toast("削除できる記録がありません"); return; }
   const b=stubs.filter(r=>r.type==="battle").length;
   const sm=stubs.filter(r=>r.type==="salmon").length;
@@ -3165,7 +3836,7 @@ async function deleteAllData(){
       const recs=await idbGetMany("records",stubs.slice(i,i+200).map(r=>r.id));
       const updated=recs.filter(r=>r&&!r.deletedAt).map(r=>({...r,deletedAt:now}));
       if(updated.length) await idbPutMany("records",updated);
-      await sleep(0);
+      await maybeYield();
     }
     await loadRecords();
     toast("すべてゴミ箱へ移動しました");
@@ -3185,14 +3856,16 @@ async function confirmBackup(){
     // 有効な記録の軽量スタブだけ集める
     const byHash=new Map();
     let battles=0, salmons=0, unknowns=0;
-    await idbIterate("records",r=>{
-      if(r.deletedAt) return;
-      if(r.type==="battle") battles++;
-      else if(r.type==="salmon") salmons++;
-      else unknowns++;
+    for(const r of state.records){
+      if(r.type==="battle") battles++; else salmons++;
       if(!byHash.has(r.hash)) byHash.set(r.hash,[]);
       byHash.get(r.hash).push({id:r.id,type:r.type,path:r.path});
-    });
+    }
+    for(const r of state.unknowns){
+      unknowns++;
+      if(!byHash.has(r.hash)) byHash.set(r.hash,[]);
+      byHash.get(r.hash).push({id:r.id,type:r.type,path:r.path});
+    }
     const builder=new ZipBuilder();
     const usedNames=new Set();
     const hashes=Array.from(byHash.keys());
@@ -3231,9 +3904,9 @@ async function confirmBackup(){
         lastToast=now;
         toast("バックアップを作成中… "+Math.min(hashes.length,i+10).toLocaleString()+" / "+hashes.length.toLocaleString());
       }
-      await sleep(0);
+      await maybeYield();
     }
-    const manifest={app:"Horagai Bay Viewer",version:"1.0.4",createdAt:new Date().toISOString(),
+    const manifest={app:"Horagai Bay Viewer",version:"1.0.5",createdAt:new Date().toISOString(),
       battles,salmon:salmons,unknown:unknowns,originals};
     builder.addText("manifest.json",JSON.stringify(manifest,null,2));
     const blob=builder.finish();
@@ -3267,9 +3940,10 @@ $("#restoreInput").addEventListener("change",e=>{
 function openAppInfo(){
   openPage(settingsHeader("アプリ情報")+'<div class="pagebody">'
     +'<div class="card"><div class="kv"><span>アプリ名</span><b>Horagai Bay Viewer</b></div>'
-    +'<div class="kv"><span>バージョン</span><b>1.0.4</b></div>'
+    +'<div class="kv"><span>バージョン</span><b>1.0.5</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.0.5</span><b>全体の動きを軽量化：タブ切り替え・検索・追加表示・詳細表示・分析で画面や集計を作り直さないようキャッシュと差分更新を導入し、画像読み込みを画面に近づいたものだけに限定。インポート中の進捗更新も軽くした</b></div>'
     +'<div class="kv"><span>1.0.4</span><b>起動時に「読み込み中」のまま固まる問題を修正：他のタブが保存領域を掴んでいる場合は見切って案内を表示し、読み込み段階と進捗を表示。10秒以上かかる場合は対処方法を表示するよう変更</b></div>'
     +'<div class="kv"><span>1.0.3</span><b>通常のブラウザでも保存領域の警告が出る問題を修正：IndexedDBの判定を堅牢化し、OPFS等で端末内に保存できている場合は警告しないよう変更。保存方式の判定理由をデータ管理画面に表示</b></div>'
     +'<div class="kv"><span>1.0.2</span><b>大きいZIP（数千件規模）でもページが落ちにくいよう、ZIPを1件ずつ読み込む方式に変更し、記録は軽量サマリーで保持・一覧は段階表示に最適化</b></div>'
@@ -3287,13 +3961,56 @@ function openAppInfo(){
 
 /* ================= trash screen ================= */
 let trashState={tab:"battle",q:"",selected:new Set(),show:100};
+function trashList(){
+  const kws=trashState.q? keywordsOf(trashState.q) : [];
+  return state.trash.filter(r=>r.type===trashState.tab)
+    .filter(r=>!kws.length||kws.every(k=>(r.search||"").includes(k)));
+}
+function trashRowHtml(r){
+  const d=r.data||{};
+  const title=r.type==="battle"? (d.mode||"バトル")+" / "+(d.rule||"")+" / "+(d.stage||"")
+               : r.type==="salmon"? (d.stage||"サーモンラン")+" / "+(d.salmonKind||"")
+               : "未対応JSON / "+(r.path||"");
+  return '<div class="rec trash-rec"><div class="checkrow">'
+    +'<input type="checkbox" data-tcheck="'+r.id+'" '+(trashState.selected.has(r.id)?"checked":"")+' aria-label="選択">'
+    +'<button class="grow" style="text-align:left" data-topen="'+r.id+'">'
+    +'<span class="date">記録 '+fmtDate(r.date)+" ／ 削除 "+fmtDate(r.deletedAt)+"</span><br>"
+    +"<b>"+esc(title)+"</b></button></div></div>";
+}
+function trashResultsHtml(){
+  const list=trashList();
+  let html="";
+  if(list.length){
+    html+='<div class="row" style="margin-bottom:10px;flex-wrap:wrap">'
+      +'<button class="btn" id="trashSelectAll">全選択</button>'
+      +'<button class="btn" id="trashSelectNone">選択解除</button>'
+      +'<span class="muted small" id="trashSelCount" style="font-weight:700">'+trashState.selected.size+" 件選択中</span>"
+      +'<span class="grow"></span>'
+      +'<button class="btn primary" id="trashBulkRestore" '+(trashState.selected.size?"":"disabled")+">一括復元</button>"
+      +'<button class="btn danger" id="trashBulkPurge" '+(trashState.selected.size?"":"disabled")+">一括完全削除</button>"
+      +'<button class="btn" id="trashBulkJson" '+(trashState.selected.size?"":"disabled")+">JSONをZIP保存</button></div>";
+  }else{
+    html+='<div class="empty">'+icon("delete")+"<h3>ゴミ箱は空です</h3></div>";
+  }
+  html+='<div class="reclist" id="trashList">'+list.slice(0,trashState.show).map(trashRowHtml).join("")+"</div>";
+  if(list.length>trashState.show){
+    html+='<button class="btn loadmore" id="trashMore">さらに表示（残り '+(list.length-trashState.show).toLocaleString()+" 件）</button>";
+  }
+  return html;
+}
+function updateTrashBulk(){
+  const n=trashState.selected.size;
+  const cnt=$("#trashSelCount");
+  if(cnt) cnt.textContent=n+" 件選択中";
+  for(const id of ["#trashBulkRestore","#trashBulkPurge","#trashBulkJson"]){
+    const b=$(id);
+    if(b) b.disabled=!n;
+  }
+}
 function openTrashScreen(){
   const limitMB=settings.trashLimitMB||500;
   const used=trashBytes(), limit=limitMB*1024*1024;
   const ratio=limit? used/limit : 0;
-  const list=state.trash.filter(r=>r.type===trashState.tab)
-    .filter(r=>!trashState.q||keywordsOf(trashState.q).every(k=>(r.search||"").includes(k)))
-    .sort((a,b)=>(b.deletedAt||0)-(a.deletedAt||0));
   openPage(settingsHeader("ゴミ箱")+'<div class="pagebody">'
     +(ratio>=0.9? '<div class="warnbox">ゴミ箱の使用量が90%を超えています。</div>'
       : ratio>=0.8? '<div class="warnbox">ゴミ箱の使用量が80%を超えています。</div>' : "")
@@ -3310,88 +4027,110 @@ function openTrashScreen(){
     +"</div>"
     +'<div class="toolbar"><label class="searchbox">'+icon("search")
     +'<input id="trashSearch" type="search" placeholder="キーワードで検索" value="'+esc(trashState.q)+'"></label></div>'
-    +(list.length? '<div class="row" style="margin-bottom:10px;flex-wrap:wrap">'
-      +'<button class="btn" id="trashSelectAll">全選択</button>'
-      +'<button class="btn" id="trashSelectNone">選択解除</button>'
-      +'<span class="muted small" style="font-weight:700">'+trashState.selected.size+" 件選択中</span>"
-      +'<span class="grow"></span>'
-      +'<button class="btn primary" id="trashBulkRestore" '+(trashState.selected.size?"":"disabled")+">一括復元</button>"
-      +'<button class="btn danger" id="trashBulkPurge" '+(trashState.selected.size?"":"disabled")+">一括完全削除</button>"
-      +'<button class="btn" id="trashBulkJson" '+(trashState.selected.size?"":"disabled")+">JSONをZIP保存</button></div>"
-      : '<div class="empty">'+icon("delete")+"<h3>ゴミ箱は空です</h3></div>")
-    +'<div class="reclist">'
-    +list.slice(0,trashState.show).map(r=>{
-      const d=r.data||{};
-      const title=r.type==="battle"? (d.mode||"バトル")+" / "+(d.rule||"")+" / "+(d.stage||"")
-                   : r.type==="salmon"? (d.stage||"サーモンラン")+" / "+(d.salmonKind||"")
-                   : "未対応JSON / "+(r.path||"");
-      return '<div class="rec"><div class="checkrow">'
-        +'<input type="checkbox" data-tcheck="'+r.id+'" '+(trashState.selected.has(r.id)?"checked":"")+' aria-label="選択">'
-        +'<button class="grow" style="text-align:left" data-topen="'+r.id+'">'
-        +'<span class="date">記録 '+fmtDate(r.date)+" ／ 削除 "+fmtDate(r.deletedAt)+"</span><br>"
-        +"<b>"+esc(title)+"</b></button></div></div>";
-    }).join("")
-    +"</div>"
-    +(list.length>trashState.show
-      ? '<button class="btn loadmore" id="trashMore">さらに表示（残り '+(list.length-trashState.show).toLocaleString()+" 件）</button>"
-      : "")
+    +'<div id="trashResults">'+trashResultsHtml()+"</div>"
     +"</div>");
   $("#sBack").addEventListener("click",openSettingsTop);
-  const tm=$("#trashMore");
-  if(tm) tm.addEventListener("click",()=>{ trashState.show+=100; openTrashScreen(); });
-  $$("[data-ttab]").forEach(b=>b.addEventListener("click",()=>{ trashState.tab=b.dataset.ttab; trashState.selected.clear(); trashState.show=100; openTrashScreen(); }));
+  const results=$("#trashResults");
+  const refreshResults=()=>{ results.innerHTML=trashResultsHtml(); };
+  $$("[data-ttab]").forEach(b=>b.addEventListener("click",()=>{
+    trashState.tab=b.dataset.ttab; trashState.selected.clear(); trashState.show=100;
+    $$("[data-ttab]").forEach(x=>x.classList.toggle("on",x===b));
+    refreshResults();
+  }));
   const ts=$("#trashSearch");
   let tTimer=null;
-  ts.addEventListener("input",()=>{ clearTimeout(tTimer); tTimer=setTimeout(()=>{ trashState.q=ts.value; trashState.show=100; openTrashScreen();
-    const n=$("#trashSearch"); if(n){ n.focus(); n.setSelectionRange(n.value.length,n.value.length); } },300); });
+  const scheduleTrashSearch=()=>{
+    clearTimeout(tTimer);
+    tTimer=setTimeout(()=>{
+      if(trashState.q===ts.value) return;
+      trashState.q=ts.value; trashState.show=100;
+      refreshResults();
+    },150);
+  };
+  ts.addEventListener("input",e=>{ if(!e.isComposing) scheduleTrashSearch(); });
+  ts.addEventListener("compositionend",scheduleTrashSearch);
   $("#trashLimitSave").addEventListener("click",()=>{
     const v=parseFloat($("#trashLimitVal").value);
     if(!Number.isFinite(v)||v<=0){ toast("容量上限を正しく入力してください"); return; }
     settings.trashLimitMB=$("#trashLimitUnit").value==="GB"? Math.round(v*1024) : Math.round(v);
     saveSettings(); toast("容量上限を保存しました"); openTrashScreen();
   });
-  $$("[data-tcheck]").forEach(cb=>cb.addEventListener("change",()=>{
-    if(cb.checked) trashState.selected.add(cb.dataset.tcheck); else trashState.selected.delete(cb.dataset.tcheck);
-    openTrashScreen();
-  }));
-  $$("[data-topen]").forEach(b=>b.addEventListener("click",()=>{
-    const rec=state.trash.find(r=>r.id===b.dataset.topen);
-    if(rec&&rec.type==="unknown") openJsonViewer(rec);
-    else openDetail(trashState.tab,b.dataset.topen,null,{fromTrash:true,onBack:openTrashScreen});
-  }));
   const selectedRecs=()=>state.trash.filter(r=>trashState.selected.has(r.id));
-  const sa=$("#trashSelectAll"); if(sa) sa.addEventListener("click",()=>{ list.forEach(r=>trashState.selected.add(r.id)); openTrashScreen(); });
-  const sn=$("#trashSelectNone"); if(sn) sn.addEventListener("click",()=>{ trashState.selected.clear(); openTrashScreen(); });
-  const br=$("#trashBulkRestore"); if(br) br.addEventListener("click",async()=>{
-    const recs=selectedRecs();
-    if(await confirmModal("一括復元",recs.length+" 件を元のカテゴリへ復元します。","復元する")){
-      await restoreFromTrash(recs); trashState.selected.clear(); toast("復元しました"); openTrashScreen();
-    }
+  results.addEventListener("change",e=>{
+    const cb=e.target.closest("[data-tcheck]");
+    if(!cb) return;
+    if(cb.checked) trashState.selected.add(cb.dataset.tcheck);
+    else trashState.selected.delete(cb.dataset.tcheck);
+    updateTrashBulk();
   });
-  const bp=$("#trashBulkPurge"); if(bp) bp.addEventListener("click",async()=>{
-    const recs=selectedRecs();
-    if(await confirmModal("一括完全削除",recs.length+" 件を完全に削除します。元に戻せません。","完全削除",true)){
-      await purgeRecords(recs); trashState.selected.clear(); toast("完全に削除しました"); openTrashScreen();
+  results.addEventListener("click",async e=>{
+    const openBtn=e.target.closest("[data-topen]");
+    if(openBtn){
+      const rec=recordById.get(openBtn.dataset.topen);
+      if(rec&&rec.type==="unknown") openJsonViewer(rec);
+      else openDetail(trashState.tab,openBtn.dataset.topen,null,{fromTrash:true,onBack:openTrashScreen});
+      return;
     }
-  });
-  const bj=$("#trashBulkJson"); if(bj) bj.addEventListener("click",async()=>{
-    const recs=selectedRecs();
-    const builder=new ZipBuilder();
-    const used=new Set();
-    let added=0;
-    for(const r of recs){
-      const o=await idbGet("originals",r.hash);
-      const text=await originalText(o);
-      if(text==null) continue;
-      let name=((o&&o.path)||r.hash+".json").split("/").pop();
-      if(used.has(name)) name=r.hash.slice(0,12)+"_"+name;
-      used.add(name);
-      builder.addText(name,text);
-      added++;
+    if(e.target.closest("#trashMore")){
+      const list=trashList();
+      const from=trashState.show;
+      trashState.show=from+100;
+      $("#trashList").insertAdjacentHTML("beforeend",list.slice(from,trashState.show).map(trashRowHtml).join(""));
+      const moreBtn=$("#trashMore");
+      if(list.length>trashState.show) moreBtn.textContent="さらに表示（残り "+(list.length-trashState.show).toLocaleString()+" 件）";
+      else moreBtn.remove();
+      return;
     }
-    if(!added){ toast("保存できるJSONがありません"); return; }
-    downloadBlob(builder.finish(),"horagai-trash-json.zip");
-    toast(added+" 件のJSONをZIP保存しました");
+    if(e.target.closest("#trashSelectAll")){
+      for(const r of trashList()) trashState.selected.add(r.id);
+      $$("[data-tcheck]",results).forEach(cb=>{ cb.checked=true; });
+      updateTrashBulk();
+      return;
+    }
+    if(e.target.closest("#trashSelectNone")){
+      trashState.selected.clear();
+      $$("[data-tcheck]",results).forEach(cb=>{ cb.checked=false; });
+      updateTrashBulk();
+      return;
+    }
+    if(e.target.closest("#trashBulkRestore")){
+      const recs=selectedRecs();
+      if(await confirmModal("一括復元",recs.length+" 件を元のカテゴリへ復元します。","復元する")){
+        await restoreFromTrash(recs); trashState.selected.clear(); toast("復元しました"); openTrashScreen();
+      }
+      return;
+    }
+    if(e.target.closest("#trashBulkPurge")){
+      const recs=selectedRecs();
+      if(await confirmModal("一括完全削除",recs.length+" 件を完全に削除します。元に戻せません。","完全削除",true)){
+        await purgeRecords(recs); trashState.selected.clear(); toast("完全に削除しました"); openTrashScreen();
+      }
+      return;
+    }
+    if(e.target.closest("#trashBulkJson")){
+      const recs=selectedRecs();
+      const builder=new ZipBuilder();
+      const used=new Set();
+      let added=0;
+      for(let i=0;i<recs.length;i+=10){
+        const batch=recs.slice(i,i+10);
+        const origs=await idbGetMany("originals",batch.map(r=>r.hash));
+        for(let j=0;j<batch.length;j++){
+          const r=batch[j], o=origs[j];
+          const text=await originalText(o);
+          if(text==null) continue;
+          let name=((o&&o.path)||r.hash+".json").split("/").pop();
+          if(used.has(name)) name=r.hash.slice(0,12)+"_"+name;
+          used.add(name);
+          builder.addText(name,text);
+          added++;
+        }
+        await maybeYield();
+      }
+      if(!added){ toast("保存できるJSONがありません"); return; }
+      downloadBlob(builder.finish(),"horagai-trash-json.zip");
+      toast(added+" 件のJSONをZIP保存しました");
+    }
   });
 }
 
@@ -3410,63 +4149,72 @@ async function openJsonViewer(rec){
   let pretty=originalBody;
   try{ pretty=JSON.stringify(JSON.parse(originalBody),null,2); }catch(e){}
   let fontSize=13, full=false;
-  function draw(){
-    openSheet('<div class="sheethead"><h3 style="word-break:break-all;font-size:14px">'+esc(original.path||"JSON")+"</h3>"
-      +'<button class="iconbtn" id="jClose">'+icon("close")+"</button></div>"
-      +'<div class="muted small" style="margin-bottom:8px">サイズ '+fmtBytes(original.size||originalBody.length)+" ／ 関連記録 "+fmtDate(rec.date)+"</div>"
-      +'<div class="row" style="flex-wrap:wrap;margin-bottom:10px">'
-      +'<button class="optchip '+(fontSize===11?"on":"")+'" data-jfont="11">小</button>'
-      +'<button class="optchip '+(fontSize===13?"on":"")+'" data-jfont="13">中</button>'
-      +'<button class="optchip '+(fontSize===16?"on":"")+'" data-jfont="16">大</button>'
-      +'<span class="grow"></span>'
-      +'<button class="btn" id="jCopy">'+icon("content_copy")+"全体コピー</button>"
-      +'<button class="btn" id="jDownload">'+icon("download")+"保存</button>"
-      +'<button class="btn" id="jFull">'+icon(full?"fullscreen_exit":"fullscreen")+(full?"戻す":"全画面")+"</button></div>"
-      +'<div class="jsonview '+(full?"full":"")+'" style="font-size:'+fontSize+'px">'+syntaxHighlight(pretty)+"</div>");
-    $("#jClose").addEventListener("click",closeSheet);
-    $$("[data-jfont]").forEach(b=>b.addEventListener("click",()=>{ fontSize=Number(b.dataset.jfont); draw(); }));
-    $("#jCopy").addEventListener("click",async()=>{
-      try{ await navigator.clipboard.writeText(pretty); toast("JSONをコピーしました"); }
-      catch(e){ toast("コピーできませんでした"); }
-    });
-    $("#jDownload").addEventListener("click",()=>{
-      downloadBlob(new Blob([originalBody],{type:"application/json"}),
-        (original.path||"record.json").split("/").pop());
-      toast("JSONを保存しました（ゴミ箱からは削除されません）");
-    });
-    $("#jFull").addEventListener("click",()=>{ full=!full; draw(); });
-  }
-  draw();
+  const highlighted=syntaxHighlight(pretty);
+  openSheet('<div class="sheethead"><h3 style="word-break:break-all;font-size:14px">'+esc(original.path||"JSON")+"</h3>"
+    +'<button class="iconbtn" id="jClose">'+icon("close")+"</button></div>"
+    +'<div class="muted small" style="margin-bottom:8px">サイズ '+fmtBytes(original.size||originalBody.length)+" ／ 関連記録 "+fmtDate(rec.date)+"</div>"
+    +'<div class="row" style="flex-wrap:wrap;margin-bottom:10px">'
+    +'<button class="optchip" data-jfont="11">小</button>'
+    +'<button class="optchip on" data-jfont="13">中</button>'
+    +'<button class="optchip" data-jfont="16">大</button>'
+    +'<span class="grow"></span>'
+    +'<button class="btn" id="jCopy">'+icon("content_copy")+"全体コピー</button>"
+    +'<button class="btn" id="jDownload">'+icon("download")+"保存</button>"
+    +'<button class="btn" id="jFull">'+icon("fullscreen")+"全画面</button></div>"
+    +'<div class="jsonview" id="jView" style="font-size:13px">'+highlighted+"</div>");
+  $("#jClose").addEventListener("click",closeSheet);
+  $$("[data-jfont]").forEach(b=>b.addEventListener("click",()=>{
+    fontSize=Number(b.dataset.jfont);
+    $$("[data-jfont]").forEach(x=>x.classList.toggle("on",x===b));
+    $("#jView").style.fontSize=fontSize+"px";
+  }));
+  $("#jCopy").addEventListener("click",async()=>{
+    try{ await navigator.clipboard.writeText(pretty); toast("JSONをコピーしました"); }
+    catch(e){ toast("コピーできませんでした"); }
+  });
+  $("#jDownload").addEventListener("click",()=>{
+    downloadBlob(new Blob([originalBody],{type:"application/json"}),
+      (original.path||"record.json").split("/").pop());
+    toast("JSONを保存しました（ゴミ箱からは削除されません）");
+  });
+  $("#jFull").addEventListener("click",()=>{
+    full=!full;
+    $("#jView").classList.toggle("full",full);
+    $("#jFull").innerHTML=icon(full?"fullscreen_exit":"fullscreen")+(full?"戻す":"全画面");
+  });
 }
 
 /* ================= init ================= */
 async function bootApp(){
   startBootWatchdog();
+  let resumeCheck=null;
   try{
     setBootStage("保存領域を確認しています");
     await ensureStorage();
-    if(!settingsLS){
-      try{
-        const savedSettings=await withTimeout(metaGet("settings"),5000);
-        if(savedSettings&&typeof savedSettings==="object"){
-          Object.assign(settings,savedSettings);
-          if(["battle","salmon","analysis"].includes(settings.tab)) state.tab=settings.tab;
-          applyTheme();
-        }
-      }catch(e){}
-    }
     if(storageMode==="memory") showStorageBanner(false);
-    setBootStage("既存データを確認しています");
-    const migrated=await migrateRecordsIfNeeded();
     setBootStage("記録を読み込んでいます");
+    /* 設定・移行確認・記録読み込み・中断確認を並行して進め、
+       初回表示までの待ちを減らす。移行で書き換えた場合だけ読み直す。 */
+    const settingsP=!settingsLS
+      ? withTimeout(metaGet("settings"),5000).catch(()=>null)
+      : Promise.resolve(null);
+    const migrateP=migrateRecordsIfNeeded();
     const loading=loadRecords();
-    // 上限を超えて案内を出した後でも、読み込みが終われば自動で一覧へ切り替える
     loading.then(()=>{
       if(state.loaded&&state.bootError){
         state.bootError=null; state.bootStalled=0; stopBootWatchdog(); render();
       }
     }).catch(()=>{});
+    resumeCheck=withTimeout(Promise.all([
+      idbCount("stagingRecords"),metaGet("importInProgress")]),10000).catch(()=>null);
+    const [savedSettings,migrated]=await Promise.all([settingsP,migrateP]);
+    if(savedSettings&&typeof savedSettings==="object"){
+      Object.assign(settings,savedSettings);
+      if(["battle","salmon","analysis"].includes(settings.tab)) state.tab=settings.tab;
+      applyTheme();
+    }
     await withTimeout(loading,20000);
+    if(migrationChanged) await loadRecords();
     state.bootError=null; state.bootStalled=0;
     stopBootWatchdog();
     render();
@@ -3480,43 +4228,52 @@ async function bootApp(){
     render();
     return;
   }
-  // 中断したインポートの確認
+  // 中断したインポートの確認（初回表示の後に行う）
   try{
-    const [staged,inProgress]=await withTimeout(Promise.all([
-      idbCount("stagingRecords"),metaGet("importInProgress")]),10000);
-    if(staged>0||inProgress){
-      openModal("<h3>中断されたインポートがあります</h3>"
-        +"<p>未確定データが "+staged.toLocaleString()+" 件一時保存されています。どうしますか？</p>"
-        +'<div class="modalbtns" style="justify-content:flex-start">'
-        +'<button class="btn primary" id="resumeCommit">一時保存分を確定</button>'
-        +'<button class="btn" id="resumeReselect">ZIPを選び直して続ける</button>'
-        +'<button class="btn danger" id="resumeDiscard">破棄する</button></div>',false);
-      $("#resumeCommit").addEventListener("click",async()=>{
-        closeModal();
-        await moveStore("stagingOriginals","originals");
-        await moveStore("stagingRecords","records");
-        await metaSet("importInProgress",null);
-        await migrateRecordsIfNeeded();
-        await loadRecords(); render(); toast("一時保存データを確定しました");
-      });
-      $("#resumeReselect").addEventListener("click",async()=>{
-        closeModal();
-        await idbClear("stagingRecords"); await idbClear("stagingOriginals");
-        await metaSet("importInProgress",null);
-        toast("ZIPを選び直してください。取り込み済みの記録は重複判定でスキップされます");
-        $("#zipInput").click();
-      });
-      $("#resumeDiscard").addEventListener("click",async()=>{
-        closeModal();
-        await idbClear("stagingRecords"); await idbClear("stagingOriginals");
-        await metaSet("importInProgress",null);
-        toast("一時保存データを破棄しました");
-      });
+    const resume=resumeCheck? await resumeCheck : null;
+    if(resume){
+      const [staged,inProgress]=resume;
+      if(staged>0||inProgress){
+        openModal("<h3>中断されたインポートがあります</h3>"
+          +"<p>未確定データが "+staged.toLocaleString()+" 件一時保存されています。どうしますか？</p>"
+          +'<div class="modalbtns" style="justify-content:flex-start">'
+          +'<button class="btn primary" id="resumeCommit">一時保存分を確定</button>'
+          +'<button class="btn" id="resumeReselect">ZIPを選び直して続ける</button>'
+          +'<button class="btn danger" id="resumeDiscard">破棄する</button></div>',false);
+        $("#resumeCommit").addEventListener("click",async()=>{
+          closeModal();
+          await moveStore("stagingOriginals","originals");
+          await moveStore("stagingRecords","records");
+          await metaSet("importInProgress",null);
+          await migrateRecordsIfNeeded();
+          await loadRecords(); render(); toast("一時保存データを確定しました");
+        });
+        $("#resumeReselect").addEventListener("click",async()=>{
+          closeModal();
+          await idbClear("stagingRecords"); await idbClear("stagingOriginals");
+          await metaSet("importInProgress",null);
+          toast("ZIPを選び直してください。取り込み済みの記録は重複判定でスキップされます");
+          $("#zipInput").click();
+        });
+        $("#resumeDiscard").addEventListener("click",async()=>{
+          closeModal();
+          await idbClear("stagingRecords"); await idbClear("stagingOriginals");
+          await metaSet("importInProgress",null);
+          toast("一時保存データを破棄しました");
+        });
+      }
     }
   }catch(e){}
 }
 function init(){
+  lastInteractionAt=Date.now();
   applyTheme();
+  const markInteraction=()=>{ lastInteractionAt=Date.now(); };
+  document.addEventListener("pointerdown",markInteraction,{passive:true});
+  document.addEventListener("click",markInteraction);
+  document.addEventListener("input",markInteraction);
+  document.addEventListener("keydown",markInteraction);
+  bindViewEvents();
   render();
   bootApp();
 }
@@ -3529,7 +4286,7 @@ if(typeof module!=="undefined" && module.exports){
     getStorageDiagnostics:()=>storageDiagnostics.slice(),largeZipWarningKind,
     idbGetAll,idbGet,idbGetMany,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
     loadRecords,recordsOf,runImport,saveSettings,getSettings:()=>settings,init,showStorageBanner,
-    getState:()=>state,migrateRecordsIfNeeded,loadDetailData};
+    getState:()=>state,migrateRecordsIfNeeded,loadDetailData,applyFilters,crc32,getDataVersion:()=>dataVersion};
 }
 </script>
 </body>
