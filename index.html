@@ -415,6 +415,7 @@ const STORE_KEYS={records:"id",originals:"hash",stagingRecords:"id",stagingOrigi
 const SNAPSHOT_STORES=["records","originals","meta"]; // staging・imagesはスナップショット対象外
 let storageMode="memory"; // "idb" | "opfs" | "cache" | "local" | "memory"
 let storagePersistent=false;
+let storageDiagnostics=[]; // [{name,ok,note}] 保存方式の判定理由（データ管理画面に表示）
 let storageReady=null;
 let idbDb=null;
 let snapshotWriter=null;
@@ -430,6 +431,18 @@ function friendlyError(e,fallback){
   // 日本語のメッセージはそのまま、英語の例外文は見せずに言い換える
   if(m && /[ぁ-んァ-ヶ一-龠]/.test(m)) return m;
   return fallback||"処理に失敗しました。もう一度お試しください。";
+}
+function diagStorage(name,ok,note){ storageDiagnostics.push({name,ok,note}); }
+function storageErrorNote(e){
+  const n=e&&e.name;
+  if(n==="SecurityError"||n==="NotAllowedError") return "ブラウザにアクセスを拒否されました（プライベートモードや表示環境の制限の可能性があります）";
+  if(n==="QuotaExceededError") return "端末の保存容量が不足しています";
+  if(n==="InvalidStateError") return "この表示モードでは利用できません（プライベートモード等）";
+  if(n==="VersionError") return "既存データのバージョンと一致しませんでした";
+  if(n==="AbortError") return "処理が中断されました";
+  if(n==="NotFoundError") return "必要な保存領域が見つかりませんでした";
+  if(n==="NotSupportedError"||n==="TypeError") return "このブラウザでは未対応です";
+  return "利用できませんでした";
 }
 function storageModeLabel(){
   return {idb:"IndexedDB（端末内に保存）",opfs:"OPFS（端末内に保存）",
@@ -451,19 +464,26 @@ function showStorageBanner(saveFailed){
 function withTimeout(promise,ms){
   return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error("timeout")),ms))]);
 }
-/* ---- IndexedDB（同期例外・onerror・blocked・タイムアウト・tx失敗を全て捕捉） ---- */
-function tryOpenIDB(){
+/* ---- IndexedDB ----
+   通常ブラウザで誤って使えないと判定しないための注意点:
+   - 大きいDBやページクラッシュ直後は open に数秒かかることがあるため、
+     タイムアウトは長め（12秒）にし、一時的な失敗は1回だけ再試行する。
+     アクセス拒否（SecurityError等）は即座に返るので再試行しない。
+   - blocked（別タブが旧バージョンを開いている）は即失敗にせず、
+     そのタブが閉じれば開けるためタイムアウトまで待つ。
+   - 旧バージョンで作られたDBに必要なストアが無い場合は、バージョンを
+     上げて不足分を作成する（そのままでは書き込みテストで失敗し続ける）。
+   - navigator.storage.persist()/estimate() の結果では格下げしない。
+     永続化が未許可でもIndexedDB自体は通常どおり使える。 */
+function idbOpenOnce(version){
   return new Promise(resolve=>{
-    let settled=false, req=null;
-    const done=db=>{ if(!settled){ settled=true; resolve(db); } };
+    let settled=false, req=null, blocked=false;
+    const timer=setTimeout(()=>done({db:null,reason:blocked?"blocked":"timeout"}),12000);
+    const done=r=>{ if(!settled){ settled=true; clearTimeout(timer); resolve(r); } };
     try{
-      if(typeof indexedDB==="undefined"||!indexedDB) return done(null);
-      req=indexedDB.open(DB_NAME,DB_VER);
-    }catch(e){ return done(null); }
-    const timer=setTimeout(()=>{
-      try{ if(req&&req.result) req.result.close(); }catch(e){}
-      done(null);
-    },3000);
+      if(typeof indexedDB==="undefined"||!indexedDB) return done({db:null,reason:"unsupported"});
+      req=(version==null)? indexedDB.open(DB_NAME) : indexedDB.open(DB_NAME,version);
+    }catch(e){ return done({db:null,error:e}); }
     req.onupgradeneeded=()=>{
       try{
         const db=req.result;
@@ -475,23 +495,71 @@ function tryOpenIDB(){
     req.onsuccess=()=>{
       const db=req.result;
       if(settled){ try{ db.close(); }catch(e){} return; }
-      // openできてもトランザクションが拒否される環境があるため実際に書いて確かめる
+      done({db});
+    };
+    req.onerror=()=>done({db:null,error:req.error});
+    req.onblocked=()=>{ blocked=true; /* 別タブが閉じれば開けるので待ち続ける */ };
+  });
+}
+async function idbProbe(db){
+  // openできてもトランザクションが拒否される環境があるため実際に書いて確かめる。
+  // 一時的な失敗（大きなDBの書き込み待ち等）で格下げしないよう1回だけ再試行する。
+  for(let i=0;i<2;i++){
+    const ok=await new Promise(resolve=>{
       try{
         const tx=db.transaction("meta","readwrite");
         const st=tx.objectStore("meta");
         st.put({key:"__probe__",value:1});
         st.delete("__probe__");
-        tx.oncomplete=()=>{
-          clearTimeout(timer);
-          db.onversionchange=()=>{ try{ db.close(); }catch(e){} };
-          done(db);
-        };
-        tx.onerror=tx.onabort=()=>{ clearTimeout(timer); try{ db.close(); }catch(e){} done(null); };
-      }catch(e){ clearTimeout(timer); try{ db.close(); }catch(_){} done(null); }
-    };
-    req.onerror=()=>{ clearTimeout(timer); done(null); };
-    req.onblocked=()=>{ clearTimeout(timer); done(null); };
-  });
+        tx.oncomplete=()=>resolve(true);
+        tx.onerror=tx.onabort=()=>resolve(false);
+      }catch(e){ resolve(false); }
+    });
+    if(ok) return true;
+    await sleep(300);
+  }
+  return false;
+}
+async function tryOpenIDB(){
+  for(let attempt=0;attempt<2;attempt++){
+    let res=await idbOpenOnce(DB_VER);
+    if(!res.db&&res.error&&res.error.name==="VersionError"){
+      // 既存DBの方が新しいバージョンなら、バージョン指定なしで開く
+      res=await idbOpenOnce(null);
+    }
+    if(res.db){
+      const missing=Object.keys(STORE_KEYS).filter(n=>!res.db.objectStoreNames.contains(n));
+      if(missing.length){
+        const nextVer=res.db.version+1;
+        try{ res.db.close(); }catch(e){}
+        res=await idbOpenOnce(nextVer);
+      }
+    }
+    if(res.db){
+      if(await idbProbe(res.db)){
+        res.db.onversionchange=()=>{ try{ res.db.close(); }catch(e){} };
+        diagStorage("IndexedDB",true,"利用可能");
+        return res.db;
+      }
+      try{ res.db.close(); }catch(e){}
+      res={db:null,reason:"probe"};
+    }
+    const retryable=res.reason==="timeout"||res.reason==="blocked"||res.reason==="probe"
+      ||(res.error&&(res.error.name==="AbortError"||res.error.name==="UnknownError"));
+    if(retryable&&attempt===0){ await sleep(500); continue; }
+    const note=res.reason==="blocked"
+        ? "別のタブでこのアプリを開いているため開けませんでした（他のタブを閉じて再読み込みしてください）"
+      : res.reason==="timeout"
+        ? "応答が遅く、時間内に開けませんでした（再読み込みで直る場合があります）"
+      : res.reason==="probe"
+        ? "開けましたが、書き込みテストに失敗しました"
+      : res.reason==="unsupported"
+        ? "このブラウザでは未対応です"
+      : storageErrorNote(res.error);
+    diagStorage("IndexedDB",false,note);
+    return null;
+  }
+  return null;
 }
 function idbTx(store,mode,fn){
   return new Promise((resolve,reject)=>{
@@ -599,14 +667,20 @@ function loadSnapshotText(text){
 }
 async function tryOPFS(){
   try{
-    if(typeof navigator==="undefined"||!navigator.storage||!navigator.storage.getDirectory) return null;
-    const root=await withTimeout(navigator.storage.getDirectory(),3000);
-    const fh=await withTimeout(root.getFileHandle("horagai-bay-viewer-data.json",{create:true}),3000);
+    if(typeof navigator==="undefined"||!navigator.storage||!navigator.storage.getDirectory){
+      diagStorage("OPFS",false,"このブラウザでは未対応です"); return null;
+    }
+    const root=await withTimeout(navigator.storage.getDirectory(),5000);
+    const fh=await withTimeout(root.getFileHandle("horagai-bay-viewer-data.json",{create:true}),5000);
     // 書き込み可否を小さなプローブファイルで確認する
-    const probe=await withTimeout(root.getFileHandle("horagai-bay-viewer-probe",{create:true}),3000);
-    const pw=await withTimeout(probe.createWritable(),3000);
+    const probe=await withTimeout(root.getFileHandle("horagai-bay-viewer-probe",{create:true}),5000);
+    if(!probe.createWritable){
+      diagStorage("OPFS",false,"このブラウザでは書き込み方式に未対応です"); return null;
+    }
+    const pw=await withTimeout(probe.createWritable(),5000);
     await pw.write("1"); await pw.close();
     try{ await root.removeEntry("horagai-bay-viewer-probe"); }catch(e){}
+    diagStorage("OPFS",true,"利用可能");
     return {mode:"opfs",
       load:async()=>{ const f=await fh.getFile(); if(f.size) await loadSnapshotStream(f.stream()); },
       write:async (makeStream,makeText)=>{
@@ -618,16 +692,22 @@ async function tryOPFS(){
           await w.write(makeText(0)); await w.close();
         }
       }};
-  }catch(e){ return null; }
+  }catch(e){
+    diagStorage("OPFS",false,e&&e.message==="timeout"? "応答が遅く、時間内に開けませんでした" : storageErrorNote(e));
+    return null;
+  }
 }
 async function tryCacheStorage(){
   try{
-    if(typeof caches==="undefined"||!caches||!caches.open) return null;
-    const cache=await withTimeout(caches.open("horagai-bay-viewer-data-v1"),3000);
+    if(typeof caches==="undefined"||!caches||!caches.open){
+      diagStorage("Cache Storage",false,"このブラウザでは未対応です"); return null;
+    }
+    const cache=await withTimeout(caches.open("horagai-bay-viewer-data-v1"),5000);
     const probeKey=new Request("https://horagai-bay-viewer.invalid/probe");
-    await withTimeout(cache.put(probeKey,new Response("1")),3000);
+    await withTimeout(cache.put(probeKey,new Response("1")),5000);
     try{ await cache.delete(probeKey); }catch(e){}
     const dataKey=()=>new Request("https://horagai-bay-viewer.invalid/data.json");
+    diagStorage("Cache Storage",true,"利用可能");
     return {mode:"cache",
       load:async()=>{
         const hit=await cache.match(dataKey());
@@ -641,7 +721,10 @@ async function tryCacheStorage(){
           await cache.put(dataKey(),new Response(makeText(0),{headers:{"Content-Type":"application/x-ndjson"}}));
         }
       }};
-  }catch(e){ return null; }
+  }catch(e){
+    diagStorage("Cache Storage",false,e&&e.message==="timeout"? "応答が遅く、時間内に開けませんでした" : storageErrorNote(e));
+    return null;
+  }
 }
 function tryLocalSnapshot(){
   try{
@@ -649,6 +732,7 @@ function tryLocalSnapshot(){
     const text=localStorage.getItem(key)||"";
     localStorage.setItem(key+".probe","1");
     localStorage.removeItem(key+".probe");
+    diagStorage("localStorage",true,"利用可能（保存容量は小さめです）");
     return {mode:"local",
       load:async()=>{ loadSnapshotText(text); },
       write:async (makeStream,makeText)=>{
@@ -656,7 +740,10 @@ function tryLocalSnapshot(){
         if(t===null) throw new Error("snapshot too large for localStorage");
         localStorage.setItem(key,t);
       }};
-  }catch(e){ return null; }
+  }catch(e){
+    diagStorage("localStorage",false,storageErrorNote(e));
+    return null;
+  }
 }
 function ensureStorage(){
   if(storageReady) return storageReady;
@@ -675,6 +762,7 @@ function ensureStorage(){
       return storageMode;
     }
     storageMode="memory"; storagePersistent=false;
+    diagStorage("メモリ内ストア",false,"端末に保存できる方式が見つかりませんでした");
     return storageMode;
   })();
   return storageReady;
@@ -685,7 +773,8 @@ function releasePersist(){
   if(persistHold===0&&persistDirty) schedulePersist(200);
 }
 function schedulePersist(delay){
-  if(!snapshotWriter||persistFailed) return;
+  if(!snapshotWriter) return;
+  persistFailed=false; // 前回失敗していても、新しい書き込みで再試行する
   persistDirty=true;
   if(persistHold>0) return;
   const when=Date.now()+(delay||800);
@@ -695,19 +784,27 @@ function schedulePersist(delay){
   persistTimer=setTimeout(()=>{ persistTimer=null; flushPersist(); },Math.max(0,when-Date.now()));
 }
 async function flushPersist(){
-  if(!snapshotWriter||persistFailed||!persistDirty||persistHold>0) return;
+  if(!snapshotWriter||!persistDirty||persistHold>0) return;
   if(persistInFlight){
     await persistInFlight;
-    if(persistDirty&&!persistFailed) return flushPersist();
+    if(persistDirty) return flushPersist();
     return;
   }
   clearTimeout(persistTimer); persistTimer=null;
   persistDirty=false;
   persistInFlight=(async()=>{
-    try{ await snapshotWriter(()=>snapshotStream(),limit=>snapshotTextCapped(limit)); }
-    catch(e){
-      persistFailed=true; storagePersistent=false;
-      showStorageBanner(true);
+    for(let i=0;i<2;i++){
+      try{
+        await snapshotWriter(()=>snapshotStream(),limit=>snapshotTextCapped(limit));
+        persistFailed=false; storagePersistent=true;
+        const el=(typeof document!=="undefined")? document.getElementById("storageBanner") : null;
+        if(el) el.hidden=true;
+        return;
+      }catch(e){
+        if(i===0){ await sleep(1000); continue; } // 一時的なロック等に備えて1回だけ再試行
+        persistFailed=true; storagePersistent=false;
+        showStorageBanner(true);
+      }
     }
   })();
   try{ await persistInFlight; }finally{ persistInFlight=null; }
@@ -2193,13 +2290,24 @@ $("#zipInput").addEventListener("change",e=>{
   pendingFiles=files.sort((a,b)=>(a.lastModified||0)-(b.lastModified||0)||a.name.localeCompare(b.name));
   openImportConfirm();
 });
-function openImportConfirm(){
+/* 大きいZIPの事前警告が必要なのは、端末に保存できないメモリ内ストアと、
+   保存容量の小さいlocalStorageのときだけ。OPFS / Cache Storage は
+   IndexedDBと同じく端末内保存なので、方式名だけで警告しない。 */
+function largeZipWarningKind(totalBytes){
+  if(storageMode==="memory"&&totalBytes>20*1024*1024) return "memory";
+  if(storageMode==="local"&&totalBytes>4*1024*1024) return "local";
+  return null;
+}
+async function openImportConfirm(){
+  await ensureStorage(); // 保存方式が確定する前に警告を誤表示しない
   function draw(){
     const totalBytes=pendingFiles.reduce((sum,f)=>sum+(f.size||0),0);
     openModal("<h3>ZIPインポートの確認</h3>"
       +'<p class="muted">選択したZIP（'+pendingFiles.length+" 件 / 合計 "+fmtBytes(totalBytes)+"）を古い順に取り込みます。追加したい場合はキャンセルして選び直してください。</p>"
-      +(storageMode!=="idb"&&totalBytes>20*1024*1024
-        ? '<div class="warnbox">この表示環境ではデータを端末に十分保存できないため、大きいZIPの取り込みは途中でページが落ちる可能性があります。通常のブラウザ（GitHub Pages等）で開いて取り込むことをおすすめします。</div>'
+      +(largeZipWarningKind(totalBytes)==="memory"
+        ? '<div class="warnbox">この表示環境ではデータを端末に保存できないため、大きいZIPの取り込みは途中でページが落ちる可能性があり、閉じると記録も消えます。取り込み後にバックアップZIPを書き出してください。</div>'
+        : largeZipWarningKind(totalBytes)==="local"
+        ? '<div class="warnbox">現在の保存方式（localStorage）は保存容量が小さいため、大きいZIPは保存しきれない可能性があります。取り込み後にバックアップZIPを書き出してください。</div>'
         : "")
       +'<div class="errlist" style="max-height:300px">'
       +(pendingFiles.length? pendingFiles.map((f,i)=>'<div class="row"><span class="grow" style="word-break:break-all">'+esc(f.name)+'<br><span class="muted small">'+fmtBytes(f.size)+"</span></span>"
@@ -2246,13 +2354,14 @@ function renderImportPanel(job){
 async function importWarnings(files){
   await ensureStorage();
   const totalBytes=files.reduce((sum,f)=>sum+(f.size||0),0);
-  if(storageMode!=="idb"&&totalBytes>20*1024*1024){
-    const msg=storageMode==="memory"
-      ? "この表示環境ではデータを端末に保存できないため、大きいZIP（"+fmtBytes(totalBytes)+"）の取り込みは途中でページが落ちる可能性が高く、閉じると記録も消えます。通常のブラウザ（GitHub Pages等）で開いて取り込むことをおすすめします。それでも続けますか？"
-      : "この表示環境の保存方式（"+storageModeLabel()+"）では、大きいZIP（"+fmtBytes(totalBytes)+"）の取り込み・保存に時間がかかり、途中でページが落ちる可能性があります。通常のブラウザで開いて取り込むことをおすすめします。それでも続けますか？";
+  const warnKind=largeZipWarningKind(totalBytes);
+  if(warnKind){
+    const msg=warnKind==="memory"
+      ? "この表示環境ではデータを端末に保存できないため、大きいZIP（"+fmtBytes(totalBytes)+"）の取り込みは途中でページが落ちる可能性が高く、閉じると記録も消えます。それでも続けますか？"
+      : "現在の保存方式（localStorage）は保存容量が小さいため、大きいZIP（"+fmtBytes(totalBytes)+"）は保存しきれない可能性があります。それでも続けますか？";
     return confirmModal("大きいZIPの取り込み",msg,"続ける",true);
   }
-  if(storageMode==="idb"&&typeof navigator!=="undefined"&&navigator.storage&&navigator.storage.estimate){
+  if(storagePersistent&&typeof navigator!=="undefined"&&navigator.storage&&navigator.storage.estimate){
     try{
       const est=await navigator.storage.estimate();
       const avail=(est.quota||0)-(est.usage||0);
@@ -2820,10 +2929,15 @@ async function openDataManagement(){
     +'<div class="kv"><span>ゴミ箱</span><b>'+state.trash.length.toLocaleString()+" 件 / "+fmtBytes(trashBytes())+"</b></div>"
     +'<div class="kv"><span>使用容量（推定）</span><b>'+fmtBytes(st.usage)+(st.quota?" / "+fmtBytes(st.quota):"")+"</b></div>"
     +'<div class="kv"><span>保存方式</span><b>'+esc(storageModeLabel())+"</b></div>"
-    +'<div class="kv"><span>永続化</span><b>'+(!storagePersistent? "無効（この画面を開いている間だけ保持）"
-        : storageMode!=="idb"? "有効"
-        : st.persisted===null? "不明" : st.persisted? "有効" : "無効")+"</b></div>"
-    +(storageMode==="idb"&&st.persisted===false? '<button class="btn" id="persistBtn" style="margin-top:10px">永続化を要求する</button>' : "")
+    +'<div class="kv"><span>永続化（自動削除の防止）</span><b>'+(storageMode==="memory"? "無効（この画面を開いている間だけ保持）"
+        : st.persisted===null? "不明（保存自体は有効です）"
+        : st.persisted? "有効"
+        : "未許可（保存自体は有効です）")+"</b></div>"
+    +(storageMode!=="memory"&&st.persisted===false? '<button class="btn" id="persistBtn" style="margin-top:10px">自動削除を防ぐ（永続化を要求）</button>' : "")
+    +(storageDiagnostics.length
+      ? '<div class="muted small" style="margin-top:10px;line-height:1.7">保存方式の判定：<br>'
+        +storageDiagnostics.map(d=>esc(d.name)+"："+esc(d.note)).join("<br>")+"</div>"
+      : "")
     +"</div>"
     +'<h2 class="sec">バックアップ・復元</h2>'
     +'<button class="setrow" id="backupBtn"><div class="grow"><div class="t">ZIPバックアップ</div><div class="d">全記録と元のJSONをZIPに保存</div></div>'+icon("archive")+"</button>"
@@ -3005,9 +3119,10 @@ $("#restoreInput").addEventListener("change",e=>{
 function openAppInfo(){
   openPage(settingsHeader("アプリ情報")+'<div class="pagebody">'
     +'<div class="card"><div class="kv"><span>アプリ名</span><b>Horagai Bay Viewer</b></div>'
-    +'<div class="kv"><span>バージョン</span><b>1.0.2</b></div>'
+    +'<div class="kv"><span>バージョン</span><b>1.0.3</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.0.3</span><b>通常のブラウザでも保存領域の警告が出る問題を修正：IndexedDBの判定を堅牢化し、OPFS等で端末内に保存できている場合は警告しないよう変更。保存方式の判定理由をデータ管理画面に表示</b></div>'
     +'<div class="kv"><span>1.0.2</span><b>大きいZIP（数千件規模）でもページが落ちにくいよう、ZIPを1件ずつ読み込む方式に変更し、記録は軽量サマリーで保持・一覧は段階表示に最適化</b></div>'
     +'<div class="kv"><span>1.0.1</span><b>IndexedDBが使えない表示環境でも起動・インポート・閲覧・分析・バックアップ書き出しができるよう、保存層に自動フォールバックを追加</b></div>'
     +'<div class="kv"><span>1.0.0</span><b>初版：ZIPインポート、バトル／サーモンラン閲覧、分析、バックアップ・復元、ゴミ箱、画像キャッシュ</b></div></div>'
@@ -3191,7 +3306,7 @@ async function init(){
         }
       }catch(e){}
     }
-    if(!storagePersistent) showStorageBanner(false);
+    if(storageMode==="memory") showStorageBanner(false);
     await migrateRecordsIfNeeded();
     await loadRecords();
   }catch(e){
@@ -3239,6 +3354,7 @@ if(typeof module!=="undefined" && module.exports){
     extractBattle,extractSalmon,summarize,isHeavyData,decodeText,isIgnoredEntryName,fmtDate,
     ensureStorage,flushPersist,friendlyError,storageModeLabel,
     getStorageMode:()=>storageMode,isStoragePersistent:()=>storagePersistent,
+    getStorageDiagnostics:()=>storageDiagnostics.slice(),largeZipWarningKind,
     idbGetAll,idbGet,idbGetMany,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
     loadRecords,recordsOf,runImport,saveSettings,getSettings:()=>settings,init,showStorageBanner,
     getState:()=>state,migrateRecordsIfNeeded,loadDetailData};
