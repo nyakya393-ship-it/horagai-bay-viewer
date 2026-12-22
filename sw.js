@@ -2,7 +2,7 @@
    - index.html: network-first (always prefer the newest version, fall back to cache offline)
    - icons / manifest: cache-first
 */
-const CACHE = 'horagai-bay-viewer-v2';
+const CACHE = 'horagai-bay-viewer-v3';
 const CORE = [
   './',
   './index.html',

@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="app-version" content="1.3.0">
+<meta name="app-version" content="1.3.1">
 <script>try{var __s=JSON.parse(localStorage.getItem("horagai-bay-viewer-settings")||"null");document.documentElement.dataset.theme=(__s&&__s.theme?__s.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";if(__s){var __r=document.documentElement.style;if(/^#[0-9a-fA-F]{6}$/.test(__s.accent||"")){__r.setProperty("--accent",__s.accent);if(/^#[0-9a-fA-F]{6}$/.test(__s.accentInk||""))__r.setProperty("--accent-ink",__s.accentInk);}var __fs=parseFloat(__s.fontScale);if(__fs>=0.8&&__fs<=1.4){__r.setProperty("--fs",__fs);__r.setProperty("--rowscale",1+(__fs-1)*0.55);}var __rad=parseFloat(__s.radius);if(__rad>=0&&__rad<=32)__r.setProperty("--radius",__rad+"px");}}catch(e){}</script>
 <!-- PWA: manifest / アイコン / sw.js は index.html と同じ場所に置く前提の相対パス。
      GitHub Pagesのサブパスでもそのまま動く。Museパネル等の表示環境では
      これらが無くてもアプリ本体は通常どおり動く（ヘッダーのアイコンはインラインSVG） -->
-<meta name="theme-color" content="#101323">
+<!-- theme-colorはヘッダー背景（--header）と同色にし、PWAのステータスバーとヘッダーの境目をなくす -->
+<meta name="theme-color" content="#16181f">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<!-- black-translucentは半透明の黒が画面上部に重なって霞んで見えるため、不透明なblackにする -->
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Horagai Bay">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -49,8 +51,12 @@
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
+/* PWAで上端を引き下げたときやステータスバー裏に白い帯が見えないよう、土台はヘッダーと同色にする */
+html{background:var(--header)}
 body{
   font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  /* 短い画面でも本文背景が画面下まで届くようにし、土台の濃色が下半分に出ないようにする */
+  min-height:100dvh;
   background:var(--bg); color:var(--ink); font-size:calc(15px*var(--fs,1)); line-height:1.55;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
@@ -63,7 +69,11 @@ input,select,textarea{font:inherit;color:inherit}
 header.top{
   position:sticky;top:0;z-index:40;background:var(--header);color:var(--header-ink);
   display:flex;align-items:center;gap:8px;padding:10px 14px;
-  padding-top:max(10px,env(safe-area-inset-top,0px));
+  /* ステータスバー直下に張り付かないよう、安全領域＋通常の余白を取る（透け・霞み防止） */
+  padding-top:calc(env(safe-area-inset-top,0px) + 10px);
+  padding-left:max(14px,env(safe-area-inset-left,0px));
+  padding-right:max(14px,env(safe-area-inset-right,0px));
+  border-bottom:1px solid rgba(255,255,255,.14);
 }
 header.top .title{font-weight:800;font-size:17px;letter-spacing:.02em;flex:1;min-width:0;display:flex;align-items:center;gap:9px}
 header.top .appicon{width:30px;height:30px;flex:none;display:block;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
@@ -80,16 +90,17 @@ nav.side{display:none}
 main#view{flex:1;min-width:0;max-width:860px;margin:0 auto;width:100%;padding:14px 14px 110px}
 nav.bottom{
   position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--header);color:#c9ccd8;transform:translateZ(0);
+  border-top:1px solid rgba(255,255,255,.14);
   display:flex;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
 nav.bottom button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 0 7px;font-size:11px;font-weight:700;color:#c9ccd8;min-height:56px}
 nav.bottom button.active{color:var(--accent)}
 nav.bottom button.active .ic{transform:scale(1.12)}
 /* スマホ幅ではアイコン＋タイトル全文＋バージョンを収めるため、インポートはアイコンのみにする */
-@media(max-width:520px){header.top{padding-left:10px;padding-right:10px;gap:6px}header.top .title{font-size:14px;gap:7px}header.top .appicon{width:26px;height:26px;border-radius:7px}.hbtn{padding:7px 9px;font-size:12px}.hbtn .zipword,.hbtn .impword{display:none}#importBtn{padding:7px 10px}}
+@media(max-width:520px){header.top{padding:7px 10px;padding-top:calc(env(safe-area-inset-top,0px) + 7px);padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px));gap:6px}header.top .title{font-size:12.5px;gap:6px}header.top .appicon{width:20px;height:20px;border-radius:5px}header.top .ver{font-size:10px;margin-left:4px}.hbtn{padding:6px 8px;font-size:12px;min-height:34px}.hbtn .ic{width:20px;height:20px}.hbtn .zipword,.hbtn .impword{display:none}#importBtn{padding:6px 9px}}
 @media(min-width:900px){
   nav.bottom{display:none}
-  nav.side{display:flex;flex-direction:column;gap:6px;width:210px;flex:none;padding:18px 12px;position:sticky;top:58px;height:calc(100vh - 58px)}
+  nav.side{display:flex;flex-direction:column;gap:6px;width:210px;flex:none;padding:18px 12px;position:sticky;top:59px;height:calc(100vh - 59px)}
   nav.side button{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;font-weight:700;text-align:left;color:var(--sub)}
   nav.side button.active{background:var(--header);color:var(--accent)}
   main#view{padding-bottom:40px}
@@ -176,7 +187,7 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
 @media(min-width:900px){.pagepanel{left:auto;width:min(720px,92vw);box-shadow:-8px 0 30px rgba(0,0,0,.25)}}
 .anim .pagepanel{animation:slidein .18s ease-out}
 @keyframes slidein{from{transform:translateX(24px);opacity:.4}to{transform:none;opacity:1}}
-.pagehead{position:sticky;top:0;z-index:5;background:var(--header);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top,0px))}
+.pagehead{position:sticky;top:0;z-index:5;background:var(--header);color:#fff;display:flex;align-items:center;gap:6px;padding:10px 12px;padding-top:calc(env(safe-area-inset-top,0px) + 10px);padding-left:max(12px,env(safe-area-inset-left,0px));padding-right:max(12px,env(safe-area-inset-right,0px));border-bottom:1px solid rgba(255,255,255,.14)}
 .pagehead .ptitle{flex:1;font-weight:800;font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pagehead button{color:#fff;width:40px;height:40px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .pagehead button:disabled{opacity:.3}
@@ -393,7 +404,7 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
 .swbtn.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
 .trendwrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px}
 .trendwrap svg{width:100%;height:auto;display:block}
-@media(max-width:520px){header.top .title{font-size:calc(14px*var(--fs,1))}.searchbox{min-width:0}.btn .sortword{display:none}[data-action="sort"]{padding:9px 12px}}
+@media(max-width:520px){header.top .title{font-size:calc(12.5px*var(--fs,1))}.searchbox{min-width:0}.btn .sortword{display:none}[data-action="sort"]{padding:9px 12px}}
 /* 文字サイズ設定（--fs）: 主要テキストを倍率で拡大縮小する */
 header.top .title{font-size:calc(17px*var(--fs,1))}
 .hbtn{font-size:calc(13px*var(--fs,1))}
@@ -527,11 +538,29 @@ nav.side .navbadge{top:50%;right:12px;transform:translateY(-50%)}
 .weditrow .iconbtn:disabled{opacity:.35}
 .sparkwrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:12px}
 .sparkwrap svg{width:100%;height:84px;display:block}
+
+/* ---------- v1.3.1: PWA・スマホの上部表示 ---------- */
+/* PWA（standalone）とスマホでは、ヘッダー／詳細ヘッダー／下部ナビを
+   完全に不透明にし、ぼかしを一切かけない。文字が霞まず、スクロール中の
+   内容が透けて見えることもない。 */
+@media (display-mode:standalone),(max-width:520px){
+  header.top,.pagehead,nav.bottom{
+    background:var(--header);opacity:1;
+    backdrop-filter:none;-webkit-backdrop-filter:none;
+  }
+}
+/* スマホではロゴに合わせてタイトルとバージョンも小さくする。
+   文字サイズ設定（--fs）の規則より後に置かないと上書きされるため、ここで定義する */
+@media(max-width:520px){
+  header.top .title{font-size:calc(12.5px*var(--fs,1))}
+  header.top .ver{font-size:10px}
+  .hbtn{font-size:calc(12px*var(--fs,1))}
+}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="title"><svg class="appicon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="appiconBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#0b0e20"/></linearGradient><clipPath id="appiconClip"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#appiconClip)"><rect width="48" height="48" fill="url(#appiconBg)"/><circle cx="16" cy="24" r="12.5" fill="#12d6c0"/><circle cx="13" cy="12.5" r="3" fill="#12d6c0"/><circle cx="8" cy="33" r="2.6" fill="#12d6c0"/><circle cx="29" cy="16" r="9.5" fill="#f2d13d"/><circle cx="25" cy="8" r="2.4" fill="#f2d13d"/><circle cx="36" cy="12" r="1.8" fill="#f2d13d"/><circle cx="32.5" cy="30" r="12.5" fill="#ef4b8b"/><circle cx="43" cy="33" r="3" fill="#ef4b8b"/><circle cx="40" cy="21" r="2.2" fill="#ef4b8b"/><path d="M12.8 22.5 L12.8 27.0 L14.5 31.0 L17.5 34.0 L21.3 35.6 L25.3 35.5 L28.9 34.0 L31.6 31.3 L32.9 27.9 L32.9 24.3 L31.5 21.2 L29.1 18.9 L26.1 17.7 L23.0 17.8 L20.3 19.0 L18.3 21.1 L17.3 23.7 L17.5 26.4 L18.5 28.6 L20.3 30.3 L22.5 31.0 L24.7 30.9 L26.6 29.9 L27.8 28.4 L28.4 26.7 L28.2 24.9 L27.4 23.5 L26.2 22.6 L24.9 22.3 L23.6 22.5 L22.6 23.1 L22.0 24.0 L21.9 24.9 L22.1 25.7 L22.6 26.3 L23.2 26.5 L23.7 26.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tname">Horagai Bay <span class="dot">Viewer</span></span><span class="ver">v1.3.0</span></div>
+  <div class="title"><svg class="appicon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="appiconBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#0b0e20"/></linearGradient><clipPath id="appiconClip"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#appiconClip)"><rect width="48" height="48" fill="url(#appiconBg)"/><circle cx="16" cy="24" r="12.5" fill="#12d6c0"/><circle cx="13" cy="12.5" r="3" fill="#12d6c0"/><circle cx="8" cy="33" r="2.6" fill="#12d6c0"/><circle cx="29" cy="16" r="9.5" fill="#f2d13d"/><circle cx="25" cy="8" r="2.4" fill="#f2d13d"/><circle cx="36" cy="12" r="1.8" fill="#f2d13d"/><circle cx="32.5" cy="30" r="12.5" fill="#ef4b8b"/><circle cx="43" cy="33" r="3" fill="#ef4b8b"/><circle cx="40" cy="21" r="2.2" fill="#ef4b8b"/><path d="M12.8 22.5 L12.8 27.0 L14.5 31.0 L17.5 34.0 L21.3 35.6 L25.3 35.5 L28.9 34.0 L31.6 31.3 L32.9 27.9 L32.9 24.3 L31.5 21.2 L29.1 18.9 L26.1 17.7 L23.0 17.8 L20.3 19.0 L18.3 21.1 L17.3 23.7 L17.5 26.4 L18.5 28.6 L20.3 30.3 L22.5 31.0 L24.7 30.9 L26.6 29.9 L27.8 28.4 L28.4 26.7 L28.2 24.9 L27.4 23.5 L26.2 22.6 L24.9 22.3 L23.6 22.5 L22.6 23.1 L22.0 24.0 L21.9 24.9 L22.1 25.7 L22.6 26.3 L23.2 26.5 L23.7 26.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tname">Horagai Bay <span class="dot">Viewer</span></span><span class="ver">v1.3.1</span></div>
   <button class="hbtn primary" id="importBtn" aria-label="ZIPインポート"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"/></svg></span><span class="zipword">ZIP</span><span class="impword">インポート</span></button>
   <button class="hbtn icononly" id="themeBtn" aria-label="テーマ切り替え"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z"/></svg></span></button>
   <button class="hbtn icononly" id="settingsBtn" aria-label="設定"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></svg></span></button>
@@ -550,7 +579,7 @@ nav.side .navbadge{top:50%;right:12px;transform:translateY(-50%)}
    DB読み込み、本体スクリプトの解析を待たずに描画する。本データの
    読み込みが終わったら本体側が同じ位置・同じ見た目で差し替える。 */
 (function(){
-  var VER="1.3.0";
+  var VER="1.3.1";
   var ICONS={"home": "M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H560v-240H400v240H160Zm320-350Z", "notifications": "M480-120q-33 0-56.5-23.5T400-200h160q0 33-23.5 56.5T480-120Zm-200-120v-40q0-17 11.5-28.5T320-320h320q17 0 28.5 11.5T680-280v40H280Zm40-120v-203q0-65 37.5-115T460-740v-20q0-8 6-14t14-6q8 0 14 6t6 14v20q65 12 102.5 62T640-563v203H320Z", "person": "M480-480q-66 0-113-47t-47-113q0-66 47-113t113-47q66 0 113 47t47 113q0 66-47 113t-113 47Zm0 360q-83 0-156-31.5T197-237q14-43 57.5-72.5T360-340h240q62 0 105.5 30.5T763-237q-54 54-127 85.5T480-120Z", "military_tech": "m480-174-74 56q-12 9-24 .5t-7-22.5l29-92-73-52q-12-8-7-22t19-14h89l28-92-142-84q-18-11-28-29t-10-41v-234q0-33 23.5-56.5T360-880h240q33 0 56.5 23.5T680-800v234q0 23-10 41t-28 29l-142 84 28 92h89q14 0 19 14t-7 22l-73 52 29 92q5 14-7 22.5t-24-.5l-74-56ZM360-800v234l80 48v-282h-80Zm240 0h-80v282l80-48v-234ZM480-647Zm-40-12Zm80 0Z", "more_horiz": "M168 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM408 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM648 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0Z", "calendar_month": "M194 -800h572a64 64 0 0 1 64 64v532a64 64 0 0 1 -64 64h-572a64 64 0 0 1 -64 -64v-532a64 64 0 0 1 64 -64ZM224 -592h512a28 28 0 0 1 28 28v330a28 28 0 0 1 -28 28h-512a28 28 0 0 1 -28 -28v-330a28 28 0 0 1 28 -28ZM324 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM636 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM256 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z", "assessment": "M286 -850h388a56 56 0 0 1 56 56v618a56 56 0 0 1 -56 56h-388a56 56 0 0 1 -56 -56v-618a56 56 0 0 1 56 -56ZM326 -784h308a30 30 0 0 1 30 30v538a30 30 0 0 1 -30 30h-308a30 30 0 0 1 -30 -30v-538a30 30 0 0 1 30 -30ZM356 -724h248v44h-248ZM356 -430h56v170h-56ZM446 -520h56v260h-56ZM536 -380h56v120h-56Z", "star": "M480 -850L569 -603L832 -594L625 -433L697 -181L480 -328L263 -181L335 -433L128 -594L391 -603Z", "sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
   var TABS=[["battle","バトル","sports_esports"],["salmon","サーモンラン","set_meal"],["analysis","分析","monitoring"],["more","その他","more_horiz"]];
   function icon(n){ var eo=(n==="more_horiz"||n==="calendar_month"||n==="assessment")?' fill-rule="evenodd"':""; return '<span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path'+eo+' d="'+ICONS[n]+'"/></svg></span>'; }
@@ -761,7 +790,7 @@ nav.side .navbadge{top:50%;right:12px;transform:translateY(-50%)}
 <input type="file" id="restoreInput" accept=".zip,application/zip" hidden>
 <script>
 "use strict";
-const APP_VERSION="1.3.0";
+const APP_VERSION="1.3.1";
 /* ================= utilities ================= */
 const $=(s,r)=> (r||document).querySelector(s);
 const $$=(s,r)=> Array.from((r||document).querySelectorAll(s));
@@ -8538,6 +8567,7 @@ function openAppInfo(){
     +'<div class="kv"><span>起動時間（今回）</span><b>'+esc(bootTimesText())+'</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.3.1</span><b>スマホでPWAとして開いたときに画面上部が霞んで見にくかった問題を修正：ステータスバーを不透明にし、ヘッダー背景と同色に統一、ステータスバー直下の余白を確保。スマホ幅ではヘッダーのロゴとタイトルを小さくして、ボタンまわりもコンパクトにした</b></div>'
     +'<div class="kv"><span>1.3.0</span><b>fa版の機能を取り込み（第3段階・最終）：分析通知（ZIPインポート正常終了後に連勝・連敗、勝率・成功率、ブキ／ステージ／ルール別の変化、得意・苦手ランキングの変動、実績達成を検出。通知履歴・未読管理・優先度・種類ごとのON/OFF・ポップアップ・通知音（初期OFF）・一時停止に対応し、履歴と設定はZIPバックアップの対象）。その他タブにホーム（直近の成績・連勝状況・最近の記録・未読通知・実績の進捗・お気に入りのカード、表示ON/OFFと並び替え編集）、実績・自己ベスト（通算勝利・最大連勝・最大キル／塗り・オカシラ討伐・危険度MAXクリア・金イクラ納品などの達成条件と進捗、自己ベスト一覧）、プロフィール（最新記録の名前・二つ名・ネームプレート・バッジ、通算成績、よく使うブキ、でんせつ評価とバンカラパワーの推移）を追加</b></div>'
     +'<div class="kv"><span>1.2.0</span><b>fa版の機能を取り込み（第2段階）：分析タブを基本／比較／詳細分析3.0／全ランキングに拡張。比較はブキ・ステージ・ルールなど最大4項目を勝率・平均キル・K/D等の指標で比べられ、条件を最大50件保存可能。詳細分析3.0は総合サマリー、連勝・連敗とその履歴・分布、曜日別・時間帯別・曜日×時間帯ヒートマップ、成績推移、調子判定、期間・件数を変えられる得意・苦手ランキング（項目タップで詳細）を追加。全ランキングはブキ・ステージ・ルール・インク色・表彰／危険度・ステージ・オカシラ・ボスシャケをカード・表表示、指標と良い順・悪い順、少数データの表示切替と基準件数変更、目次とトップへ戻るボタン付きで表示</b></div>'
     +'<div class="kv"><span>1.1.0</span><b>fa版の機能を取り込み（第1段階）：その他タブを追加し、カレンダー（バトル／サーモンラン切替・月表示・日ごとの勝敗表示・選択日の記録一覧から詳細へ）とレポート（総合／バトル／サーモンラン、期間選択、前期間比較、日別・週別・月別グラフ、CSV／PNG出力）を追加。お気に入り（詳細画面の★で登録、一覧の★ボタンで絞り込み、端末内に保存）を追加。アプリ設定にテーマのシステム連動・アクセントカラー・文字サイズ・角丸・設定初期化を追加</b></div>'
