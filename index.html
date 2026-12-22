@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="app-version" content="1.0.10">
-<script>try{var __s=JSON.parse(localStorage.getItem("horagai-bay-viewer-settings")||"null");document.documentElement.dataset.theme=(__s&&__s.theme?__s.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";}catch(e){}</script>
+<meta name="app-version" content="1.1.0">
+<script>try{var __s=JSON.parse(localStorage.getItem("horagai-bay-viewer-settings")||"null");document.documentElement.dataset.theme=(__s&&__s.theme?__s.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";if(__s){var __r=document.documentElement.style;if(/^#[0-9a-fA-F]{6}$/.test(__s.accent||"")){__r.setProperty("--accent",__s.accent);if(/^#[0-9a-fA-F]{6}$/.test(__s.accentInk||""))__r.setProperty("--accent-ink",__s.accentInk);}var __fs=parseFloat(__s.fontScale);if(__fs>=0.8&&__fs<=1.4){__r.setProperty("--fs",__fs);__r.setProperty("--rowscale",1+(__fs-1)*0.55);}var __rad=parseFloat(__s.radius);if(__rad>=0&&__rad<=32)__r.setProperty("--radius",__rad+"px");}}catch(e){}</script>
 <!-- PWA: manifest / アイコン / sw.js は index.html と同じ場所に置く前提の相対パス。
      GitHub Pagesのサブパスでもそのまま動く。Museパネル等の表示環境では
      これらが無くてもアプリ本体は通常どおり動く（ヘッダーのアイコンはインラインSVG） -->
@@ -51,7 +51,7 @@
 html,body{margin:0;padding:0}
 body{
   font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
-  background:var(--bg); color:var(--ink); font-size:15px; line-height:1.55;
+  background:var(--bg); color:var(--ink); font-size:calc(15px*var(--fs,1)); line-height:1.55;
   padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
 }
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;min-height:36px}
@@ -140,12 +140,12 @@ mark{background:var(--accent);color:#16181f;border-radius:3px;padding:0 1px}
    影もスクロール描画を重くするので境界線に置き換える。
    高さを変更したらJS側のROW_Hも合わせること。 */
 .reclist{display:block}
-.reclist>.rec{margin-bottom:10px}
+.reclist>.rec{margin-bottom:calc(10px*var(--rowscale,1))}
 .vl-spacer{display:block}
 .rec{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:13px 16px 12px;text-align:left;width:100%;display:block;contain:layout style;overflow:hidden}
-.rec.battle-rec{height:134px}
-.rec.salmon-rec{height:100px}
-.rec.salmon-rec.has-king{height:138px}
+.rec.battle-rec{height:calc(134px*var(--rowscale,1))}
+.rec.salmon-rec{height:calc(100px*var(--rowscale,1))}
+.rec.salmon-rec.has-king{height:calc(138px*var(--rowscale,1))}
 .rec:active{background:var(--card2)}
 .rec .top{display:flex;align-items:baseline;gap:8px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;line-height:1.45}
 .rec .date{font-size:12.5px;color:var(--sub);font-weight:700;flex:none}
@@ -364,11 +364,91 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
 #updateBar .ub-inner{max-width:860px;margin:0 auto;padding:9px 14px;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:800}
 #updateBar span{flex:1}
 #updateBar button{flex:none;background:var(--header);color:#fff;border-radius:999px;padding:6px 14px;font-weight:800;font-size:12.5px;min-height:34px}
+
+/* ---------- v1.1.0: お気に入り / カレンダー / レポート / 設定拡張 ---------- */
+.favstar{color:var(--gold-ink);font-weight:800;flex:none}
+.iconbtn.on{background:var(--header);color:var(--gold);border-color:var(--header)}
+.pagehead button.fav-on{color:var(--gold)}
+.chipwrap{display:flex;flex-wrap:wrap;gap:7px}
+.calhead{display:flex;align-items:center;gap:8px;margin:4px 0 10px}
+.calhead .calmonth{flex:1;text-align:center;font-weight:800;font-size:calc(17px*var(--fs,1))}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.caldow{text-align:center;font-size:12px;font-weight:800;color:var(--sub);padding:2px 0}
+.caldow.sun{color:var(--pink-ink)} .caldow.sat{color:var(--blue)}
+.calday{background:var(--card);border:1.5px solid var(--line);border-radius:12px;min-height:calc(58px*var(--fs,1));padding:5px 6px;text-align:left;display:flex;flex-direction:column;gap:1px;overflow:hidden}
+.calday.other{opacity:.35}
+.calday.today{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.calday.sel{background:var(--card2);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.calday .drow{display:flex;align-items:center;gap:4px}
+.calday .dnum{font-weight:800;font-size:calc(14px*var(--fs,1));line-height:1.2}
+.calday.sun .dnum{color:var(--pink-ink)} .calday.sat .dnum{color:var(--blue)}
+.calday .ccnt{margin-left:auto;background:var(--header);color:var(--accent);font-size:10.5px;font-weight:800;border-radius:999px;padding:0 6px;line-height:1.7}
+.calday .cres{font-size:10.5px;font-weight:800;line-height:1.35;white-space:nowrap}
+.cres.win{color:var(--win)} .cres.lose{color:var(--lose)} .cres.draw{color:var(--draw)}
+.cres.clear{color:var(--ok)} .cres.fail{color:var(--danger-ink)}
+.statbox .delta{display:block;font-size:calc(12px*var(--fs,1));font-weight:800;margin-top:2px}
+.delta.good{color:var(--ok)} .delta.bad{color:var(--danger-ink)} .delta.flat{color:var(--sub)}
+.swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.swbtn{height:54px;border-radius:14px;border:2px solid var(--line);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;gap:4px}
+.swbtn.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.trendwrap{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px}
+.trendwrap svg{width:100%;height:auto;display:block}
+@media(max-width:520px){header.top .title{font-size:calc(14px*var(--fs,1))}.searchbox{min-width:0}.btn .sortword{display:none}[data-action="sort"]{padding:9px 12px}}
+/* 文字サイズ設定（--fs）: 主要テキストを倍率で拡大縮小する */
+header.top .title{font-size:calc(17px*var(--fs,1))}
+.hbtn{font-size:calc(13px*var(--fs,1))}
+nav.bottom button{font-size:calc(11px*var(--fs,1))}
+.muted{font-size:calc(13px*var(--fs,1))}
+.small{font-size:calc(12px*var(--fs,1))}
+h2.sec{font-size:calc(16px*var(--fs,1))}
+.btn{font-size:calc(14px*var(--fs,1))}
+.chip{font-size:calc(12px*var(--fs,1))}
+.empty h3{font-size:calc(17px*var(--fs,1))}
+.countline{font-size:calc(13px*var(--fs,1))}
+.optchip{font-size:calc(13px*var(--fs,1))}
+.rec .date{font-size:calc(12.5px*var(--fs,1))}
+.rec .mode{font-size:calc(15px*var(--fs,1))}
+.rec .rule{font-size:calc(13px*var(--fs,1))}
+.rec .stage{font-size:calc(15px*var(--fs,1))}
+.rec .result{font-size:calc(16px*var(--fs,1))}
+.inklabels{font-size:calc(12px*var(--fs,1))}
+.inklabels b{font-size:calc(13px*var(--fs,1))}
+.rec .subrow{font-size:calc(13.5px*var(--fs,1))}
+.kingline{font-size:calc(13px*var(--fs,1))}
+.pagehead .ptitle{font-size:calc(15px*var(--fs,1))}
+.sheethead h3{font-size:calc(16px*var(--fs,1))}
+.modalbox h3{font-size:calc(17px*var(--fs,1))}
+.stagehero .meta .stname{font-size:calc(19px*var(--fs,1))}
+.bigresult .score{font-size:calc(16px*var(--fs,1))}
+.prow .pname .nm{font-size:calc(14.5px*var(--fs,1))}
+.prow .pname .by{font-size:calc(11.5px*var(--fs,1))}
+.prow .stats{font-size:calc(12.5px*var(--fs,1))}
+.prow .stats b{font-size:calc(14px*var(--fs,1))}
+.prow .stats span{font-size:calc(10px*var(--fs,1))}
+.sprow .grow .nm{font-size:calc(14.5px*var(--fs,1))}
+.sprow .weapons .witem{font-size:calc(12px*var(--fs,1))}
+.wavecard .whead .wno{font-size:calc(16px*var(--fs,1))}
+.bosscard{font-size:calc(13px*var(--fs,1))}
+.bosscard .cnt{font-size:calc(17px*var(--fs,1))}
+.gearcard .gslot{font-size:calc(12.5px*var(--fs,1))}
+.gearcard .gname{font-size:calc(13.5px*var(--fs,1))}
+.gearcard .gbrand{font-size:calc(12px*var(--fs,1))}
+.power .pname{font-size:calc(12px*var(--fs,1))}
+.statbox b{font-size:calc(20px*var(--fs,1))}
+.statbox span{font-size:calc(11px*var(--fs,1))}
+.barrow{font-size:calc(13.5px*var(--fs,1))}
+.menuitem{font-size:calc(15.5px*var(--fs,1))}
+.setrow .grow .d{font-size:calc(12.5px*var(--fs,1))}
+.kv{font-size:calc(14px*var(--fs,1))}
+.warnbox{font-size:calc(13px*var(--fs,1))}
+#toast{font-size:calc(13.5px*var(--fs,1))}
+.errlist{font-size:calc(12.5px*var(--fs,1))}
+.teamhead{font-size:calc(15px*var(--fs,1))}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="title"><svg class="appicon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="appiconBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#0b0e20"/></linearGradient><clipPath id="appiconClip"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#appiconClip)"><rect width="48" height="48" fill="url(#appiconBg)"/><circle cx="16" cy="24" r="12.5" fill="#12d6c0"/><circle cx="13" cy="12.5" r="3" fill="#12d6c0"/><circle cx="8" cy="33" r="2.6" fill="#12d6c0"/><circle cx="29" cy="16" r="9.5" fill="#f2d13d"/><circle cx="25" cy="8" r="2.4" fill="#f2d13d"/><circle cx="36" cy="12" r="1.8" fill="#f2d13d"/><circle cx="32.5" cy="30" r="12.5" fill="#ef4b8b"/><circle cx="43" cy="33" r="3" fill="#ef4b8b"/><circle cx="40" cy="21" r="2.2" fill="#ef4b8b"/><path d="M12.8 22.5 L12.8 27.0 L14.5 31.0 L17.5 34.0 L21.3 35.6 L25.3 35.5 L28.9 34.0 L31.6 31.3 L32.9 27.9 L32.9 24.3 L31.5 21.2 L29.1 18.9 L26.1 17.7 L23.0 17.8 L20.3 19.0 L18.3 21.1 L17.3 23.7 L17.5 26.4 L18.5 28.6 L20.3 30.3 L22.5 31.0 L24.7 30.9 L26.6 29.9 L27.8 28.4 L28.4 26.7 L28.2 24.9 L27.4 23.5 L26.2 22.6 L24.9 22.3 L23.6 22.5 L22.6 23.1 L22.0 24.0 L21.9 24.9 L22.1 25.7 L22.6 26.3 L23.2 26.5 L23.7 26.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tname">Horagai Bay <span class="dot">Viewer</span></span><span class="ver">v1.0.10</span></div>
+  <div class="title"><svg class="appicon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="appiconBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#0b0e20"/></linearGradient><clipPath id="appiconClip"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#appiconClip)"><rect width="48" height="48" fill="url(#appiconBg)"/><circle cx="16" cy="24" r="12.5" fill="#12d6c0"/><circle cx="13" cy="12.5" r="3" fill="#12d6c0"/><circle cx="8" cy="33" r="2.6" fill="#12d6c0"/><circle cx="29" cy="16" r="9.5" fill="#f2d13d"/><circle cx="25" cy="8" r="2.4" fill="#f2d13d"/><circle cx="36" cy="12" r="1.8" fill="#f2d13d"/><circle cx="32.5" cy="30" r="12.5" fill="#ef4b8b"/><circle cx="43" cy="33" r="3" fill="#ef4b8b"/><circle cx="40" cy="21" r="2.2" fill="#ef4b8b"/><path d="M12.8 22.5 L12.8 27.0 L14.5 31.0 L17.5 34.0 L21.3 35.6 L25.3 35.5 L28.9 34.0 L31.6 31.3 L32.9 27.9 L32.9 24.3 L31.5 21.2 L29.1 18.9 L26.1 17.7 L23.0 17.8 L20.3 19.0 L18.3 21.1 L17.3 23.7 L17.5 26.4 L18.5 28.6 L20.3 30.3 L22.5 31.0 L24.7 30.9 L26.6 29.9 L27.8 28.4 L28.4 26.7 L28.2 24.9 L27.4 23.5 L26.2 22.6 L24.9 22.3 L23.6 22.5 L22.6 23.1 L22.0 24.0 L21.9 24.9 L22.1 25.7 L22.6 26.3 L23.2 26.5 L23.7 26.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tname">Horagai Bay <span class="dot">Viewer</span></span><span class="ver">v1.1.0</span></div>
   <button class="hbtn primary" id="importBtn" aria-label="ZIPインポート"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"/></svg></span><span class="zipword">ZIP</span><span class="impword">インポート</span></button>
   <button class="hbtn icononly" id="themeBtn" aria-label="テーマ切り替え"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z"/></svg></span></button>
   <button class="hbtn icononly" id="settingsBtn" aria-label="設定"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></svg></span></button>
@@ -387,18 +467,18 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
    DB読み込み、本体スクリプトの解析を待たずに描画する。本データの
    読み込みが終わったら本体側が同じ位置・同じ見た目で差し替える。 */
 (function(){
-  var VER="1.0.10";
-  var ICONS={"sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
-  var TABS=[["battle","バトル","sports_esports"],["salmon","サーモンラン","set_meal"],["analysis","分析","monitoring"]];
-  function icon(n){ return '<span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="'+ICONS[n]+'"/></svg></span>'; }
+  var VER="1.1.0";
+  var ICONS={"more_horiz": "M168 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM408 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM648 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0Z", "calendar_month": "M194 -800h572a64 64 0 0 1 64 64v532a64 64 0 0 1 -64 64h-572a64 64 0 0 1 -64 -64v-532a64 64 0 0 1 64 -64ZM224 -592h512a28 28 0 0 1 28 28v330a28 28 0 0 1 -28 28h-512a28 28 0 0 1 -28 -28v-330a28 28 0 0 1 28 -28ZM324 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM636 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM256 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z", "assessment": "M286 -850h388a56 56 0 0 1 56 56v618a56 56 0 0 1 -56 56h-388a56 56 0 0 1 -56 -56v-618a56 56 0 0 1 56 -56ZM326 -784h308a30 30 0 0 1 30 30v538a30 30 0 0 1 -30 30h-308a30 30 0 0 1 -30 -30v-538a30 30 0 0 1 30 -30ZM356 -724h248v44h-248ZM356 -430h56v170h-56ZM446 -520h56v260h-56ZM536 -380h56v120h-56Z", "star": "M480 -850L569 -603L832 -594L625 -433L697 -181L480 -328L263 -181L335 -433L128 -594L391 -603Z", "sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
+  var TABS=[["battle","バトル","sports_esports"],["salmon","サーモンラン","set_meal"],["analysis","分析","monitoring"],["more","その他","more_horiz"]];
+  function icon(n){ var eo=(n==="more_horiz"||n==="calendar_month"||n==="assessment")?' fill-rule="evenodd"':""; return '<span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path'+eo+' d="'+ICONS[n]+'"/></svg></span>'; }
   function esc(t){ return String(t==null?"":t).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   var cache=null, tab="battle";
   try{
     var st=JSON.parse(localStorage.getItem("horagai-bay-viewer-settings")||"null");
-    if(st&&["battle","salmon","analysis"].indexOf(st.tab)>=0) tab=st.tab;
+    if(st&&["battle","salmon","analysis","more"].indexOf(st.tab)>=0) tab=st.tab;
     cache=JSON.parse(localStorage.getItem("horagai-bay-viewer-firstpaint")||"null");
     if(cache&&cache.v!==1) cache=null;
-    if(cache&&["battle","salmon","analysis"].indexOf(cache.tab)>=0) tab=cache.tab;
+    if(cache&&["battle","salmon","analysis","more"].indexOf(cache.tab)>=0) tab=cache.tab;
   }catch(e){ cache=null; }
   function teamBar(d){
     var teams=d.teams||[];
@@ -429,7 +509,7 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
     var d=c.data||{};
     var res=d.judgement?'<span class="result '+esc(d.judgement)+'">'+esc(d.judgement)+"</span>":"";
     return '<button class="rec battle-rec" data-open="'+esc(c.id)+'">'
-      +'<span class="top"><span class="date">'+esc(c.ds)+"</span>"+res+"</span>"
+      +'<span class="top"><span class="date">'+esc(c.ds)+"</span>"+(c.fav?'<span class="favstar">★</span>':"")+res+"</span>"
       +'<span class="top" style="margin-top:2px"><span class="mode">'+esc(d.mode)+"</span>"
       +(d.event?'<span class="chip">'+esc(d.event)+"</span>":"")+"</span>"
       +'<span class="top" style="margin-top:2px"><span class="rule">'+esc(d.rule)+'</span><span class="rule">'+esc(d.stage)+"</span></span>"
@@ -441,7 +521,7 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
     var king=d.king?'<span class="kingline">'+icon("crown")+"オカシラシャケ："+esc(d.king.name)
       +(d.king.result===true?' <span class="result clear">成功</span>':d.king.result===false?' <span class="result fail">失敗</span>':"")+"</span>":"";
     return '<button class="rec salmon-rec'+(d.king?" has-king":"")+'" data-open="'+esc(c.id)+'">'
-      +'<span class="top"><span class="date">'+esc(c.ds)+"</span>"
+      +'<span class="top"><span class="date">'+esc(c.ds)+"</span>"+(c.fav?'<span class="favstar">★</span>':"")
       +(d.danger!=null?'<span class="danger-pct">'+esc(d.danger)+"%</span>":"")
       +(d.salmonKind&&d.salmonKind!=="通常バイト"?'<span class="chip" style="margin-left:auto">'+esc(d.salmonKind)+"</span>":"")
       +"</span>"
@@ -454,6 +534,16 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
       +"</span>"+king+"</button>";
   }
   function renderTab(t){
+    if(t==="more"){
+      var items=[["calendar_month","カレンダー","日付ごとの記録を見る","calendar"],
+        ["assessment","レポート","期間集計・前期間比較・書き出し","report"],
+        ["star","お気に入り（バトル）","★を付けたバトル記録","fav-battle"],
+        ["star","お気に入り（サーモンラン）","★を付けたサーモンラン記録","fav-salmon"]];
+      return items.map(function(i){
+        return '<button class="menuitem" data-more="'+i[3]+'">'+icon(i[0])
+          +'<span class="grow">'+i[1]+'<br><span class="muted small" style="font-weight:500">'+i[2]+"</span></span></button>";
+      }).join("");
+    }
     if(!cache) return null;
     if(t==="analysis"){
       var a=cache.analysis;
@@ -470,7 +560,7 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
     var toolbar='<div class="toolbar"><label class="searchbox">'+icon("search")
       +'<input class="search-input" type="search" placeholder="'+(t==="battle"?"プレイヤー名・ブキ・ステージなど":"キーワードで検索")+'" value=""></label>'
       +'<button class="iconbtn" data-action="filter" aria-label="絞り込み">'+icon("tune")+"</button>"
-      +'<button class="btn" data-action="sort">'+icon("swap_vert")+"新しい順</button></div>";
+      +'<button class="btn" data-action="sort" aria-label="並び替え">'+icon("swap_vert")+'<span class="sortword">新しい順</span></button></div>';
     if(total===0){
       return toolbar+'<div class="list-results"><div class="empty">'+icon(t==="battle"?"sports_esports":"set_meal")
         +"<h3>"+(t==="battle"?"バトル記録がまだありません":"サーモンラン記録がまだありません")+"</h3>"
@@ -584,16 +674,17 @@ header.top .ver{font-size:11px;font-weight:700;color:#9aa3b8;margin-left:5px;whi
 <input type="file" id="restoreInput" accept=".zip,application/zip" hidden>
 <script>
 "use strict";
-const APP_VERSION="1.0.10";
+const APP_VERSION="1.1.0";
 /* ================= utilities ================= */
 const $=(s,r)=> (r||document).querySelector(s);
 const $$=(s,r)=> Array.from((r||document).querySelectorAll(s));
 const ESC_RE=/[&<>"']/;
 const esc=s=>{ const t=String(s==null?"":s); return ESC_RE.test(t)? t.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])) : t; };
-const ICON_PATHS={"fullscreen_exit": "M240-240h-80q-17 0-28.5-11.5T120-280q0-17 11.5-28.5T160-320h120q17 0 28.5 11.5T320-280v120q0 17-11.5 28.5T280-120q-17 0-28.5-11.5T240-160v-80Zm480 0v80q0 17-11.5 28.5T680-120q-17 0-28.5-11.5T640-160v-120q0-17 11.5-28.5T680-320h120q17 0 28.5 11.5T840-280q0 17-11.5 28.5T800-240h-80ZM240-720v-80q0-17 11.5-28.5T280-840q17 0 28.5 11.5T320-800v120q0 17-11.5 28.5T280-640H160q-17 0-28.5-11.5T120-680q0-17 11.5-28.5T160-720h80Zm480 0h80q17 0 28.5 11.5T840-680q0 17-11.5 28.5T800-640H680q-17 0-28.5-11.5T640-680v-120q0-17 11.5-28.5T680-840q17 0 28.5 11.5T720-800v80Z", "fullscreen": "M200-200h80q17 0 28.5 11.5T320-160q0 17-11.5 28.5T280-120H160q-17 0-28.5-11.5T120-160v-120q0-17 11.5-28.5T160-320q17 0 28.5 11.5T200-280v80Zm560 0v-80q0-17 11.5-28.5T800-320q17 0 28.5 11.5T840-280v120q0 17-11.5 28.5T800-120H680q-17 0-28.5-11.5T640-160q0-17 11.5-28.5T680-200h80ZM200-760v80q0 17-11.5 28.5T160-640q-17 0-28.5-11.5T120-680v-120q0-17 11.5-28.5T160-840h120q17 0 28.5 11.5T320-800q0 17-11.5 28.5T280-760h-80Zm560 0h-80q-17 0-28.5-11.5T640-800q0-17 11.5-28.5T680-840h120q17 0 28.5 11.5T840-800v120q0 17-11.5 28.5T800-640q-17 0-28.5-11.5T760-680v-80Z", "download": "M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z", "content_copy": "M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-520q0-17 11.5-28.5T160-720q17 0 28.5 11.5T200-680v520h400q17 0 28.5 11.5T640-120q0 17-11.5 28.5T600-80H200Zm160-240v-480 480Z", "info": "M508.5-291.5Q520-303 520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280q17 0 28.5-11.5Zm0-320Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z", "database": "M480-120q-151 0-255.5-46.5T120-280v-400q0-66 105.5-113T480-840q149 0 254.5 47T840-680v400q0 67-104.5 113.5T480-120Zm0-479q89 0 179-25.5T760-679q-11-29-100.5-55T480-760q-91 0-178.5 25.5T200-679q14 30 101.5 55T480-599Zm0 199q42 0 81-4t74.5-11.5q35.5-7.5 67-18.5t57.5-25v-120q-26 14-57.5 25t-67 18.5Q600-528 561-524t-81 4q-42 0-82-4t-75.5-11.5Q287-543 256-554t-56-25v120q25 14 56 25t66.5 18.5Q358-408 398-404t82 4Zm0 200q46 0 93.5-7t87.5-18.5q40-11.5 67-26t32-29.5v-98q-26 14-57.5 25t-67 18.5Q600-328 561-324t-81 4q-42 0-82-4t-75.5-11.5Q287-343 256-354t-56-25v99q5 15 31.5 29t66.5 25.5q40 11.5 88 18.5t94 7Z", "image_not_supported": "M200-120q-33 0-56.5-23.5T120-200v-527l-64-65q-11-11-11.5-27.5T56-848q11-11 28-11t28 11l736 736q12 12 11.5 28T847-56q-12 11-28 11.5T791-56l-64-64H200Zm0-80h447l-80-80H280q-12 0-18-11t2-21l80-106q6-8 16-8t16 8l64 87 34-42-274-274v447Zm640-560v432q0 20-12.5 30T800-288q-15 0-27.5-10.5T760-329v-431H320q-20 0-30-12.5T280-800q0-15 10-27.5t30-12.5h440q33 0 56.5 23.5T840-760ZM539-534ZM424-423Z", "unarchive": "M508.5-264.5Q520-276 520-293v-128l36 36q11 11 28 11t28-11q11-11 11-28t-11-28L508-544q-12-12-28-12t-28 12L348-441q-11 11-11 28t11 28q11 11 28 11t28-11l36-36v128q0 17 11.5 28.5T480-253q17 0 28.5-11.5ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z", "archive": "M451.5-548.5Q440-537 440-520v128l-36-36q-11-11-28-11t-28 11q-11 11-11 28t11 28l104 104q12 12 28 12t28-12l104-104q11-11 11-28t-11-28q-11-11-28-11t-28 11l-36 36v-128q0-17-11.5-28.5T480-560q-17 0-28.5 11.5ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z", "ios_share": "M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h80q17 0 28.5 11.5T360-600q0 17-11.5 28.5T320-560h-80v400h480v-400h-80q-17 0-28.5-11.5T600-600q0-17 11.5-28.5T640-640h80q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm211.5-251.5Q440-343 440-360v-407l-36 36q-12 12-28 11.5T348-732q-11-12-11.5-28t11.5-28l104-104q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l104 104q11 11 11 27.5T612-732q-12 12-28.5 12T555-732l-35-35v407q0 17-11.5 28.5T480-320q-17 0-28.5-11.5Z", "date_range": "M291.5-411.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5Zm160 0Q440-423 440-440t11.5-28.5Q463-480 480-480t28.5 11.5Q520-457 520-440t-11.5 28.5Q497-400 480-400t-28.5-11.5Zm160 0Q600-423 600-440t11.5-28.5Q623-480 640-480t28.5 11.5Q680-457 680-440t-11.5 28.5Q657-400 640-400t-28.5-11.5ZM200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-40q0-17 11.5-28.5T280-880q17 0 28.5 11.5T320-840v40h320v-40q0-17 11.5-28.5T680-880q17 0 28.5 11.5T720-840v40h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "military_tech": "m480-174-74 56q-12 9-24 .5t-7-22.5l29-92-73-52q-12-8-7-22t19-14h89l28-92-142-84q-18-11-28-29t-10-41v-234q0-33 23.5-56.5T360-880h240q33 0 56.5 23.5T680-800v234q0 23-10 41t-28 29l-142 84 28 92h89q14 0 19 14t-7 22l-73 52 29 92q5 14-7 22.5t-24-.5l-74-56ZM360-800v234l80 48v-282h-80Zm240 0h-80v282l80-48v-234ZM480-647Zm-40-12Zm80 0Z", "image": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0 0v-560 560Zm80-80h400q12 0 18-11t-2-21L586-459q-6-8-16-8t-16 8L450-320l-74-99q-6-8-16-8t-16 8l-80 107q-8 10-2 21t18 11Z", "broken_image": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm40-337 132-132q12-12 28-12t28 12l132 132 132-132q12-12 28-12t28 12l12 12v-183H200v263l40 40Zm-40 257h560v-264l-40-40-132 132q-12 12-28 12t-28-12L400-504 268-372q-12 12-28 12t-28-12l-12-12v184Zm0 0v-264 80-376 560Z", "delete_forever": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520Zm-400 0v520-520Zm200 316 76 76q11 11 28 11t28-11q11-11 11-28t-11-28l-76-76 76-76q11-11 11-28t-11-28q-11-11-28-11t-28 11l-76 76-76-76q-11-11-28-11t-28 11q-11 11-11 28t11 28l76 76-76 76q-11 11-11 28t11 28q11 11 28 11t28-11l76-76Z", "restore_from_trash": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520Zm-400 0v520-520Zm160 234v126q0 17 11.5 28.5T480-320q17 0 28.5-11.5T520-360v-126l36 35q11 11 27.5 11t28.5-12q11-11 11-28t-11-28L508-612q-12-12-28-12t-28 12L348-508q-11 11-11.5 27.5T348-452q11 11 27.5 11.5T404-451l36-35Z", "data_object": "M600-160q-17 0-28.5-11.5T560-200q0-17 11.5-28.5T600-240h80q17 0 28.5-11.5T720-280v-80q0-38 22-69t58-44v-14q-36-13-58-44t-22-69v-80q0-17-11.5-28.5T680-720h-80q-17 0-28.5-11.5T560-760q0-17 11.5-28.5T600-800h80q50 0 85 35t35 85v80q0 17 11.5 28.5T840-560t28.5 11.5Q880-537 880-520v80q0 17-11.5 28.5T840-400t-28.5 11.5Q800-377 800-360v80q0 50-35 85t-85 35h-80Zm-320 0q-50 0-85-35t-35-85v-80q0-17-11.5-28.5T120-400t-28.5-11.5Q80-423 80-440v-80q0-17 11.5-28.5T120-560t28.5-11.5Q160-583 160-600v-80q0-50 35-85t85-35h80q17 0 28.5 11.5T400-760q0 17-11.5 28.5T360-720h-80q-17 0-28.5 11.5T240-680v80q0 38-22 69t-58 44v14q36 13 58 44t22 69v80q0 17 11.5 28.5T280-240h80q17 0 28.5 11.5T400-200q0 17-11.5 28.5T360-160h-80Z", "delete": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM428.5-291.5Q440-303 440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280q17 0 28.5-11.5Zm160 0Q600-303 600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280q17 0 28.5-11.5ZM280-720v520-520Z", "chevron_right": "M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z", "chevron_left": "m432-480 156 156q11 11 11 28t-11 28q-11 11-28 11t-28-11L348-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l184-184q11-11 28-11t28 11q11 11 11 28t-11 28L432-480Z", "arrow_back": "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z", "expand_less": "M480-529 324-373q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-529Z", "expand_more": "M465-364.5q-7-2.5-13-8.5L268-557q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-373q-6 6-13 8.5t-15 2.5q-8 0-15-2.5Z", "close": "M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z", "hourglass_top": "M320-160h320v-120q0-66-47-113t-113-47q-66 0-113 47t-47 113v120ZM200-80q-17 0-28.5-11.5T160-120q0-17 11.5-28.5T200-160h40v-120q0-61 28.5-114.5T348-480q-51-32-79.5-85.5T240-680v-120h-40q-17 0-28.5-11.5T160-840q0-17 11.5-28.5T200-880h560q17 0 28.5 11.5T800-840q0 17-11.5 28.5T760-800h-40v120q0 61-28.5 114.5T612-480q51 32 79.5 85.5T720-280v120h40q17 0 28.5 11.5T800-120q0 17-11.5 28.5T760-80H200Z", "search_off": "m280-252 56 57q6 6 14 6t14-6q6-6 6-14.5t-6-14.5l-56-56 57-57q6-6 6-14t-6-14q-6-6-14-6t-14 6l-57 57-57-57q-6-6-14-6t-14 6q-6 6-6 14t6 14l57 57-57 57q-6 6-6 14t6 14q6 6 14 6t14-6l57-57ZM138.5-138.5Q80-197 80-280t58.5-141.5Q197-480 280-480t141.5 58.5Q480-363 480-280t-58.5 141.5Q363-80 280-80t-141.5-58.5ZM568-376q-12-13-25.5-26.5T516-428q38-24 61-64t23-88q0-75-52.5-127.5T420-760q-75 0-127.5 52.5T240-580q0 6 .5 11.5T242-557q-18 2-39.5 8T164-535q-2-11-3-22t-1-23q0-109 75.5-184.5T420-840q109 0 184.5 75.5T680-580q0 43-13.5 81.5T629-428l223 224q11 11 11.5 27.5T852-148q-11 11-28 11t-28-11L568-376Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "settings": "M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z", "light_mode": "M565-395q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35Zm-226.5 56.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM80-440q-17 0-28.5-11.5T40-480q0-17 11.5-28.5T80-520h80q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440H80Zm720 0q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520h80q17 0 28.5 11.5T920-480q0 17-11.5 28.5T880-440h-80ZM451.5-771.5Q440-783 440-800v-80q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v80q0 17-11.5 28.5T480-760q-17 0-28.5-11.5Zm0 720Q440-63 440-80v-80q0-17 11.5-28.5T480-200q17 0 28.5 11.5T520-160v80q0 17-11.5 28.5T480-40q-17 0-28.5-11.5ZM226-678l-43-42q-12-11-11.5-28t11.5-29q12-12 29-12t28 12l42 43q11 12 11 28t-11 28q-11 12-27.5 11.5T226-678Zm494 495-42-43q-11-12-11-28.5t11-27.5q11-12 27.5-11.5T734-282l43 42q12 11 11.5 28T777-183q-12 12-29 12t-28-12Zm-42-495q-12-11-11.5-27.5T678-734l42-43q11-12 28-11.5t29 11.5q12 12 12 29t-12 28l-43 42q-12 11-28 11t-28-11ZM183-183q-12-12-12-29t12-28l43-42q12-11 28.5-11t27.5 11q12 11 11.5 27.5T282-226l-42 43q-11 12-28 11.5T183-183Zm297-297Z", "dark_mode": "M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
+const ICON_PATHS={"star": "M480 -850L569 -603L832 -594L625 -433L697 -181L480 -328L263 -181L335 -433L128 -594L391 -603Z", "star_border": "M480 -850L569 -603L832 -594L625 -433L697 -181L480 -328L263 -181L335 -433L128 -594L391 -603ZM480 -754L546 -571L740 -565L587 -445L641 -258L480 -368L319 -258L373 -445L220 -565L414 -571Z", "calendar_month": "M194 -800h572a64 64 0 0 1 64 64v532a64 64 0 0 1 -64 64h-572a64 64 0 0 1 -64 -64v-532a64 64 0 0 1 64 -64ZM224 -592h512a28 28 0 0 1 28 28v330a28 28 0 0 1 -28 28h-512a28 28 0 0 1 -28 -28v-330a28 28 0 0 1 28 -28ZM324 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM636 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM256 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z", "assessment": "M286 -850h388a56 56 0 0 1 56 56v618a56 56 0 0 1 -56 56h-388a56 56 0 0 1 -56 -56v-618a56 56 0 0 1 56 -56ZM326 -784h308a30 30 0 0 1 30 30v538a30 30 0 0 1 -30 30h-308a30 30 0 0 1 -30 -30v-538a30 30 0 0 1 30 -30ZM356 -724h248v44h-248ZM356 -430h56v170h-56ZM446 -520h56v260h-56ZM536 -380h56v120h-56Z", "more_horiz": "M168 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM408 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM648 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0Z", "fullscreen_exit": "M240-240h-80q-17 0-28.5-11.5T120-280q0-17 11.5-28.5T160-320h120q17 0 28.5 11.5T320-280v120q0 17-11.5 28.5T280-120q-17 0-28.5-11.5T240-160v-80Zm480 0v80q0 17-11.5 28.5T680-120q-17 0-28.5-11.5T640-160v-120q0-17 11.5-28.5T680-320h120q17 0 28.5 11.5T840-280q0 17-11.5 28.5T800-240h-80ZM240-720v-80q0-17 11.5-28.5T280-840q17 0 28.5 11.5T320-800v120q0 17-11.5 28.5T280-640H160q-17 0-28.5-11.5T120-680q0-17 11.5-28.5T160-720h80Zm480 0h80q17 0 28.5 11.5T840-680q0 17-11.5 28.5T800-640H680q-17 0-28.5-11.5T640-680v-120q0-17 11.5-28.5T680-840q17 0 28.5 11.5T720-800v80Z", "fullscreen": "M200-200h80q17 0 28.5 11.5T320-160q0 17-11.5 28.5T280-120H160q-17 0-28.5-11.5T120-160v-120q0-17 11.5-28.5T160-320q17 0 28.5 11.5T200-280v80Zm560 0v-80q0-17 11.5-28.5T800-320q17 0 28.5 11.5T840-280v120q0 17-11.5 28.5T800-120H680q-17 0-28.5-11.5T640-160q0-17 11.5-28.5T680-200h80ZM200-760v80q0 17-11.5 28.5T160-640q-17 0-28.5-11.5T120-680v-120q0-17 11.5-28.5T160-840h120q17 0 28.5 11.5T320-800q0 17-11.5 28.5T280-760h-80Zm560 0h-80q-17 0-28.5-11.5T640-800q0-17 11.5-28.5T680-840h120q17 0 28.5 11.5T840-800v120q0 17-11.5 28.5T800-640q-17 0-28.5-11.5T760-680v-80Z", "download": "M465-339.5q-7-2.5-13-8.5L308-492q-12-12-11.5-28t11.5-28q12-12 28.5-12.5T365-549l75 75v-286q0-17 11.5-28.5T480-800q17 0 28.5 11.5T520-760v286l75-75q12-12 28.5-11.5T652-548q11 12 11.5 28T652-492L508-348q-6 6-13 8.5t-15 2.5q-8 0-15-2.5ZM240-160q-33 0-56.5-23.5T160-240v-80q0-17 11.5-28.5T200-360q17 0 28.5 11.5T240-320v80h480v-80q0-17 11.5-28.5T760-360q17 0 28.5 11.5T800-320v80q0 33-23.5 56.5T720-160H240Z", "content_copy": "M360-240q-33 0-56.5-23.5T280-320v-480q0-33 23.5-56.5T360-880h360q33 0 56.5 23.5T800-800v480q0 33-23.5 56.5T720-240H360Zm0-80h360v-480H360v480ZM200-80q-33 0-56.5-23.5T120-160v-520q0-17 11.5-28.5T160-720q17 0 28.5 11.5T200-680v520h400q17 0 28.5 11.5T640-120q0 17-11.5 28.5T600-80H200Zm160-240v-480 480Z", "info": "M508.5-291.5Q520-303 520-320v-160q0-17-11.5-28.5T480-520q-17 0-28.5 11.5T440-480v160q0 17 11.5 28.5T480-280q17 0 28.5-11.5Zm0-320Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z", "database": "M480-120q-151 0-255.5-46.5T120-280v-400q0-66 105.5-113T480-840q149 0 254.5 47T840-680v400q0 67-104.5 113.5T480-120Zm0-479q89 0 179-25.5T760-679q-11-29-100.5-55T480-760q-91 0-178.5 25.5T200-679q14 30 101.5 55T480-599Zm0 199q42 0 81-4t74.5-11.5q35.5-7.5 67-18.5t57.5-25v-120q-26 14-57.5 25t-67 18.5Q600-528 561-524t-81 4q-42 0-82-4t-75.5-11.5Q287-543 256-554t-56-25v120q25 14 56 25t66.5 18.5Q358-408 398-404t82 4Zm0 200q46 0 93.5-7t87.5-18.5q40-11.5 67-26t32-29.5v-98q-26 14-57.5 25t-67 18.5Q600-328 561-324t-81 4q-42 0-82-4t-75.5-11.5Q287-343 256-354t-56-25v99q5 15 31.5 29t66.5 25.5q40 11.5 88 18.5t94 7Z", "image_not_supported": "M200-120q-33 0-56.5-23.5T120-200v-527l-64-65q-11-11-11.5-27.5T56-848q11-11 28-11t28 11l736 736q12 12 11.5 28T847-56q-12 11-28 11.5T791-56l-64-64H200Zm0-80h447l-80-80H280q-12 0-18-11t2-21l80-106q6-8 16-8t16 8l64 87 34-42-274-274v447Zm640-560v432q0 20-12.5 30T800-288q-15 0-27.5-10.5T760-329v-431H320q-20 0-30-12.5T280-800q0-15 10-27.5t30-12.5h440q33 0 56.5 23.5T840-760ZM539-534ZM424-423Z", "unarchive": "M508.5-264.5Q520-276 520-293v-128l36 36q11 11 28 11t28-11q11-11 11-28t-11-28L508-544q-12-12-28-12t-28 12L348-441q-11 11-11 28t11 28q11 11 28 11t28-11l36-36v128q0 17 11.5 28.5T480-253q17 0 28.5-11.5ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z", "archive": "M451.5-548.5Q440-537 440-520v128l-36-36q-11-11-28-11t-28 11q-11 11-11 28t11 28l104 104q12 12 28 12t28-12l104-104q11-11 11-28t-11-28q-11-11-28-11t-28 11l-36 36v-128q0-17-11.5-28.5T480-560q-17 0-28.5 11.5ZM200-640v440h560v-440H200Zm0 520q-33 0-56.5-23.5T120-200v-499q0-14 4.5-27t13.5-24l50-61q11-14 27.5-21.5T250-840h460q18 0 34.5 7.5T772-811l50 61q9 11 13.5 24t4.5 27v499q0 33-23.5 56.5T760-120H200Zm16-600h528l-34-40H250l-34 40Zm264 300Z", "ios_share": "M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h80q17 0 28.5 11.5T360-600q0 17-11.5 28.5T320-560h-80v400h480v-400h-80q-17 0-28.5-11.5T600-600q0-17 11.5-28.5T640-640h80q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm211.5-251.5Q440-343 440-360v-407l-36 36q-12 12-28 11.5T348-732q-11-12-11.5-28t11.5-28l104-104q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l104 104q11 11 11 27.5T612-732q-12 12-28.5 12T555-732l-35-35v407q0 17-11.5 28.5T480-320q-17 0-28.5-11.5Z", "date_range": "M291.5-411.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5Zm160 0Q440-423 440-440t11.5-28.5Q463-480 480-480t28.5 11.5Q520-457 520-440t-11.5 28.5Q497-400 480-400t-28.5-11.5Zm160 0Q600-423 600-440t11.5-28.5Q623-480 640-480t28.5 11.5Q680-457 680-440t-11.5 28.5Q657-400 640-400t-28.5-11.5ZM200-80q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-40q0-17 11.5-28.5T280-880q17 0 28.5 11.5T320-840v40h320v-40q0-17 11.5-28.5T680-880q17 0 28.5 11.5T720-840v40h40q33 0 56.5 23.5T840-720v560q0 33-23.5 56.5T760-80H200Zm0-80h560v-400H200v400Zm0-480h560v-80H200v80Zm0 0v-80 80Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "military_tech": "m480-174-74 56q-12 9-24 .5t-7-22.5l29-92-73-52q-12-8-7-22t19-14h89l28-92-142-84q-18-11-28-29t-10-41v-234q0-33 23.5-56.5T360-880h240q33 0 56.5 23.5T680-800v234q0 23-10 41t-28 29l-142 84 28 92h89q14 0 19 14t-7 22l-73 52 29 92q5 14-7 22.5t-24-.5l-74-56ZM360-800v234l80 48v-282h-80Zm240 0h-80v282l80-48v-234ZM480-647Zm-40-12Zm80 0Z", "image": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0 0v-560 560Zm80-80h400q12 0 18-11t-2-21L586-459q-6-8-16-8t-16 8L450-320l-74-99q-6-8-16-8t-16 8l-80 107q-8 10-2 21t18 11Z", "broken_image": "M200-120q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm40-337 132-132q12-12 28-12t28 12l132 132 132-132q12-12 28-12t28 12l12 12v-183H200v263l40 40Zm-40 257h560v-264l-40-40-132 132q-12 12-28 12t-28-12L400-504 268-372q-12 12-28 12t-28-12l-12-12v184Zm0 0v-264 80-376 560Z", "delete_forever": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520Zm-400 0v520-520Zm200 316 76 76q11 11 28 11t28-11q11-11 11-28t-11-28l-76-76 76-76q11-11 11-28t-11-28q-11-11-28-11t-28 11l-76 76-76-76q-11-11-28-11t-28 11q-11 11-11 28t11 28l76 76-76 76q-11 11-11 28t11 28q11 11 28 11t28-11l76-76Z", "restore_from_trash": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520Zm-400 0v520-520Zm160 234v126q0 17 11.5 28.5T480-320q17 0 28.5-11.5T520-360v-126l36 35q11 11 27.5 11t28.5-12q11-11 11-28t-11-28L508-612q-12-12-28-12t-28 12L348-508q-11 11-11.5 27.5T348-452q11 11 27.5 11.5T404-451l36-35Z", "data_object": "M600-160q-17 0-28.5-11.5T560-200q0-17 11.5-28.5T600-240h80q17 0 28.5-11.5T720-280v-80q0-38 22-69t58-44v-14q-36-13-58-44t-22-69v-80q0-17-11.5-28.5T680-720h-80q-17 0-28.5-11.5T560-760q0-17 11.5-28.5T600-800h80q50 0 85 35t35 85v80q0 17 11.5 28.5T840-560t28.5 11.5Q880-537 880-520v80q0 17-11.5 28.5T840-400t-28.5 11.5Q800-377 800-360v80q0 50-35 85t-85 35h-80Zm-320 0q-50 0-85-35t-35-85v-80q0-17-11.5-28.5T120-400t-28.5-11.5Q80-423 80-440v-80q0-17 11.5-28.5T120-560t28.5-11.5Q160-583 160-600v-80q0-50 35-85t85-35h80q17 0 28.5 11.5T400-760q0 17-11.5 28.5T360-720h-80q-17 0-28.5 11.5T240-680v80q0 38-22 69t-58 44v14q36 13 58 44t22 69v80q0 17 11.5 28.5T280-240h80q17 0 28.5 11.5T400-200q0 17-11.5 28.5T360-160h-80Z", "delete": "M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM428.5-291.5Q440-303 440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280q17 0 28.5-11.5Zm160 0Q600-303 600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280q17 0 28.5-11.5ZM280-720v520-520Z", "chevron_right": "M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z", "chevron_left": "m432-480 156 156q11 11 11 28t-11 28q-11 11-28 11t-28-11L348-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l184-184q11-11 28-11t28 11q11 11 11 28t-11 28L432-480Z", "arrow_back": "m313-440 196 196q12 12 11.5 28T508-188q-12 11-28 11.5T452-188L188-452q-6-6-8.5-13t-2.5-15q0-8 2.5-15t8.5-13l264-264q11-11 27.5-11t28.5 11q12 12 12 28.5T508-715L313-520h447q17 0 28.5 11.5T800-480q0 17-11.5 28.5T760-440H313Z", "expand_less": "M480-529 324-373q-11 11-28 11t-28-11q-11-11-11-28t11-28l184-184q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l184 184q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-529Z", "expand_more": "M465-364.5q-7-2.5-13-8.5L268-557q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-373q-6 6-13 8.5t-15 2.5q-8 0-15-2.5Z", "close": "M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z", "hourglass_top": "M320-160h320v-120q0-66-47-113t-113-47q-66 0-113 47t-47 113v120ZM200-80q-17 0-28.5-11.5T160-120q0-17 11.5-28.5T200-160h40v-120q0-61 28.5-114.5T348-480q-51-32-79.5-85.5T240-680v-120h-40q-17 0-28.5-11.5T160-840q0-17 11.5-28.5T200-880h560q17 0 28.5 11.5T800-840q0 17-11.5 28.5T760-800h-40v120q0 61-28.5 114.5T612-480q51 32 79.5 85.5T720-280v120h40q17 0 28.5 11.5T800-120q0 17-11.5 28.5T760-80H200Z", "search_off": "m280-252 56 57q6 6 14 6t14-6q6-6 6-14.5t-6-14.5l-56-56 57-57q6-6 6-14t-6-14q-6-6-14-6t-14 6l-57 57-57-57q-6-6-14-6t-14 6q-6 6-6 14t6 14l57 57-57 57q-6 6-6 14t6 14q6 6 14 6t14-6l57-57ZM138.5-138.5Q80-197 80-280t58.5-141.5Q197-480 280-480t141.5 58.5Q480-363 480-280t-58.5 141.5Q363-80 280-80t-141.5-58.5ZM568-376q-12-13-25.5-26.5T516-428q38-24 61-64t23-88q0-75-52.5-127.5T420-760q-75 0-127.5 52.5T240-580q0 6 .5 11.5T242-557q-18 2-39.5 8T164-535q-2-11-3-22t-1-23q0-109 75.5-184.5T420-840q109 0 184.5 75.5T680-580q0 43-13.5 81.5T629-428l223 224q11 11 11.5 27.5T852-148q-11 11-28 11t-28-11L568-376Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "settings": "M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z", "light_mode": "M565-395q35-35 35-85t-35-85q-35-35-85-35t-85 35q-35 35-35 85t35 85q35 35 85 35t85-35Zm-226.5 56.5Q280-397 280-480t58.5-141.5Q397-680 480-680t141.5 58.5Q680-563 680-480t-58.5 141.5Q563-280 480-280t-141.5-58.5ZM80-440q-17 0-28.5-11.5T40-480q0-17 11.5-28.5T80-520h80q17 0 28.5 11.5T200-480q0 17-11.5 28.5T160-440H80Zm720 0q-17 0-28.5-11.5T760-480q0-17 11.5-28.5T800-520h80q17 0 28.5 11.5T920-480q0 17-11.5 28.5T880-440h-80ZM451.5-771.5Q440-783 440-800v-80q0-17 11.5-28.5T480-920q17 0 28.5 11.5T520-880v80q0 17-11.5 28.5T480-760q-17 0-28.5-11.5Zm0 720Q440-63 440-80v-80q0-17 11.5-28.5T480-200q17 0 28.5 11.5T520-160v80q0 17-11.5 28.5T480-40q-17 0-28.5-11.5ZM226-678l-43-42q-12-11-11.5-28t11.5-29q12-12 29-12t28 12l42 43q11 12 11 28t-11 28q-11 12-27.5 11.5T226-678Zm494 495-42-43q-11-12-11-28.5t11-27.5q11-12 27.5-11.5T734-282l43 42q12 11 11.5 28T777-183q-12 12-29 12t-28-12Zm-42-495q-12-11-11.5-27.5T678-734l42-43q11-12 28-11.5t29 11.5q12 12 12 29t-12 28l-43 42q-12 11-28 11t-28-11ZM183-183q-12-12-12-29t12-28l43-42q12-11 28.5-11t27.5 11q12 11 11.5 27.5T282-226l-42 43q-11 12-28 11.5T183-183Zm297-297Z", "dark_mode": "M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
 const iconCache=new Map();
+const ICON_EVENODD=new Set(["star_border","calendar_month","assessment","more_horiz"]);
 const icon=(n,cls)=>{ const key=n+"|"+(cls||""); let v=iconCache.get(key);
-  if(!v){ v='<span class="ic '+(cls||"")+'"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="'+(ICON_PATHS[n]||ICON_PATHS.info)+'"/></svg></span>'; iconCache.set(key,v); }
+  if(!v){ v='<span class="ic '+(cls||"")+'"><svg viewBox="0 -960 960 960" aria-hidden="true"><path'+(ICON_EVENODD.has(n)?' fill-rule="evenodd"':"")+' d="'+(ICON_PATHS[n]||ICON_PATHS.info)+'"/></svg></span>'; iconCache.set(key,v); }
   return v; };
 const isObj=v=> v!==null && typeof v==="object" && !Array.isArray(v);
 const num=v=>{ const n=typeof v==="number"?v:(typeof v==="string"?parseFloat(v):NaN); return Number.isFinite(n)?n:null; };
@@ -670,7 +761,7 @@ function toast(msg){
 
 /* ================= settings ================= */
 const SETTINGS_KEY="horagai-bay-viewer-settings";
-let settings={theme:"",anim:true,tab:"battle",trashLimitMB:500};
+let settings={theme:"",anim:true,tab:"battle",trashLimitMB:500,accent:"",accentInk:"",fontScale:1,radius:18};
 let settingsLS=true;
 try{
   const rawSettings=localStorage.getItem(SETTINGS_KEY);
@@ -687,11 +778,26 @@ function saveSettings(){
   // 永続化できない環境ではメモリ内保持となり、そのセッション中は有効。
   try{ metaSet("settings",{...settings}).catch(()=>{}); }catch(e){}
 }
+function applyAppearance(){
+  const root=document.documentElement;
+  if(settings.accent){
+    root.style.setProperty("--accent",settings.accent);
+    root.style.setProperty("--accent-ink",settings.accentInk||"#16181f");
+  }else{
+    root.style.removeProperty("--accent");
+    root.style.removeProperty("--accent-ink");
+  }
+  const fs=Math.min(1.4,Math.max(0.8,settings.fontScale||1));
+  root.style.setProperty("--fs",fs);
+  root.style.setProperty("--rowscale",1+(fs-1)*0.55);
+  root.style.setProperty("--radius",(settings.radius||18)+"px");
+}
 function applyTheme(){
   const dark=settings.theme? settings.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme=dark?"dark":"light";
   $("#themeBtn").innerHTML=icon(dark?"light_mode":"dark_mode");
   document.body.classList.toggle("anim",!!settings.anim);
+  applyAppearance();
 }
 
 /* ================= storage =================
@@ -998,6 +1104,9 @@ function* snapshotLines(includeOriginals){
         if(n==="records"&&typeof v.search==="string"){
           const copy={...v}; delete copy.search;
           yield JSON.stringify({s:n,v:copy})+"\n";
+        }else if(n==="originals"&&v.bytes){
+          const copy={...v,text:decodeText(v.bytes)}; delete copy.bytes;
+          yield JSON.stringify({s:n,v:copy})+"\n";
         }else yield JSON.stringify({s:n,v})+"\n";
       }
     }
@@ -1056,10 +1165,14 @@ function snapshotTextCapped(limit,includeOriginals){
 }
 /* 元JSONの個別保存形式: 1行目にメタ情報のJSON、2行目以降に元JSON本文をそのまま置く。
    読み出し時に本文をJSONパースし直さずに済む。 */
-function originalFileText(o){
+function originalMetaLine(o){
   const meta={hash:o.hash,path:o.path||"",zipName:o.zipName||"",
     size:o.size||0,paths:o.paths||(o.path?[o.path]:[])};
-  return JSON.stringify(meta)+"\n"+(typeof o.text==="string"? o.text : "");
+  return JSON.stringify(meta)+"\n";
+}
+function originalFileText(o){
+  const body=typeof o.text==="string"? o.text : o.bytes? decodeText(o.bytes) : "";
+  return originalMetaLine(o)+body;
 }
 function parseOriginalFileText(t,hash){
   if(typeof t!=="string") return undefined;
@@ -1325,7 +1438,8 @@ async function tryOPFS(opts){
         await parallelMap(items,10,async o=>{
           const fh2=await d.getFileHandle(fileName(o.hash),{create:true});
           const w=await fh2.createWritable();
-          await w.write(originalFileText(o));
+          if(o.bytes){ await w.write(originalMetaLine(o)); await w.write(o.bytes); }
+          else await w.write(originalFileText(o));
           await w.close();
         });
       },
@@ -1442,7 +1556,8 @@ async function tryCacheStorage(opts){
       getMany(store,hashes){ return parallelMap(hashes,10,h=>api.get(store,h)); },
       async putMany(store,items){
         await parallelMap(items,10,o=>cache.put(origKey(store,o.hash),
-          new Response(originalFileText(o),{headers:{"Content-Type":"application/json"}})));
+          new Response(o.bytes? new Blob([originalMetaLine(o),o.bytes]) : originalFileText(o),
+            {headers:{"Content-Type":"application/json"}})));
       },
       async deleteMany(store,keys){
         await parallelMap(keys,20,k=>cache.delete(origKey(store,k)).catch(()=>{}));
@@ -1902,6 +2017,11 @@ async function idbPutMany(store,items,opts){
     items=stripped;
   }
   if(fileBackedStore(store)){ await snapshotBackend.originals.putMany(store,items); return; }
+  if(storageMode==="idb"&&(store==="originals"||store==="stagingOriginals")){
+    items=items.map(it=>(it&&typeof it.text==="string"&&!it.bytes)
+      ? {hash:it.hash,path:it.path,zipName:it.zipName,size:it.size,paths:it.paths,bytes:ZIP_ENC.encode(it.text)}
+      : it);
+  }
   if(storageMode==="idb"){
     for(let i=0;i<items.length;i+=200){
       const chunk=items.slice(i,i+200);
@@ -1964,12 +2084,14 @@ async function metaSet(key,value){
 /* 元JSONは文字列で保存する。Blob化するとブラウザ側でデータが
    メモリに残り続け、数千件でヒープを圧迫する場合があるため使わない。
    （旧データにBlob形式があれば originalText が読める） */
-function makeOriginal(hash,path,zipName,text,size){
+function makeOriginal(hash,path,zipName,text,size,bytes){
+  if(bytes) return {hash,path,zipName,size:size||bytes.length,paths:[path],bytes};
   return {hash,path,zipName,size:size||text.length,paths:[path],text};
 }
 async function originalText(o){
   if(!o) return null;
   if(typeof o.text==="string") return o.text;
+  if(o.bytes) return decodeText(o.bytes);
   if(o.blob) return o.blob.text();
   return null;
 }
@@ -2047,7 +2169,7 @@ async function readZipIndex(file){
         }
         ep+=4+len;
       }
-      entries.push({name,method,compSize,size:entrySize,localOff});
+      entries.push({name,method,compSize,size:entrySize,localOff,crc:bdv.getUint32(q+16,true)});
       q+=total;
     }
     buf=buf.slice(q); // 処理済み部分を解放する
@@ -2583,15 +2705,15 @@ function isHeavyData(d){
 
 /* ================= state ================= */
 const state={
-  tab:["battle","salmon","analysis"].includes(settings.tab)? settings.tab : "battle",
+  tab:["battle","salmon","analysis","more"].includes(settings.tab)? settings.tab : "battle",
   records:[], trash:[], unknowns:[], unknownCount:0, loaded:false,
   bootStage:"保存領域を確認しています", bootStalled:0, bootError:null, bootPartial:false,
   filters:{
-    battle:{q:"",sel:{},from:"",to:"",sort:"new",show:60},
-    salmon:{q:"",sel:{},from:"",to:"",sort:"new",show:60}
+    battle:{q:"",sel:{},from:"",to:"",sort:"new",show:60,favOnly:false},
+    salmon:{q:"",sel:{},from:"",to:"",sort:"new",show:60,favOnly:false}
   },
   analysis:{kind:"battle",period:"all",from:"",to:"",detail:"all",rankDir:"good"},
-  scroll:{battle:0,salmon:0,analysis:0},
+  scroll:{battle:0,salmon:0,analysis:0,more:0},
   importing:null
 };
 /* データが変わるたびに世代を進め、絞り込み・分析・画面キャッシュを
@@ -2781,7 +2903,7 @@ async function ensureSearchLoaded(){
     searchLoaded=true;
     filterCache={};
     // 検索文字が入力済みなら結果を更新する
-    if(state.loaded&&state.tab!=="analysis"&&state.filters[state.tab].q){
+    if(state.loaded&&(state.tab==="battle"||state.tab==="salmon")&&state.filters[state.tab].q){
       const c=viewContainers[state.tab];
       if(c&&!c._bootCache) updateListResults(c,state.tab);
     }
@@ -3141,11 +3263,39 @@ function hydrateImages(root){
   }else queueImageWraps(wraps);
 }
 
+/* ================= お気に入り =================
+   記録IDの集合を保存層のmetaに保持する。記録本体には書き込まないため、
+   インポート・重複判定・移行の既存処理には影響しない。 */
+const favorites=new Set();
+let favoritesLoaded=false;
+function isFavorite(id){ return favorites.has(id); }
+function favoriteCount(type){
+  let n=0;
+  for(const r of recordsOf(type)) if(favorites.has(r.id)) n++;
+  return n;
+}
+function setFavorites(ids){
+  favorites.clear();
+  if(Array.isArray(ids)) for(const id of ids) if(typeof id==="string") favorites.add(id);
+  favoritesLoaded=true;
+}
+function toggleFavorite(id){
+  const on=!favorites.has(id);
+  if(on) favorites.add(id); else favorites.delete(id);
+  try{ metaSet("favorites",Array.from(favorites)).catch(()=>{}); }catch(e){}
+  cardHtmlCache.clear();
+  filterCache={};
+  for(const k in viewContainers) viewContainers[k]._version=-999;
+  scheduleBootCacheSave();
+  return on;
+}
+
 /* ================= navigation / main render ================= */
 const TABS=[
   {id:"battle",label:"バトル",icon:"sports_esports"},
   {id:"salmon",label:"サーモンラン",icon:"set_meal"},
-  {id:"analysis",label:"分析",icon:"monitoring"}
+  {id:"analysis",label:"分析",icon:"monitoring"},
+  {id:"more",label:"その他",icon:"more_horiz"}
 ];
 let navBuilt=false;
 const viewContainers={};
@@ -3279,7 +3429,7 @@ function render(){
   /* 他タブの先読み構築はしない（分析集計などが一覧スクロール中に
      走ってフレーム落ちの原因になっていた）。一覧は仮想スクロールで
      構築が軽いため、タブを開いたときに作れば十分速い。 */
-  if(state.tab!=="analysis"&&c._vl){
+  if((state.tab==="battle"||state.tab==="salmon")&&c._vl){
     renderListWindow(c,state.tab,false,wasVisible? yBefore : (state.scroll[state.tab]||0));
   }
   if(wasVisible&&window.scrollY!==yBefore) window.scrollTo(0,yBefore);
@@ -3291,18 +3441,18 @@ function buildTabContainer(tab){
     &&viewContainers[tab]&&viewContainers[tab].contains(active))
     ? {value:active.value,start:active.selectionStart,end:active.selectionEnd} : null;
   const prevC=viewContainers[tab];
-  if(prevC&&prevC._bootCache&&tab!=="analysis"){
+  if(prevC&&prevC._bootCache&&(tab==="battle"||tab==="salmon")){
     const inp=prevC.querySelector(".search-input");
     if(inp&&inp.value){ state.filters[tab].q=inp.value; state.filters[tab].show=60; }
   }
   const el=document.createElement("div");
   el.className="tabview"; el.dataset.tab=tab; el._version=dataVersion;
-  el.innerHTML=tab==="analysis"? analysisView() : listView(tab);
+  el.innerHTML=tab==="analysis"? analysisView() : tab==="more"? moreView() : listView(tab);
   el.hidden=tab!==state.tab;
   const old=viewContainers[tab];
   if(old){ unobserveLoadMore(old); old.replaceWith(el); } else view.appendChild(el);
   viewContainers[tab]=el;
-  if(tab!=="analysis"){
+  if(tab==="battle"||tab==="salmon"){
     setupListWindow(el,tab);
     observeLoadMore(el);
   }
@@ -3334,7 +3484,9 @@ function bootTimesText(){
     +" / 全件 "+f(bootTimes.full);
 }
 function bootCacheAvailable(){
-  if(typeof window==="undefined"||!window.__hbvBoot||!window.__hbvBoot.cache) return false;
+  if(typeof window==="undefined"||!window.__hbvBoot) return false;
+  if(state.tab==="more") return true; // その他メニューはキャッシュなしで出せる
+  if(!window.__hbvBoot.cache) return false;
   const c=window.__hbvBoot.cache;
   if(state.tab==="analysis") return !!c.analysis;
   return !!(c.cards&&c.cards[state.tab]);
@@ -3345,7 +3497,7 @@ function showBootCacheTab(tab){
   if(bootCacheTabShown===tab&&view.querySelector("[data-bootcache]")) return;
   // キャッシュ画面で入力された検索文字を差し替え前に引き継ぐ
   const cur=view.querySelector("[data-bootcache] .search-input");
-  if(cur&&cur.value&&bootCacheTabShown&&bootCacheTabShown!=="analysis"){
+  if(cur&&cur.value&&(bootCacheTabShown==="battle"||bootCacheTabShown==="salmon")){
     state.filters[bootCacheTabShown].q=cur.value;
     state.filters[bootCacheTabShown].show=60;
   }
@@ -3360,11 +3512,11 @@ function showBootCacheTab(tab){
 function bootCardSummary(r){
   const d=r.data||{};
   if(r.type==="battle"){
-    return {id:r.id,ds:fmtDate(r.date),data:{mode:d.mode||"",event:d.event||"",rule:d.rule||"",
+    return {id:r.id,ds:fmtDate(r.date),fav:favorites.has(r.id),data:{mode:d.mode||"",event:d.event||"",rule:d.rule||"",
       stage:d.stage||"",judgement:d.judgement||"",tricolor:!!d.tricolor,
       teams:(d.teams||[]).map(t=>({color:t.color,ratio:t.ratio,score:t.score}))}};
   }
-  return {id:r.id,ds:fmtDate(r.date),data:{danger:d.danger,salmonKind:d.salmonKind||"",
+  return {id:r.id,ds:fmtDate(r.date),fav:favorites.has(r.id),data:{danger:d.danger,salmonKind:d.salmonKind||"",
     stage:d.stage||"",clear:d.clear,grade:d.grade||"",gradePoint:d.gradePoint,score:d.score,
     jobScore:d.jobScore,golden:d.golden,red:d.red,
     king:d.king? {name:d.king.name,result:d.king.result} : null}};
@@ -3547,8 +3699,8 @@ function getFiltered(type){
      （selは適用時にオブジェクトごと差し替わる） */
   const hit=filterCache[type];
   if(hit&&hit.version===dataVersion&&hit.sort===f.sort&&hit.from===f.from
-     &&hit.to===f.to&&hit.q===f.q&&hit.sel===f.sel) return hit;
-  const key={version:dataVersion,sort:f.sort,from:f.from,to:f.to,q:f.q,sel:f.sel};
+     &&hit.to===f.to&&hit.q===f.q&&hit.sel===f.sel&&hit.favOnly===!!f.favOnly) return hit;
+  const key={version:dataVersion,sort:f.sort,from:f.from,to:f.to,q:f.q,sel:f.sel,favOnly:!!f.favOnly};
   const kws=keywordsOf(f.q);
   if(kws.length&&!searchLoaded) ensureSearchLoaded();
   const cats=Object.keys(f.sel)
@@ -3557,13 +3709,14 @@ function getFiltered(type){
   const fromMs=f.from? new Date(f.from+"T00:00:00").getTime() : null;
   const toMs=f.to? new Date(f.to+"T23:59:59").getTime() : null;
   const base=f.sort==="new"? recordsByType[type] : recordsAsc(type);
-  if(!kws.length&&!cats.length&&fromMs==null&&toMs==null){
+  if(!kws.length&&!cats.length&&fromMs==null&&toMs==null&&!f.favOnly){
     const entry={...key,list:base,ids:null};
     filterCache[type]=entry;
     return entry;
   }
   const list=[];
   for(const r of base){
+    if(f.favOnly&&!favorites.has(r.id)) continue;
     if(kws.length){
       const text=r.search||"";
       let ok=true;
@@ -3634,7 +3787,8 @@ function battleCard(r,kws){
   const bar=teamBarHtml(d,false);
   const res=d.judgement? '<span class="result '+d.judgement+'">'+d.judgement+"</span>" : "";
   return '<button class="rec battle-rec" data-open="'+r.id+'">'
-    +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'+res+'</span>'
+    +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'
+    +(favorites.has(r.id)?'<span class="favstar" aria-label="お気に入り">★</span>':"")+res+'</span>'
     +'<span class="top" style="margin-top:2px"><span class="mode">'+hl(d.mode)+'</span>'
     +(d.event?'<span class="chip">'+hl(d.event)+"</span>":"")+"</span>"
     +'<span class="top" style="margin-top:2px"><span class="rule">'+hl(d.rule)+'</span>'
@@ -3649,6 +3803,7 @@ function salmonCard(r,kws){
     +(d.king.result===true?' <span class="result clear">成功</span>':d.king.result===false?' <span class="result fail">失敗</span>':"")+"</span>" : "";
   return '<button class="rec salmon-rec'+(d.king?" has-king":"")+'" data-open="'+r.id+'">'
     +'<span class="top"><span class="date">'+fmtDate(r.date)+'</span>'
+    +(favorites.has(r.id)?'<span class="favstar" aria-label="お気に入り">★</span>':"")
     +(d.danger!=null?'<span class="danger-pct">'+d.danger+"%</span>":"")
     +(d.salmonKind!=="通常バイト"?'<span class="chip" style="margin-left:auto">'+esc(d.salmonKind)+"</span>":"")
     +"</span>"
@@ -3690,7 +3845,9 @@ function listResultsHtml(type){
     ? "記録を読み込んでいます…（新しい順に "+list.length.toLocaleString()+" 件表示中）"
     : list.length.toLocaleString()+" 件"+(list.length!==total?"（全 "+total.toLocaleString()+" 件中）":""))+"</div>";
   if(list.length===0){
-    html+='<div class="empty">'+icon("search_off")+"<h3>条件に合う記録がありません</h3><p>検索・絞り込み条件を変えてみてください。</p></div>";
+    html+=state.filters[type].favOnly
+      ? '<div class="empty">'+icon("star_border")+"<h3>お気に入りがまだありません</h3><p>記録の詳細画面で★ボタンを押すと、ここに集まります。</p></div>"
+      : '<div class="empty">'+icon("search_off")+"<h3>条件に合う記録がありません</h3><p>検索・絞り込み条件を変えてみてください。</p></div>";
     return html;
   }
   html+='<div class="reclist"></div>';
@@ -3703,7 +3860,8 @@ function listView(type){
   return '<div class="toolbar">'
     +'<label class="searchbox">'+icon("search")+'<input class="search-input" type="search" placeholder="'+(type==="battle"?"プレイヤー名・ブキ・ステージなど":"キーワードで検索")+'" value="'+esc(f.q)+'"></label>'
     +'<button class="iconbtn" data-action="filter" aria-label="絞り込み">'+icon("tune")+(fc?'<span class="badge">'+fc+"</span>":"")+"</button>"
-    +'<button class="btn" data-action="sort">'+icon("swap_vert")+(f.sort==="new"?"新しい順":"古い順")+"</button>"
+    +'<button class="iconbtn'+(f.favOnly?" on":"")+'" data-action="fav" aria-label="お気に入りのみ表示" aria-pressed="'+(!!f.favOnly)+'">'+icon(f.favOnly?"star":"star_border")+"</button>"
+    +'<button class="btn" data-action="sort" aria-label="並び替え">'+icon("swap_vert")+'<span class="sortword">'+(f.sort==="new"?"新しい順":"古い順")+"</span></button>"
     +'</div><div class="list-results">'+listResultsHtml(type)+"</div>";
 }
 function updateFilterBadge(container,type){
@@ -3726,8 +3884,9 @@ const ROW_H={battle:144,salmon:110,salmonKing:148};
 const VL_OVERSCAN_PX=700;
 const VL_GROW=240;
 function rowHeight(type,r){
-  if(type==="battle") return ROW_H.battle;
-  return r.data&&r.data.king? ROW_H.salmonKing : ROW_H.salmon;
+  const scale=1+(((settings.fontScale||1)-1)*0.55);
+  if(type==="battle") return ROW_H.battle*scale;
+  return (r.data&&r.data.king? ROW_H.salmonKing : ROW_H.salmon)*scale;
 }
 function setupListWindow(container,type,keepWindow){
   const list=getFiltered(type).list;
@@ -3879,7 +4038,7 @@ function bindViewEvents(){
     scrollRaf=true;
     requestAnimationFrame(()=>{
       scrollRaf=false;
-      if(state.tab==="analysis") return;
+      if(state.tab==="analysis"||state.tab==="more") return;
       const c=viewContainers[state.tab];
       if(c&&!c.hidden) renderListWindow(c,state.tab);
     });
@@ -3901,11 +4060,13 @@ function bindViewEvents(){
       }
       const act0=e.target.closest("[data-action]");
       if(act0&&act0.dataset.action==="empty-import"){ $("#zipInput").click(); return; }
-      if(act0||e.target.closest("[data-akind],[data-adetail],[data-rankdir]")){
+      if(act0||e.target.closest("[data-akind],[data-adetail],[data-rankdir],[data-more]")){
         toast("記録を読み込んでいます…");
       }
       return;
     }
+    const moreEl=e.target.closest("[data-more]");
+    if(moreEl){ openMoreAction(moreEl.dataset.more); return; }
     const openEl=e.target.closest("[data-open]");
     if(openEl){
       state.scroll[type]=window.scrollY;
@@ -3922,10 +4083,19 @@ function bindViewEvents(){
     if(!act) return;
     const a=act.dataset.action;
     if(a==="filter") openFilterSheet(type);
+    else if(a==="fav"){
+      const f=state.filters[type];
+      f.favOnly=!f.favOnly; f.show=60;
+      act.classList.toggle("on",f.favOnly);
+      act.setAttribute("aria-pressed",String(!!f.favOnly));
+      act.innerHTML=icon(f.favOnly?"star":"star_border");
+      updateListResults(container,type);
+      window.scrollTo(0,0);
+    }
     else if(a==="sort"){
       const f=state.filters[type];
       f.sort=f.sort==="new"?"old":"new";
-      act.innerHTML=icon("swap_vert")+(f.sort==="new"?"新しい順":"古い順");
+      act.innerHTML=icon("swap_vert")+'<span class="sortword">'+(f.sort==="new"?"新しい順":"古い順")+"</span>";
       updateListResults(container,type);
     }
     else if(a==="more") appendMore(container,type);
@@ -4190,7 +4360,9 @@ async function openDetail(type,id,ids,opts){
   if(opts.fromTrash){
     extra='<button id="dJson" aria-label="JSON閲覧">'+icon("data_object")+"</button>";
   }else{
-    extra='<button id="dTrash" aria-label="ゴミ箱へ移動">'+icon("delete")+"</button>";
+    extra='<button id="dFav" class="'+(isFavorite(rec.id)?"fav-on":"")+'" aria-label="お気に入り" aria-pressed="'+isFavorite(rec.id)+'">'
+      +icon(isFavorite(rec.id)?"star":"star_border")+"</button>"
+      +'<button id="dTrash" aria-label="ゴミ箱へ移動">'+icon("delete")+"</button>";
   }
   let trashBar="";
   if(opts.fromTrash){
@@ -4213,12 +4385,20 @@ async function openDetail(type,id,ids,opts){
   const prev=$("#dPrev"), next=$("#dNext");
   if(prev) prev.addEventListener("click",()=>{ if(idx>0) openDetail(type,ids[idx-1],ids,opts); });
   if(next) next.addEventListener("click",()=>{ if(idx>=0&&idx<ids.length-1) openDetail(type,ids[idx+1],ids,opts); });
+  const favBtn=$("#dFav");
+  if(favBtn) favBtn.addEventListener("click",()=>{
+    const on=toggleFavorite(rec.id);
+    favBtn.classList.toggle("fav-on",on);
+    favBtn.setAttribute("aria-pressed",String(on));
+    favBtn.innerHTML=icon(on?"star":"star_border");
+    toast(on?"お気に入りに追加しました":"お気に入りから外しました");
+  });
   const trashBtn=$("#dTrash");
   if(trashBtn) trashBtn.addEventListener("click",async()=>{
     if(await moveToTrash([rec])){
       toast("ゴミ箱へ移動しました");
       syncListAfterTrash(type,id);
-      closePage();
+      if(opts.onBack) opts.onBack(); else closePage();
     }
   });
   const jsonBtn=$("#dJson");
@@ -4569,9 +4749,21 @@ function renderImportPanel(job){
   const detail=$("#impDetail");
   detail.style.display=job.minimized? "none" : "";
   if(!job.minimized){
+    let eta="";
+    if(!job.finalizing&&job.startedAt&&job.done>=30&&job.done<job.total&&job.totalBytes>0){
+      const elapsed=(Date.now()-job.startedAt)/1000;
+      if(elapsed>=3&&job.doneBytes>0){
+        const remain=Math.round((job.totalBytes-job.doneBytes)/(job.doneBytes/elapsed));
+        if(Number.isFinite(remain)&&remain>0){
+          eta=" / 残り約"+(remain>=60
+            ? Math.floor(remain/60)+"分"+(remain%60? (remain%60)+"秒" : "")
+            : remain+"秒");
+        }
+      }
+    }
     const html=esc(job.stage||"")+(job.currentZip?"<br>"+esc(job.currentZip):"")
       +"<br>読み込み "+job.read.toLocaleString()+" / 保存 "+job.saved.toLocaleString()
-      +" / 重複 "+job.dup.toLocaleString()+" / エラー "+job.errorCount.toLocaleString();
+      +" / 重複 "+job.dup.toLocaleString()+" / エラー "+job.errorCount.toLocaleString()+eta;
     if(detail._html!==html){ detail._html=html; detail.innerHTML=html; }
   }
 }
@@ -4599,9 +4791,188 @@ async function importWarnings(files){
   }
   return true;
 }
-/* インポートはZIPを全体読み込みせず、エントリを1件ずつ
-   「展開→解析→ハッシュ→抽出→サマリー化→バッチ保存」して参照を手放す。
-   ZIP本体のコピーは保存せず、進捗メタデータのみ残す（再開時はZIP選び直し）。 */
+/* ================= import processing (worker pool) ================= */
+/* 1エントリの「展開→重複チェック→解析→抽出→サマリー化」。
+   Web Worker内でもメインスレッドでも同じ関数を使う（Worker側へは
+   依存関数のソースを文字列化して渡すため、この関数は下記の
+   ヘルパー以外を参照しないこと）。
+   重複判定は記録IDを主とし、単独記録のファイルでは正規化JSON全体の
+   ハッシュ計算を省略する（保存キーは記録IDのハッシュ）。
+   未対応JSONや複数記録ファイルだけ従来どおり正規化ハッシュを使う。 */
+async function processImportEntry(file,entry,seenSids,inWorker,wantBytes){
+  let text;
+  try{ text=await readEntryText(file,entry); }
+  catch(e){
+    // Worker内にpakoが無くネイティブ展開も使えない環境ではメイン側でやり直す
+    if(inWorker&&typeof DecompressionStream==="undefined"&&entry.method===8){
+      return {status:"retry-local"};
+    }
+    throw e;
+  }
+  // 実データ形式（トップレベルに1件）では記録IDが先頭にあるため、
+  // 既存IDならJSONパース前に重複として打ち切る
+  const m=/^\s*\{\s*"(?:vsHistoryDetail|coopHistoryDetail)"\s*:\s*\{[^{}]*?"id"\s*:\s*"([^"]+)"/.exec(text.slice(0,8192));
+  if(m&&seenSids&&seenSids.has(m[1])) return {status:"dup",sourceId:m[1]};
+  let parsed;
+  try{ parsed=JSON.parse(text); }
+  catch(e){ return {status:"parse-error"}; }
+  const extracted=classifyAndExtract(parsed,entry.name);
+  const records=extracted.map(data=>({
+    kind:data.kind,date:data.date,sourceId:data.sourceId||"",
+    data:summarize(data),
+    search:buildSearchText(data,entry.name+" "+fmtDate(data.date))
+  }));
+  const hash=(records.length===1&&records[0].sourceId)
+    ? await sha256Hex("hbv-sid:"+records[0].sourceId)
+    : await sha256Hex(canonical(parsed));
+  /* IndexedDBへは文字列よりバイト列の方が速く保存できる（日本語文字列は
+     内部でUTF-16化されて容量も書き込み量も増えるため）。変換はWorker側で
+     行い、転送はバッファの所有権移動でコピーを避ける。 */
+  if(wantBytes) return {status:"ok",hash,bytes:ZIP_ENC.encode(text),records};
+  return {status:"ok",hash,text,records};
+}
+function importWorkerSource(){
+  const consts=[
+    "const RULE_NAMES="+JSON.stringify(RULE_NAMES)+";",
+    "const KING_NAMES="+JSON.stringify(KING_NAMES)+";",
+    "const SEARCH_SKIP_RE=/"+SEARCH_SKIP_RE.source+"/"+SEARCH_SKIP_RE.flags+";",
+    "const JST_FMT=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});",
+    "const fmtDateCache=new Map();",
+    "const normalizeCache=new Map();",
+    "const UTF8_FATAL=new TextDecoder('utf-8',{fatal:true});",
+    "const UTF8_LOOSE=new TextDecoder('utf-8');",
+    "let SJIS_DECODER=null;",
+    "const ZIP_ENC=new TextEncoder();",
+    "const HEX_TABLE=Array.from({length:256},function(_,i){return i.toString(16).padStart(2,'0');});"
+  ].join("\n");
+  const arrows=[isObj,num,nameOf,imageOf,pick].map(f=>"const "+f.name+"="+f.toString()+";").join("\n");
+  const fns=[parseDateVal,findDate,colorCss,collectDetails,battleMode,extractGear,extractWeapon,
+    extractBattlePlayer,extractBattle,extractSalmonPlayer,extractSalmon,buildSearchText,
+    dedupeSearchText,classifyAndExtract,summarizeRaw,summarize,canonical,sha256Hex,decodeText,
+    streamToText,readEntryText,fmtDate,normalizeText,processImportEntry]
+    .map(f=>f.toString()).join("\n");
+  const glue=[
+    "let importFile=null, importSeenSids=new Set(), importWantBytes=false;",
+    "self.onmessage=async function(e){",
+    "  const d=e.data;",
+    "  if(d.t==='init'){ importFile=d.file; importSeenSids=new Set(d.seenSids||[]); importWantBytes=!!d.wantBytes; self.postMessage({t:'ready'}); return; }",
+    "  if(d.t==='entry'){",
+    "    try{",
+    "      const result=await processImportEntry(importFile,d.entry,importSeenSids,true,importWantBytes);",
+    "      const transfer=result&&result.bytes? [result.bytes.buffer] : [];",
+    "      self.postMessage({t:'result',seq:d.seq,result:result},transfer);",
+    "    }catch(err){",
+    "      self.postMessage({t:'result',seq:d.seq,result:{status:'error',message:String((err&&err.message)||err)}});",
+    "    }",
+    "  }",
+    "};"
+  ].join("\n");
+  return '"use strict";\n'+consts+"\n"+arrows+"\n"+fns+"\n"+glue;
+}
+/* Workerプール。生成に失敗したらnullを返し、呼び出し側は
+   メインスレッド処理へフォールバックする。 */
+async function createImportWorkerPool(count){
+  if(typeof Worker==="undefined"||typeof Blob==="undefined"||!URL.createObjectURL) return null;
+  let url=null;
+  const slots=[];
+  try{
+    url=URL.createObjectURL(new Blob([importWorkerSource()],{type:"text/javascript"}));
+    for(let i=0;i<count;i++){
+      const w=new Worker(url);
+      slots.push({w,busy:false,resolve:null,reject:null,readyResolve:null});
+    }
+  }catch(e){
+    for(const s of slots){ try{ s.w.terminate(); }catch(_){} }
+    if(url) URL.revokeObjectURL(url);
+    return null;
+  }
+  const queue=[];
+  let disposed=false;
+  const pump=()=>{
+    if(disposed) return;
+    for(const s of slots){
+      if(s.busy||!queue.length) continue;
+      const task=queue.shift();
+      s.busy=true; s.resolve=task.resolve; s.reject=task.reject;
+      try{ s.w.postMessage({t:"entry",seq:task.seq,entry:task.entry}); }
+      catch(e){ s.busy=false; s.resolve=s.reject=null; task.reject(e); }
+    }
+  };
+  for(const s of slots){
+    s.w.onmessage=e=>{
+      const d=e.data||{};
+      if(d.t==="ready"){ if(s.readyResolve){ s.readyResolve(true); s.readyResolve=null; } return; }
+      if(d.t==="result"){
+        const resolve=s.resolve;
+        s.busy=false; s.resolve=s.reject=null;
+        if(resolve) resolve(d.result);
+        pump();
+      }
+    };
+    s.w.onerror=()=>{
+      const reject=s.reject;
+      s.busy=false; s.resolve=s.reject=null;
+      if(s.readyResolve){ s.readyResolve(false); s.readyResolve=null; }
+      if(reject) reject(new Error("worker-error"));
+      pump();
+    };
+  }
+  let seq=0;
+  return {
+    size:slots.length,
+    async init(file,seenSids,wantBytes){
+      const waits=slots.map(s=>new Promise(res=>{
+        s.readyResolve=res;
+        try{ s.w.postMessage({t:"init",file,seenSids:Array.from(seenSids),wantBytes:!!wantBytes}); }
+        catch(e){ s.readyResolve=null; res(false); }
+      }));
+      const all=Promise.all(waits).then(rs=>rs.every(Boolean));
+      return Promise.race([all,sleep(5000).then(()=>false)]);
+    },
+    process(entry){
+      if(disposed) return Promise.reject(new Error("worker-disposed"));
+      return new Promise((resolve,reject)=>{
+        const task={seq:seq++,entry,resolve,reject};
+        // 応答が無いWorkerで止まらないよう、時間切れはメイン側でやり直す
+        task.timer=setTimeout(()=>{
+          const i=queue.indexOf(task);
+          if(i>=0) queue.splice(i,1);
+          reject(new Error("worker-timeout"));
+        },90000);
+        const origResolve=resolve, origReject=reject;
+        task.resolve=v=>{ clearTimeout(task.timer); origResolve(v); };
+        task.reject=e=>{ clearTimeout(task.timer); origReject(e); };
+        queue.push(task);
+        pump();
+      });
+    },
+    dispose(){
+      disposed=true;
+      const err=new Error("worker-disposed");
+      for(const task of queue.splice(0)) task.reject(err);
+      for(const s of slots){
+        if(s.reject) s.reject(err);
+        s.busy=false; s.resolve=s.reject=null;
+        try{ s.w.terminate(); }catch(e){}
+      }
+      if(url) URL.revokeObjectURL(url);
+    }
+  };
+}
+/* キャンセル/失敗時の後片付け。今回書いた元JSONだけを消し、
+   既存の記録・元JSONには触らない。 */
+async function rollbackImportWrites(writtenOriginalHashes){
+  await idbClear("stagingRecords").catch(()=>{});
+  await idbClear("stagingOriginals").catch(()=>{});
+  if(writtenOriginalHashes.length){
+    await idbDeleteMany("originals",writtenOriginalHashes).catch(()=>{});
+  }
+}
+/* インポートはZIPを全体読み込みせず、エントリを並列に
+   「展開→重複チェック→解析→抽出→サマリー化」し、保存と重ねて進める。
+   元JSONは直接保存して確定時の二重書き込みを避け、記録だけstaging経由で
+   確定する。ZIP本体のコピーは保存せず、進捗メタデータのみ残す
+   （再開時はZIP選び直し）。 */
 async function runImport(files,opts){
   opts=opts||{};
   if(state.importing){ toast("インポート実行中です"); return; }
@@ -4629,11 +5000,12 @@ async function runImport(files,opts){
   }catch(e){}
   if(!(await importWarnings(files))) return;
   const job={cancelled:false,minimized:false,finalizing:false,total:0,done:0,read:0,saved:0,dup:0,dedupedExisting:0,
-             errors:[],errorCount:0,stage:"準備中",currentZip:"",perZip:[],lastRender:0};
+             errors:[],errorCount:0,stage:"準備中",currentZip:"",perZip:[],lastRender:0,
+             startedAt:0,totalBytes:0,doneBytes:0};
   state.importing=job;
   const progress=force=>{
     const now=Date.now();
-    if(force||now-job.lastRender>=150){
+    if(force||now-job.lastRender>=250){
       job.lastRender=now;
       renderImportPanel(job);
     }
@@ -4643,7 +5015,8 @@ async function runImport(files,opts){
     if(job.errors.length<500) job.errors.push({file,reason,result:"スキップ"});
   };
   renderImportPanel(job);
-  let zipData=null, seenHashes=null, existingHashes=null;
+  let zipData=null, pool=null, committed=false;
+  const writtenOriginalHashes=[]; // キャンセル/失敗時のロールバック対象
   try{
     try{
       if(storagePersistent&&typeof navigator!=="undefined"&&navigator.storage&&navigator.storage.persist){
@@ -4657,11 +5030,40 @@ async function runImport(files,opts){
       files:files.map(f=>({name:f.name,size:f.size||0})),
       mode:opts.mode
     });
-    // 既存ハッシュ集合（文字列のみ保持。全置換の場合は空から）
-    existingHashes=new Set();
+    /* 既存の元JSONキー集合。元JSONは確定を待たず直接保存し（stagingへの
+       二重書き込みを避ける）、キャンセル/失敗時は今回書いた分だけ消す。
+       途中で落ちて元JSONだけ残っても、記録IDで再判定して記録を作り直せる
+       ため、再取り込みでスキップされてしまうことはない。 */
+    const existingOriginalHashes=new Set(await idbKeys("originals").catch(()=>[]));
+    // 記録IDの集合（既存＋今回取り込み分）。全置換の場合は今回分の中だけで判定する
+    const seenSourceIds=new Set();
+    const hashesWithRecords=new Set();
     if(opts.mode!=="replace"){
-      for(const h of await idbKeys("originals")) existingHashes.add(h);
+      for(const r of state.records){
+        const sid=r.data&&r.data.sourceId; if(sid) seenSourceIds.add(sid);
+        if(r.hash) hashesWithRecords.add(r.hash);
+      }
+      for(const r of state.trash){
+        const sid=r.data&&r.data.sourceId; if(sid) seenSourceIds.add(sid);
+        if(r.hash) hashesWithRecords.add(r.hash);
+      }
+      for(const r of state.unknowns){ if(r.hash) hashesWithRecords.add(r.hash); }
     }
+    /* 前回までの取り込みで覚えた「ZIPエントリのCRC+サイズ+名前 → 記録ID」。
+       同じZIPを再取り込みしたとき、展開する前に重複と分かる。
+       記録IDが現在の記録に存在する場合だけスキップに使うため、
+       記録を完全削除した後の再取り込みでは通常どおり読み込む。 */
+    let crcIndex={};
+    try{
+      const saved=await metaGet("importCrcIndex");
+      if(saved&&typeof saved==="object") crcIndex=saved;
+    }catch(e){}
+    let crcIndexDirty=false;
+    const crcKeyOf=entry=>{
+      if(entry.crc==null||!entry.size) return "";
+      const base=String(entry.name||"").replace(/\\/g,"/").split("/").pop()||"";
+      return entry.crc.toString(16)+":"+entry.size+":"+base;
+    };
     // まず全ZIPのエントリ一覧（メタデータのみ）を得て進捗の分母にする。
     // ZIP本体は読み込まない。
     zipData=[];
@@ -4689,23 +5091,120 @@ async function runImport(files,opts){
       }
       zipData.push({file,entries:use});
       job.total+=use.length;
+      for(const en of use) job.totalBytes+=en.size||0;
     }
     progress(true);
-    seenHashes=new Set(existingHashes);
-    /* 記録IDの集合（既存＋今回取り込み分）。エクスポートのタイミングで
-       nextHistoryDetail等が変わってハッシュが変わっても、同じ記録IDは
-       重複としてスキップする。全置換の場合は今回分の中だけで判定する。 */
-    const seenSourceIds=new Set();
-    if(opts.mode!=="replace"){
-      for(const r of state.records){ const sid=r.data&&r.data.sourceId; if(sid) seenSourceIds.add(sid); }
-      for(const r of state.trash){ const sid=r.data&&r.data.sourceId; if(sid) seenSourceIds.add(sid); }
-    }
-    let stageRecords=[], stageOriginals=[], stageBytes=0;
-    const flush=async()=>{
-      // 元JSONを先に保存し、記録だけが残る状態を作らない
-      if(stageOriginals.length){ await idbPutMany("stagingOriginals",stageOriginals); stageOriginals=[]; }
-      if(stageRecords.length){ await idbPutMany("stagingRecords",stageRecords); stageRecords=[]; }
-      stageBytes=0;
+    job.startedAt=Date.now();
+    /* 展開・解析・抽出はWorkerプールで並列処理し、メインスレッドは
+       重複判定・保存・進捗表示に専念する。Workerが使えない環境では
+       メインスレッドで同じ処理を行う（保存の重なりは維持される）。 */
+    const wantBytes=storageMode==="idb";
+    const workerCount=Math.max(1,Math.min(4,((typeof navigator!=="undefined"&&navigator.hardwareConcurrency)||3)-1));
+    if(job.total>=20) pool=await createImportWorkerPool(workerCount).catch(()=>null);
+    let poolBroken=false;
+    const seenHashesThisImport=new Set();
+    const stagedRecordIds=new Set();
+    let stageRecords=[], origBatch=[], origBatchBytes=0;
+    let fatalError=null, pendingWriteBytes=0;
+    const writeTasks=new Set();
+    /* 保存バッチの同時実行を制限する。無制限に並べるとOPFS/IndexedDB側で
+       競合してかえって遅くなるため、処理（展開・解析）とは重ねつつ
+       書き込み同士は2バッチまでに抑える。 */
+    let writeSlots=2;
+    const writeQueue=[];
+    const pumpWrites=()=>{
+      while(writeSlots>0&&writeQueue.length){
+        const item=writeQueue.shift();
+        writeSlots--;
+        Promise.resolve().then(item.fn)
+          .catch(e=>{ if(!fatalError) fatalError=e; })
+          .finally(()=>{
+            writeSlots++;
+            pendingWriteBytes-=item.bytes;
+            pumpWrites();
+            item.resolve();
+          });
+      }
+    };
+    const trackWrite=(fn,bytes)=>{
+      pendingWriteBytes+=bytes;
+      const p=new Promise(resolve=>{
+        writeQueue.push({fn,bytes,resolve});
+        pumpWrites();
+      });
+      writeTasks.add(p);
+      p.finally(()=>writeTasks.delete(p));
+      return p;
+    };
+    const flushOriginals=()=>{
+      if(!origBatch.length) return;
+      const batch=origBatch, bytes=origBatchBytes;
+      origBatch=[]; origBatchBytes=0;
+      trackWrite(()=>idbPutMany("originals",batch),bytes);
+    };
+    const flushRecords=()=>{
+      if(!stageRecords.length) return;
+      const batch=stageRecords;
+      stageRecords=[];
+      trackWrite(()=>idbPutMany("stagingRecords",batch),1024*1024);
+    };
+    const rememberCrc=(entry,value)=>{
+      const key=crcKeyOf(entry);
+      if(key&&value&&crcIndex[key]!==value){ crcIndex[key]=value; crcIndexDirty=true; }
+    };
+    const handleResult=(zd,per,entry,result)=>{
+      if(job.cancelled||fatalError) return;
+      if(result.status==="dup"){
+        job.read++; job.dup++; per.dup++;
+        rememberCrc(entry,result.sourceId);
+        return;
+      }
+      if(result.status==="parse-error"){
+        pushError(entry.name,"JSONとして解析できませんでした"); per.err++; return;
+      }
+      if(result.status==="error"){
+        pushError(entry.name,friendlyError(new Error(result.message||""),"読み込みに失敗しました")); per.err++; return;
+      }
+      job.read++;
+      const records=result.records||[];
+      const sids=records.map(r=>r.sourceId||"");
+      if(records.length&&sids.every(s=>s&&seenSourceIds.has(s))){
+        job.dup++; per.dup++;
+        if(records.length===1) rememberCrc(entry,sids[0]);
+        return;
+      }
+      if(seenHashesThisImport.has(result.hash)||(!records.length&&hashesWithRecords.has(result.hash))){
+        job.dup++; per.dup++; return;
+      }
+      seenHashesThisImport.add(result.hash);
+      const entrySize=entry.size||(result.bytes? result.bytes.length : result.text.length);
+      if(!existingOriginalHashes.has(result.hash)){
+        existingOriginalHashes.add(result.hash);
+        writtenOriginalHashes.push(result.hash);
+        origBatch.push(makeOriginal(result.hash,entry.name,zd.file.name,result.text,entrySize,result.bytes));
+        origBatchBytes+=entrySize;
+        if(origBatch.length>=32||origBatchBytes>=6*1024*1024) flushOriginals();
+      }
+      if(!records.length){
+        const rec={id:result.hash+"#0",hash:result.hash,type:"unknown",date:null,path:entry.name,
+          size:entrySize,deletedAt:null,data:null,search:"",sv:EXTRACT_VERSION};
+        stageRecords.push(rec); stagedRecordIds.add(rec.id);
+        per.unknown++;
+        rememberCrc(entry,"hash:"+result.hash);
+      }else{
+        records.forEach((data,i)=>{
+          const sid=data.sourceId||"";
+          if(sid&&seenSourceIds.has(sid)){ job.dup++; per.dup++; return; }
+          if(sid) seenSourceIds.add(sid);
+          const rec={id:result.hash+"#"+i,hash:result.hash,type:data.kind,date:data.date,path:entry.name,
+            size:entrySize,deletedAt:null,data:data.data,sv:EXTRACT_VERSION,search:data.search};
+          stageRecords.push(rec); stagedRecordIds.add(rec.id);
+          if(data.kind==="battle") per.battle++; else per.salmon++;
+        });
+        if(records.length===1) rememberCrc(entry,sids[0]);
+      }
+      job.saved++;
+      if(stageRecords.length>=200) flushRecords();
     };
     for(const zd of zipData){
       const per={name:zd.file.name,battle:0,salmon:0,unknown:0,dup:0,err:0};
@@ -4713,98 +5212,142 @@ async function runImport(files,opts){
       job.currentZip=zd.file.name;
       job.stage="JSONを読み込み中";
       progress(true);
-      for(const entry of zd.entries){
-        if(job.cancelled) break;
-        let text=null, parsed=null;
-        try{
-          text=await readEntryText(zd.file,entry);
-          try{ parsed=JSON.parse(text); }
-          catch(e){
-            pushError(entry.name,"JSONとして解析できませんでした");
-            per.err++; job.done++; progress(); continue;
+      if(pool&&!poolBroken){
+        const ready=await pool.init(zd.file,seenSourceIds,true).catch(()=>false);
+        if(!ready){ poolBroken=true; pool.dispose(); pool=null; }
+      }
+      const entries=zd.entries;
+      let idx=0;
+      const inFlight=new Set();
+      let inFlightBytes=0;
+      // 並列化しても全件をメモリに溜めないよう、処理中と保存待ちに上限を設ける
+      const windowCount=pool? pool.size*4 : 3;
+      const windowBytes=48*1024*1024;
+      while(idx<entries.length||inFlight.size){
+        while(idx<entries.length&&!job.cancelled&&!fatalError
+              &&inFlight.size<windowCount&&inFlightBytes<windowBytes
+              &&pendingWriteBytes<64*1024*1024){
+          const entry=entries[idx++];
+          // CRC索引で重複と分かるものは展開前にスキップする
+          if(opts.mode!=="replace"){
+            const key=crcKeyOf(entry);
+            const mapped=key? crcIndex[key] : "";
+            if(mapped&&((mapped.startsWith("hash:")&&hashesWithRecords.has(mapped.slice(5)))
+                        ||seenSourceIds.has(mapped))){
+              job.read++; job.dup++; per.dup++;
+              job.done++; job.doneBytes+=entry.size||0; progress();
+              continue;
+            }
           }
-          job.read++;
-          const hash=await sha256Hex(canonical(parsed));
-          if(seenHashes.has(hash)){ job.dup++; per.dup++; job.done++; progress(); continue; }
-          const extracted=classifyAndExtract(parsed,entry.name);
-          const sids=extracted.map(d=>d.sourceId||"");
-          if(extracted.length&&sids.every(s=>s&&seenSourceIds.has(s))){
-            job.dup++; per.dup++; job.done++; progress(); continue;
-          }
-          seenHashes.add(hash);
-          const entrySize=entry.size||text.length;
-          stageOriginals.push(makeOriginal(hash,entry.name,zd.file.name,text,entrySize));
-          if(!extracted.length){
-            stageRecords.push({id:hash+"#0",hash,type:"unknown",date:null,path:entry.name,
-              size:entrySize,deletedAt:null,data:null,search:"",sv:EXTRACT_VERSION});
-            per.unknown++;
-          }else{
-            extracted.forEach((data,i)=>{
-              const sid=data.sourceId||"";
-              if(sid&&seenSourceIds.has(sid)){ job.dup++; per.dup++; return; }
-              if(sid) seenSourceIds.add(sid);
-              stageRecords.push({
-                id:hash+"#"+i,hash,type:data.kind,date:data.date,path:entry.name,size:entrySize,
-                deletedAt:null,data:summarize(data),sv:EXTRACT_VERSION,
-                search:buildSearchText(data,entry.name+" "+fmtDate(data.date))
-              });
-              if(data.kind==="battle") per.battle++; else per.salmon++;
-            });
-          }
-          job.saved++;
-          stageBytes+=entrySize;
-          // 件数とバイト数の両方でバッチを区切り、UIへ制御を返す
-          if(stageRecords.length>=25||stageBytes>=2*1024*1024){
-            await flush();
+          const entryBytes=entry.size||0;
+          inFlightBytes+=entryBytes;
+          const task=(async()=>{
+            let result;
+            try{
+              if(pool&&!poolBroken){
+                try{ result=await pool.process(entry); }
+                catch(e){
+                  if(job.cancelled) return;
+                  poolBroken=true;
+                  result=await processImportEntry(zd.file,entry,seenSourceIds,false,wantBytes);
+                }
+                if(result&&result.status==="retry-local"){
+                  result=await processImportEntry(zd.file,entry,seenSourceIds,false,wantBytes);
+                }
+              }else{
+                result=await processImportEntry(zd.file,entry,seenSourceIds,false,wantBytes);
+              }
+            }catch(e){
+              if(!job.cancelled){ pushError(entry.name,friendlyError(e,"読み込みに失敗しました")); per.err++; }
+              return;
+            }
+            handleResult(zd,per,entry,result);
+          })().finally(()=>{
+            inFlight.delete(task);
+            inFlightBytes-=entryBytes;
+            job.done++; job.doneBytes+=entryBytes;
             progress();
-            await maybeYield();
-          }
-        }catch(e){
-          pushError(entry.name,friendlyError(e,"読み込みに失敗しました"));
-          per.err++;
-        }finally{
-          text=null; parsed=null; // 次のエントリへ進む前に参照を手放す
+          });
+          inFlight.add(task);
         }
-        job.done++;
-        progress();
-        await maybeYield();
+        if(job.cancelled||fatalError){
+          if(pool){ pool.dispose(); pool=null; }
+          // 実行中のメインスレッド処理が終わるのを待ってから後片付けする
+          await Promise.allSettled(Array.from(inFlight));
+          break;
+        }
+        if(inFlight.size) await Promise.race(inFlight);
+        else if(writeTasks.size) await Promise.race(writeTasks);
+        else if(idx<entries.length) await sleep(10);
       }
       zd.entries=null;
-      await flush();
+      if(!job.cancelled&&!fatalError){ flushOriginals(); flushRecords(); }
       progress(true);
-      if(job.cancelled) break;
+      if(job.cancelled||fatalError) break;
     }
+    if(!job.cancelled&&!fatalError){ flushOriginals(); flushRecords(); }
+    await Promise.allSettled(Array.from(writeTasks));
+    if(pool){ pool.dispose(); pool=null; }
+    if(fatalError) throw fatalError;
     if(job.cancelled){
-      await idbClear("stagingRecords"); await idbClear("stagingOriginals");
+      await rollbackImportWrites(writtenOriginalHashes);
       await metaSet("importInProgress",null);
       await addImportHistory(job,"cancelled");
       toast("インポートをキャンセルしました。既存データは変更されていません");
       return;
     }
-    // 確定（バッチ移動。ここからはキャンセル不可）
+    // 確定（記録だけstagingから移動する。元JSONは保存済み。ここからはキャンセル不可）
     job.finalizing=true;
     job.stage="データを保存中"; progress(true);
     if(opts.mode==="replace"){
       const staged=await idbCount("stagingRecords");
       if(staged===0) throw new Error("復元できる記録が見つかりませんでした。既存データは維持されています");
-      await idbClear("records"); await idbClear("originals");
     }
-    const moveProgress=label=>(done,total)=>{
-      job.stage="データを保存中（"+label+" "+done.toLocaleString()+" / "+total.toLocaleString()+"）";
+    const oldRecordIds=opts.mode==="replace"? await idbKeys("records").catch(()=>[]) : [];
+    await moveStore("stagingRecords","records",(done,total)=>{
+      job.stage="データを保存中（記録 "+done.toLocaleString()+" / "+total.toLocaleString()+"）";
       progress();
-    };
-    await moveStore("stagingOriginals","originals",moveProgress("元JSON"));
-    await moveStore("stagingRecords","records",moveProgress("記録"));
+    });
+    committed=true;
+    if(opts.mode==="replace"){
+      const removeIds=oldRecordIds.filter(id=>!stagedRecordIds.has(id));
+      if(removeIds.length) await idbDeleteMany("records",removeIds);
+      const allOriginalKeys=await idbKeys("originals").catch(()=>[]);
+      const removeHashes=allOriginalKeys.filter(h=>!seenHashesThisImport.has(h));
+      if(removeHashes.length) await idbDeleteMany("originals",removeHashes);
+    }
+    if(crcIndexDirty){
+      // 索引が際限なく増えないよう、大きくなったら現存記録の分だけ残す
+      const keys=Object.keys(crcIndex);
+      if(keys.length>40000){
+        const keep={};
+        for(const k of keys){
+          const v=crcIndex[k];
+          if(seenSourceIds.has(v)
+             ||(typeof v==="string"&&v.startsWith("hash:")&&seenHashesThisImport.has(v.slice(5)))){
+            keep[k]=v;
+          }
+        }
+        crcIndex=keep;
+      }
+      await metaSet("importCrcIndex",crcIndex).catch(()=>{});
+    }
     await metaSet("importInProgress",null);
     await addImportHistory(job,"done");
-    await loadRecords();
-    job.dedupedExisting=await dedupeExistingRecords();
-    render();
+    if(job.saved>0||opts.mode==="replace"){
+      await loadRecords();
+      job.dedupedExisting=await dedupeExistingRecords();
+      render();
+    }
     showImportResult(job);
     /* スナップショット保存は結果表示を待たせない（失敗時はバナーで知らせる） */
     flushPersist();
   }catch(e){
-    try{ await idbClear("stagingRecords"); await idbClear("stagingOriginals"); await metaSet("importInProgress",null); }catch(_){}
+    if(pool){ try{ pool.dispose(); }catch(_){} pool=null; }
+    if(!committed){
+      try{ await rollbackImportWrites(writtenOriginalHashes); }catch(_){}
+    }
+    try{ await metaSet("importInProgress",null); }catch(_){}
     await addImportHistory(job,"error").catch(()=>{});
     openModal("<h3>インポートを中止しました</h3><p>"+esc(friendlyError(e,"インポートに失敗しました"))+"</p>"
       +'<p class="muted">既存のデータは変更されていません。</p>'
@@ -4812,8 +5355,6 @@ async function runImport(files,opts){
     $("#impErrClose").addEventListener("click",closeModal);
   }finally{
     if(zipData) zipData.length=0;
-    if(seenHashes) seenHashes.clear();
-    if(existingHashes) existingHashes.clear();
     state.importing=null;
     renderImportPanel(null);
   }
@@ -5124,7 +5665,7 @@ async function exportAnalysisImage(){
   const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
   const ctx=canvas.getContext("2d");
   ctx.fillStyle="#16181f"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle="#c8d600"; ctx.fillRect(0,0,W,14);
+  ctx.fillStyle=accentColor(); ctx.fillRect(0,0,W,14);
   ctx.fillStyle="#f5f6fa"; ctx.font="700 30px sans-serif";
   lines.forEach((ln,i)=>{
     ctx.font=i===0? "800 36px sans-serif" : "500 28px sans-serif";
@@ -5145,6 +5686,566 @@ function downloadBlob(blob,name){
   a.href=URL.createObjectURL(blob); a.download=name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+
+
+/* ================= その他 / カレンダー / レポート (v1.1.0) ================= */
+function accentColor(){
+  try{
+    const v=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();
+    if(v) return v;
+  }catch(e){}
+  return "#c8d600";
+}
+function switchTab(tab){
+  if(state.tab===tab){ render(); return; }
+  state.scroll[state.tab]=window.scrollY;
+  state.tab=tab; settings.tab=tab; saveSettings();
+  render();
+  window.scrollTo(0,state.scroll[tab]||0);
+  scheduleBootCacheSave();
+}
+function moreView(){
+  const b=recordsOf("battle").length, sm=recordsOf("salmon").length;
+  const items=[
+    ["calendar_month","カレンダー","日付ごとの記録を見る（バトル "+b.toLocaleString()+" 件 / サーモンラン "+sm.toLocaleString()+" 件）","calendar"],
+    ["assessment","レポート","期間集計・前期間比較・CSV/PNG書き出し","report"],
+    ["star","お気に入り（バトル）",favoriteCount("battle").toLocaleString()+" 件","fav-battle"],
+    ["star","お気に入り（サーモンラン）",favoriteCount("salmon").toLocaleString()+" 件","fav-salmon"],
+    ["settings","設定","テーマ・アクセントカラー・文字サイズ・データ管理","settings"]
+  ];
+  return items.map(i=>'<button class="menuitem" data-more="'+i[3]+'">'+icon(i[0])
+    +'<span class="grow">'+i[1]+'<br><span class="muted small" style="font-weight:500">'+esc(i[2])+"</span></span>"
+    +icon("chevron_right","chev")+"</button>").join("");
+}
+function openMoreAction(a){
+  if(a==="calendar") openCalendar();
+  else if(a==="report") openReport();
+  else if(a==="settings") openSettingsTop();
+  else if(a==="fav-battle"||a==="fav-salmon"){
+    const type=a==="fav-battle"?"battle":"salmon";
+    state.filters[type].favOnly=true;
+    state.filters[type].show=60;
+    if(viewContainers[type]) viewContainers[type]._version=-999;
+    switchTab(type);
+    window.scrollTo(0,0);
+  }
+}
+/* 日付の区切りは表示（fmtDate）と同じ日本時間で揃える */
+const JST_OFFSET=9*3600e3;
+function jstParts(ms){
+  const d=new Date(ms+JST_OFFSET);
+  return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),dow:d.getUTCDay()};
+}
+function jstMs(y,m,d){ return Date.UTC(y,m,d)-JST_OFFSET; }
+function dayKeyOf(ms){
+  const p=jstParts(ms);
+  return p.y+"-"+String(p.m+1).padStart(2,"0")+"-"+String(p.d).padStart(2,"0");
+}
+function parseDayKey(key){
+  const m=/^(\d+)-(\d+)-(\d+)$/.exec(key||"");
+  return m? {y:+m[1],m:+m[2]-1,d:+m[3]} : null;
+}
+
+/* ---------- カレンダー ---------- */
+const calState={kind:"battle",year:null,month:null,selected:null,scroll:0};
+function calendarData(kind){
+  const map=new Map();
+  for(const r of recordsOf(kind)){
+    if(!r.date) continue;
+    const key=dayKeyOf(r.date);
+    let day=map.get(key);
+    if(!day){ day={list:[],wins:0,losses:0,draws:0,clears:0,fails:0}; map.set(key,day); }
+    day.list.push(r);
+    const d=r.data||{};
+    if(kind==="battle"){
+      if(d.judgement==="WIN") day.wins++;
+      else if(d.judgement==="LOSE") day.losses++;
+      else if(d.judgement==="DRAW") day.draws++;
+    }else{
+      if(d.clear===true) day.clears++;
+      else if(d.clear===false) day.fails++;
+    }
+  }
+  return map;
+}
+function calendarMonthData(kind,year,month){
+  const out=new Map();
+  for(const [key,day] of calendarData(kind)){
+    const p=parseDayKey(key);
+    if(p&&p.y===year&&p.m===month) out.set(key,day);
+  }
+  return out;
+}
+function calResultText(kind,day){
+  if(kind==="battle"){
+    if(!day.wins&&!day.losses) return day.draws? {text:"引き分け",cls:"draw"} : null;
+    const text=(day.wins?day.wins+"勝":"")+(day.losses?day.losses+"敗":"");
+    return {text,cls:day.wins>day.losses?"win":day.wins<day.losses?"lose":"draw"};
+  }
+  if(!day.clears&&!day.fails) return null;
+  const text=(day.clears?"○"+day.clears:"")+(day.clears&&day.fails?" ":"")+(day.fails?"×"+day.fails:"");
+  return {text,cls:day.clears>=day.fails?"clear":"fail"};
+}
+function openCalendar(keepScroll){
+  const kind=calState.kind;
+  if(calState.year==null){
+    const latest=recordsOf(kind).find(r=>r.date);
+    const base=latest? jstParts(latest.date) : jstParts(Date.now());
+    calState.year=base.y; calState.month=base.m;
+  }
+  if(!calState.selected) calState.selected=dayKeyOf(Date.now());
+  const {year,month}=calState;
+  const data=calendarData(kind);
+  const todayKey=dayKeyOf(Date.now());
+  const firstDow=new Date(Date.UTC(year,month,1)).getUTCDay();
+  const daysInMonth=new Date(Date.UTC(year,month+1,0)).getUTCDate();
+  const cells=Math.ceil((firstDow+daysInMonth)/7)*7;
+  let monthCount=0,monthWins=0,monthJudged=0;
+  let grid="";
+  for(let i=0;i<cells;i++){
+    const dt=new Date(Date.UTC(year,month,1-firstDow+i));
+    const cy=dt.getUTCFullYear(),cm=dt.getUTCMonth(),cd=dt.getUTCDate(),dow=dt.getUTCDay();
+    const key=cy+"-"+String(cm+1).padStart(2,"0")+"-"+String(cd).padStart(2,"0");
+    const day=data.get(key);
+    const inMonth=cm===month;
+    if(inMonth&&day){
+      monthCount+=day.list.length;
+      if(kind==="battle"){ monthWins+=day.wins; monthJudged+=day.wins+day.losses+day.draws; }
+      else{ monthWins+=day.clears; monthJudged+=day.clears+day.fails; }
+    }
+    const res=day? calResultText(kind,day) : null;
+    grid+='<button class="calday'+(inMonth?"":" other")+(key===todayKey?" today":"")
+      +(key===calState.selected?" sel":"")+(dow===0?" sun":dow===6?" sat":"")
+      +'" data-cal-day="'+key+'" aria-label="'+cy+"年"+(cm+1)+"月"+cd+"日"
+      +(day?" "+day.list.length+"件":"")+'">'
+      +'<span class="drow"><span class="dnum">'+cd+"</span>"
+      +(day?'<span class="ccnt">'+day.list.length+"</span>":"")+"</span>"
+      +(res?'<span class="cres '+res.cls+'">'+esc(res.text)+"</span>":"")
+      +"</button>";
+  }
+  const sel=parseDayKey(calState.selected);
+  const selDay=data.get(calState.selected);
+  const selList=selDay? selDay.list : [];
+  let dayHtml="";
+  if(sel){
+    dayHtml='<h2 class="sec">'+sel.y+"年"+(sel.m+1)+"月"+sel.d+"日（"
+      +["日","月","火","水","木","金","土"][new Date(Date.UTC(sel.y,sel.m,sel.d)).getUTCDay()]
+      +"） "+selList.length.toLocaleString()+" 件</h2>";
+    if(!selList.length){
+      dayHtml+='<div class="card"><p class="muted" style="margin:0">この日の'
+        +(kind==="battle"?"バトル":"サーモンラン")+"記録はありません。</p></div>";
+    }else{
+      dayHtml+='<div class="reclist">'
+        +selList.slice(0,60).map(r=>kind==="battle"? battleCard(r,null) : salmonCard(r,null)).join("")
+        +"</div>"
+        +(selList.length>60? '<p class="muted" style="text-align:center">先頭60件を表示しています（全 '
+          +selList.length.toLocaleString()+" 件）</p>" : "");
+    }
+  }
+  const rateLabel=kind==="battle"?"勝率":"成功率";
+  openPage('<div class="pagehead"><button id="calBack" aria-label="戻る">'+icon("arrow_back")
+    +'</button><div class="ptitle">カレンダー</div></div>'
+    +'<div class="pagebody" id="calWrap">'
+    +(state.bootPartial? '<div class="warnbox">記録を読み込んでいる途中です。完了後に開き直すと全件で集計されます。</div>' : "")
+    +'<div class="seg" style="margin-bottom:12px">'
+    +'<button data-cal-kind="battle" class="'+(kind==="battle"?"on":"")+'">バトル</button>'
+    +'<button data-cal-kind="salmon" class="'+(kind==="salmon"?"on":"")+'">サーモンラン</button></div>'
+    +'<div class="calhead"><button class="iconbtn" data-cal-nav="prev" aria-label="前の月">'+icon("chevron_left")+"</button>"
+    +'<div class="calmonth">'+year+"年"+(month+1)+"月</div>"
+    +'<button class="btn" data-cal-nav="today" style="min-height:38px;padding:6px 14px">今月</button>'
+    +'<button class="iconbtn" data-cal-nav="next" aria-label="次の月">'+icon("chevron_right")+"</button></div>"
+    +'<div class="countline">'+monthCount.toLocaleString()+" 件"
+    +(monthJudged? " ・ "+rateLabel+" "+fmtNum(monthWins/monthJudged*100,1)+"%" : "")+"</div>"
+    +'<div class="calgrid">'
+    +["日","月","火","水","木","金","土"].map((w,i)=>'<div class="caldow'+(i===0?" sun":i===6?" sat":"")+'">'+w+"</div>").join("")
+    +grid+"</div>"
+    +dayHtml
+    +"</div>");
+  if(keepScroll) $("#pagePanel").scrollTop=calState.scroll||0;
+  $("#calBack").addEventListener("click",closePage);
+  $("#calWrap").addEventListener("click",e=>{
+    const nav=e.target.closest("[data-cal-nav]");
+    if(nav){
+      calState.scroll=$("#pagePanel").scrollTop;
+      const a=nav.dataset.calNav;
+      if(a==="today"){
+        const t=jstParts(Date.now());
+        calState.year=t.y; calState.month=t.m; calState.selected=dayKeyOf(Date.now());
+      }else{
+        const d=new Date(Date.UTC(calState.year,calState.month+(a==="next"?1:-1),1));
+        calState.year=d.getUTCFullYear(); calState.month=d.getUTCMonth();
+      }
+      openCalendar(true);
+      return;
+    }
+    const kindBtn=e.target.closest("[data-cal-kind]");
+    if(kindBtn){
+      if(calState.kind!==kindBtn.dataset.calKind){
+        calState.kind=kindBtn.dataset.calKind;
+        calState.scroll=$("#pagePanel").scrollTop;
+        openCalendar(true);
+      }
+      return;
+    }
+    const dayBtn=e.target.closest("[data-cal-day]");
+    if(dayBtn){
+      calState.selected=dayBtn.dataset.calDay;
+      const p=parseDayKey(calState.selected);
+      if(p){ calState.year=p.y; calState.month=p.m; }
+      calState.scroll=$("#pagePanel").scrollTop;
+      openCalendar(true);
+      return;
+    }
+    const openEl=e.target.closest("[data-open]");
+    if(openEl){
+      calState.scroll=$("#pagePanel").scrollTop;
+      const ids=selList.map(r=>r.id);
+      openDetail(calState.kind,openEl.dataset.open,ids,{onBack:()=>openCalendar(true)});
+    }
+  });
+}
+
+/* ---------- レポート ---------- */
+const repState={kind:"all",period:"month",from:"",to:"",compare:true};
+const REPORT_PERIODS=[["all","全期間"],["month","今月"],["lastMonth","先月"],
+  ["year","今年"],["lastYear","昨年"],["week","今週"],["lastWeek","先週"],["custom","日付指定"]];
+function reportPeriodRange(period,from,to,now){
+  now=now||Date.now();
+  const p=jstParts(now);
+  const range=(f,t,pf,pt,label,prevLabel)=>({from:f,to:t,prevFrom:pf,prevTo:pt,label,prevLabel});
+  if(period==="month"||period==="lastMonth"){
+    const off=period==="month"?0:-1;
+    const f=jstMs(p.y,p.m+off,1), t=jstMs(p.y,p.m+off+1,1);
+    const pf=jstMs(p.y,p.m+off-1,1);
+    const fp=jstParts(f), pp=jstParts(pf);
+    return range(f,t,pf,f,fp.y+"年"+(fp.m+1)+"月",pp.y+"年"+(pp.m+1)+"月");
+  }
+  if(period==="year"||period==="lastYear"){
+    const off=period==="year"?0:-1;
+    const f=jstMs(p.y+off,0,1), t=jstMs(p.y+off+1,0,1), pf=jstMs(p.y+off-1,0,1);
+    return range(f,t,pf,f,(p.y+off)+"年",(p.y+off-1)+"年");
+  }
+  if(period==="week"||period==="lastWeek"){
+    const monday=jstMs(p.y,p.m,p.d-((p.dow+6)%7));
+    const off=period==="week"?0:-7*864e5;
+    const f=monday+off, t=f+7*864e5, pf=f-7*864e5;
+    const fmt=ms=>{ const q=jstParts(ms); return (q.m+1)+"/"+q.d; };
+    return range(f,t,pf,f,fmt(f)+"〜"+fmt(t-864e5)+"（月曜始まり）",fmt(pf)+"〜"+fmt(f-864e5));
+  }
+  if(period==="custom"){
+    const fp=parseDayKey(from), tp=parseDayKey(to);
+    if(!fp||!tp) return range(-Infinity,Infinity,null,null,"日付指定",null);
+    const f=jstMs(fp.y,fp.m,fp.d), t=jstMs(tp.y,tp.m,tp.d)+864e5;
+    if(t<=f) return range(f,t,null,null,from+"〜"+to,null);
+    return range(f,t,f-(t-f),f,from+"〜"+to,"直前の同じ長さの期間");
+  }
+  return range(-Infinity,Infinity,null,null,"全期間",null);
+}
+function recordsInRange(kind,from,to){
+  return recordsOf(kind).filter(r=>r.date&&r.date>=from&&r.date<to);
+}
+function reportMetrics(kind,list){
+  if(kind==="battle"){
+    let judged=0,wins=0;
+    const mes=[];
+    for(const r of list){
+      if(r.data.judgement){ judged++; if(r.data.judgement==="WIN") wins++; }
+      if(r.data.me) mes.push(r.data.me);
+    }
+    const avgKill=avg(mes.map(m=>m.kill)), avgDeath=avg(mes.map(m=>m.death));
+    return [
+      {label:"記録数",value:list.length,digits:0,suffix:"件",better:"none"},
+      {label:"勝率",value:judged?wins/judged*100:null,digits:1,suffix:"%",better:"high"},
+      {label:"平均キル",value:avgKill,digits:2,suffix:"",better:"high"},
+      {label:"平均デス",value:avgDeath,digits:2,suffix:"",better:"low"},
+      {label:"平均アシスト",value:avg(mes.map(m=>m.assist)),digits:2,suffix:"",better:"high"},
+      {label:"平均スペシャル",value:avg(mes.map(m=>m.special)),digits:2,suffix:"",better:"high"},
+      {label:"平均塗り",value:avg(mes.map(m=>m.paint)),digits:0,suffix:"",better:"high"},
+      {label:"K/D",value:avgKill!=null&&avgDeath?avgKill/avgDeath:null,digits:2,suffix:"",better:"high"}
+    ];
+  }
+  let judged=0,clears=0,goldenSum=0,goldenN=0;
+  const mes=[];
+  for(const r of list){
+    if(r.data.clear!=null){ judged++; if(r.data.clear) clears++; }
+    if(r.data.golden!=null){ goldenSum+=r.data.golden; goldenN++; }
+    if(r.data.me) mes.push(r.data.me);
+  }
+  return [
+    {label:"記録数",value:list.length,digits:0,suffix:"件",better:"none"},
+    {label:"成功率",value:judged?clears/judged*100:null,digits:1,suffix:"%",better:"high"},
+    {label:"平均金イクラ",value:avg(list.map(r=>r.data.golden)),digits:1,suffix:"",better:"high"},
+    {label:"平均赤イクラ",value:avg(list.map(r=>r.data.red)),digits:1,suffix:"",better:"high"},
+    {label:"平均救助",value:avg(mes.map(m=>m.rescue)),digits:2,suffix:"",better:"high"},
+    {label:"平均デス",value:avg(mes.map(m=>m.death)),digits:2,suffix:"",better:"low"},
+    {label:"合計金イクラ",value:goldenN?goldenSum:null,digits:0,suffix:"個",better:"none"}
+  ];
+}
+function metricDelta(m,prevValue){
+  if(m.value==null||prevValue==null) return null;
+  const diff=m.value-prevValue;
+  const rounded=Number(diff.toFixed(m.digits));
+  const unit=m.suffix==="%"?"pt":m.suffix;
+  if(rounded===0) return {text:"±0"+unit,cls:"flat"};
+  const good=m.better==="high"? diff>0 : m.better==="low"? diff<0 : null;
+  return {text:(diff>0?"▲ +":"▼ ")+diff.toFixed(m.digits)+unit,
+          cls:good==null?"flat":good?"good":"bad"};
+}
+function trendHtml(kind,range){
+  const kinds=kind==="all"? ["battle","salmon"] : [kind];
+  const recs=[];
+  for(const k of kinds) for(const r of recordsInRange(k,range.from,range.to)) recs.push(r);
+  if(!recs.length) return "";
+  let start=range.from, end=range.to;
+  if(!Number.isFinite(start)||!Number.isFinite(end)){
+    let mn=Infinity,mx=-Infinity;
+    for(const r of recs){ if(r.date<mn)mn=r.date; if(r.date>mx)mx=r.date; }
+    const a=jstParts(mn), b=jstParts(mx);
+    start=jstMs(a.y,a.m,1); end=jstMs(b.y,b.m+1,1);
+  }
+  const spanDays=(end-start)/864e5;
+  const unit=spanDays<=62? "day" : spanDays<=434? "week" : "month";
+  const buckets=new Map();
+  const order=[];
+  const keyOf=ms=>{
+    const p=jstParts(ms);
+    if(unit==="day") return {key:dayKeyOf(ms),label:(p.m+1)+"/"+p.d,sort:jstMs(p.y,p.m,p.d)};
+    if(unit==="week"){
+      const mon=jstMs(p.y,p.m,p.d-((p.dow+6)%7));
+      const q=jstParts(mon);
+      return {key:dayKeyOf(mon),label:(q.m+1)+"/"+q.d,sort:mon};
+    }
+    return {key:p.y+"-"+(p.m+1),label:p.y+"/"+(p.m+1),sort:jstMs(p.y,p.m,1)};
+  };
+  // 期間内の空きバケットも含めて並べる
+  if(unit==="day"){
+    for(let t=start;t<end;t+=864e5){ const k=keyOf(t); if(!buckets.has(k.key)){ buckets.set(k.key,{...k,good:0,bad:0,other:0}); order.push(k.key); } }
+  }else if(unit==="month"&&spanDays<=800){
+    const a=jstParts(start);
+    for(let i=0;;i++){
+      const t=jstMs(a.y,a.m+i,1);
+      if(t>=end) break;
+      const k=keyOf(t);
+      if(!buckets.has(k.key)){ buckets.set(k.key,{...k,good:0,bad:0,other:0}); order.push(k.key); }
+    }
+  }
+  for(const r of recs){
+    const k=keyOf(r.date);
+    if(!buckets.has(k.key)){ buckets.set(k.key,{...k,good:0,bad:0,other:0}); order.push(k.key); }
+    const b=buckets.get(k.key), d=r.data||{};
+    if(r.type==="battle"){
+      if(d.judgement==="WIN") b.good++; else if(d.judgement==="LOSE") b.bad++; else b.other++;
+    }else{
+      if(d.clear===true) b.good++; else if(d.clear===false) b.bad++; else b.other++;
+    }
+  }
+  const list=order.map(k=>buckets.get(k)).sort((a,b)=>a.sort-b.sort);
+  if(list.length>80) return "";
+  const max=Math.max(1,...list.map(b=>b.good+b.bad+b.other));
+  const W=720,H=190,base=158,plotH=132;
+  const bw=W/list.length, barW=Math.max(2,bw*0.72);
+  const labelEvery=Math.ceil(list.length/12);
+  let bars="",labels="";
+  list.forEach((b,i)=>{
+    const x=i*bw+(bw-barW)/2;
+    let y=base;
+    const seg=(n,color)=>{
+      if(!n) return "";
+      const h=Math.max(1.5,n/max*plotH);
+      y-=h;
+      return '<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+barW.toFixed(1)
+        +'" height="'+h.toFixed(1)+'" rx="2" fill="'+color+'"><title>'
+        +esc(b.label)+" 計"+(b.good+b.bad+b.other)+"件</title></rect>";
+    };
+    bars+=seg(b.good,"var(--accent)")+seg(b.bad,"var(--lose)")+seg(b.other,"var(--draw)");
+    if(i%labelEvery===0) labels+='<text x="'+(i*bw+bw/2).toFixed(1)+'" y="178" text-anchor="middle" font-size="15" fill="var(--sub)">'+esc(b.label)+"</text>";
+  });
+  const unitLabel=unit==="day"?"日別":unit==="week"?"週別":"月別";
+  return '<h2 class="sec">'+unitLabel+"の記録数</h2>"
+    +'<div class="trendwrap"><div class="muted small" style="margin-bottom:6px">'
+    +'<span style="color:var(--gold-ink);font-weight:800">■</span> 勝利／クリア　'
+    +'<span style="color:var(--lose);font-weight:800">■</span> 敗北／失敗</div>'
+    +'<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+unitLabel+'の記録数グラフ">'
+    +'<line x1="0" y1="'+base+'" x2="'+W+'" y2="'+base+'" stroke="var(--line)" stroke-width="2"/>'
+    +bars+labels+"</svg></div>";
+}
+function reportSectionHtml(kind,range,showTrend){
+  const list=recordsInRange(kind,range.from,range.to);
+  const prevList=range.prevFrom!=null&&repState.compare
+    ? recordsInRange(kind,range.prevFrom,range.prevTo) : null;
+  const metrics=reportMetrics(kind,list);
+  const prevMetrics=prevList? reportMetrics(kind,prevList) : null;
+  const title=kind==="battle"?"バトル":"サーモンラン";
+  let html='<h2 class="sec">'+title+"（"+list.length.toLocaleString()+" 件）</h2>";
+  if(!list.length){
+    return html+'<div class="card"><p class="muted" style="margin:0">この期間の記録はありません。</p></div>';
+  }
+  html+='<div class="statgrid">'+metrics.map((m,i)=>{
+    const delta=prevMetrics? metricDelta(m,prevMetrics[i].value) : null;
+    return '<div class="statbox"><b>'+(m.value==null?"—":fmtNum(m.value,m.digits)+esc(m.suffix))+"</b><span>"
+      +esc(m.label)+"</span>"
+      +(delta? '<span class="delta '+delta.cls+'">'+esc(delta.text)+"</span>" : "")
+      +"</div>";
+  }).join("")+"</div>";
+  if(showTrend) html+=trendHtml(kind,range);
+  const winFn=kind==="battle"? r=>r.data.judgement==="WIN" : r=>r.data.clear===true;
+  const groups=(keyFn)=>groupStats(list,keyFn,winFn).sort((a,b)=>b.n-a.n).slice(0,5)
+    .map(g=>({label:g.label,value:g.rate,text:fmtNum(g.rate*100,1)+"% ("+g.n+"戦)"}));
+  if(kind==="battle"){
+    html+='<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">ステージ別勝率（件数順）</h3>'
+      +barRows(groups(r=>[r.data.stage]))
+      +'<h3 style="margin:16px 0 8px">ブキ別勝率（件数順）</h3>'
+      +barRows(groups(r=>[r.data.myWeapon]))+"</div>";
+  }else{
+    html+='<div class="card" style="margin-top:12px"><h3 style="margin:0 0 8px">ステージ別成功率（件数順）</h3>'
+      +barRows(groups(r=>[r.data.stage]))
+      +'<h3 style="margin:16px 0 8px">バイト種類別成功率（件数順）</h3>'
+      +barRows(groups(r=>[r.data.salmonKind]))+"</div>";
+  }
+  return html;
+}
+function openReport(){
+  const range=reportPeriodRange(repState.period,repState.from,repState.to);
+  const kinds=repState.kind==="all"? ["battle","salmon"] : [repState.kind];
+  let html='<div class="pagehead"><button id="repBack" aria-label="戻る">'+icon("arrow_back")
+    +'</button><div class="ptitle">レポート</div></div>'
+    +'<div class="pagebody" id="repWrap">'
+    +(state.bootPartial? '<div class="warnbox">記録を読み込んでいる途中です。完了後に開き直すと全件で集計されます。</div>' : "")
+    +'<div class="seg" style="margin-bottom:12px">'
+    +[["all","総合"],["battle","バトル"],["salmon","サーモンラン"]]
+      .map(k=>'<button data-rep-kind="'+k[0]+'" class="'+(repState.kind===k[0]?"on":"")+'">'+k[1]+"</button>").join("")
+    +"</div>"
+    +'<div class="chipwrap" style="margin-bottom:12px">'
+    +REPORT_PERIODS.map(p=>'<button class="optchip '+(repState.period===p[0]?"on":"")+'" data-rep-period="'+p[0]+'">'+p[1]+"</button>").join("")
+    +"</div>";
+  if(repState.period==="custom"){
+    html+='<div class="dateinputs" style="padding:0 0 12px">'
+      +'<input type="date" id="repFrom" value="'+esc(repState.from)+'"><span>〜</span>'
+      +'<input type="date" id="repTo" value="'+esc(repState.to)+'"></div>';
+  }
+  html+='<div class="countline">対象期間：'+esc(range.label)
+    +(range.prevLabel&&repState.compare? "（前期間："+esc(range.prevLabel)+" と比較）" : "")+"</div>";
+  if(range.prevFrom!=null){
+    html+='<div class="setrow"><div class="grow"><div class="t">前期間と比較</div>'
+      +'<div class="d">各数値の下に前期間との差を表示します</div></div>'
+      +'<button class="switch '+(repState.compare?"on":"")+'" id="repCompare" aria-label="前期間と比較"></button></div>';
+  }
+  html+='<div class="toolbar"><button class="btn" id="repCsv">'+icon("download")+"CSV出力</button>"
+    +'<button class="btn" id="repPng">'+icon("image")+"PNG出力</button></div>";
+  if(repState.kind==="all") html+=trendHtml("all",range);
+  for(const k of kinds) html+=reportSectionHtml(k,range,repState.kind!=="all");
+  html+="</div>";
+  openPage(html);
+  $("#repBack").addEventListener("click",closePage);
+  $("#repWrap").addEventListener("click",e=>{
+    const k=e.target.closest("[data-rep-kind]");
+    if(k){ repState.kind=k.dataset.repKind; openReport(); return; }
+    const p=e.target.closest("[data-rep-period]");
+    if(p){ repState.period=p.dataset.repPeriod; openReport(); return; }
+    if(e.target.closest("#repCompare")){ repState.compare=!repState.compare; openReport(); return; }
+    if(e.target.closest("#repCsv")){ exportReportCsv(); return; }
+    if(e.target.closest("#repPng")){ exportReportImage(); return; }
+  });
+  $("#repWrap").addEventListener("change",e=>{
+    if(e.target.id==="repFrom"){ repState.from=e.target.value; openReport(); }
+    if(e.target.id==="repTo"){ repState.to=e.target.value; openReport(); }
+  });
+}
+function csvCell(v){
+  const t=String(v==null?"":v);
+  return /[",\n]/.test(t)? '"'+t.replace(/"/g,'""')+'"' : t;
+}
+function exportReportCsv(){
+  const range=reportPeriodRange(repState.period,repState.from,repState.to);
+  const kinds=repState.kind==="all"? ["battle","salmon"] : [repState.kind];
+  const lines=[];
+  lines.push(["Horagai Bay Viewer レポート",range.label].map(csvCell).join(","));
+  for(const kind of kinds){
+    const list=recordsInRange(kind,range.from,range.to);
+    const prevList=range.prevFrom!=null&&repState.compare
+      ? recordsInRange(kind,range.prevFrom,range.prevTo) : null;
+    const metrics=reportMetrics(kind,list);
+    const prevMetrics=prevList? reportMetrics(kind,prevList) : null;
+    lines.push("");
+    lines.push([kind==="battle"?"バトル集計":"サーモンラン集計","値","前期間","差"].map(csvCell).join(","));
+    metrics.forEach((m,i)=>{
+      const pv=prevMetrics? prevMetrics[i].value : null;
+      lines.push([m.label,
+        m.value==null?"":m.value.toFixed(m.digits)+m.suffix,
+        pv==null?"":pv.toFixed(m.digits)+m.suffix,
+        m.value!=null&&pv!=null? (m.value-pv).toFixed(m.digits)+(m.suffix==="%"?"pt":m.suffix) : ""
+      ].map(csvCell).join(","));
+    });
+    lines.push("");
+    if(kind==="battle"){
+      lines.push(["日時","モード","ルール","ステージ","結果","自分のブキ","キル","デス","アシスト","スペシャル","塗り","お気に入り"].map(csvCell).join(","));
+      for(const r of list){
+        const d=r.data,me=d.me||{};
+        lines.push([fmtDate(r.date),d.mode,d.rule,d.stage,
+          d.judgement==="WIN"?"勝利":d.judgement==="LOSE"?"敗北":d.judgement==="DRAW"?"引き分け":"",
+          d.myWeapon,me.kill,me.death,me.assist,me.special,me.paint,
+          favorites.has(r.id)?"★":""].map(csvCell).join(","));
+      }
+    }else{
+      lines.push(["日時","バイト種類","危険度","ステージ","結果","評価","金イクラ","赤イクラ","救助","デス","オカシラシャケ","お気に入り"].map(csvCell).join(","));
+      for(const r of list){
+        const d=r.data,me=d.me||{};
+        lines.push([fmtDate(r.date),d.salmonKind,d.danger!=null?d.danger+"%":"",d.stage,
+          d.clear===true?"クリア":d.clear===false?"失敗":"",d.grade,
+          d.golden,d.red,me.rescue,me.death,d.king?d.king.name:"",
+          favorites.has(r.id)?"★":""].map(csvCell).join(","));
+      }
+    }
+  }
+  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+  const d=new Date(),pad=n=>String(n).padStart(2,"0");
+  downloadBlob(blob,"horagai-report-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+".csv");
+  toast("レポートCSVを保存しました");
+}
+async function exportReportImage(){
+  const range=reportPeriodRange(repState.period,repState.from,repState.to);
+  const kinds=repState.kind==="all"? ["battle","salmon"] : [repState.kind];
+  const lines=["Horagai Bay Viewer — レポート",range.label+" / "+fmtDate(Date.now()),""];
+  for(const kind of kinds){
+    const list=recordsInRange(kind,range.from,range.to);
+    const prevList=range.prevFrom!=null&&repState.compare
+      ? recordsInRange(kind,range.prevFrom,range.prevTo) : null;
+    const metrics=reportMetrics(kind,list);
+    const prevMetrics=prevList? reportMetrics(kind,prevList) : null;
+    lines.push(kind==="battle"?"【バトル】":"【サーモンラン】");
+    metrics.forEach((m,i)=>{
+      const delta=prevMetrics? metricDelta(m,prevMetrics[i].value) : null;
+      lines.push("  "+m.label+": "+(m.value==null?"—":fmtNum(m.value,m.digits)+m.suffix)
+        +(delta?"（前期間比 "+delta.text+"）":""));
+    });
+    const winFn=kind==="battle"? r=>r.data.judgement==="WIN" : r=>r.data.clear===true;
+    const top=groupStats(list,r=>[r.data.stage],winFn).sort((a,b)=>b.n-a.n).slice(0,3);
+    if(top.length){
+      lines.push("  ステージ別"+(kind==="battle"?"勝率":"成功率"));
+      for(const g of top) lines.push("    "+g.label+": "+fmtNum(g.rate*100,1)+"% ("+g.n+"戦)");
+    }
+    lines.push("");
+  }
+  const W=900,lineH=44,H=Math.max(420,120+lines.length*lineH);
+  const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext("2d");
+  ctx.fillStyle="#16181f"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=accentColor(); ctx.fillRect(0,0,W,14);
+  ctx.fillStyle="#f5f6fa";
+  lines.forEach((ln,i)=>{
+    ctx.font=i===0? "800 36px sans-serif" : "500 28px sans-serif";
+    ctx.fillText(ln,48,86+i*lineH,W-96);
+  });
+  const blob=await new Promise(r=>canvas.toBlob(r,"image/png"));
+  if(!blob){ toast("画像の作成に失敗しました"); return; }
+  const file=new File([blob],"horagai-report.png",{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{ await navigator.share({files:[file],title:"Horagai Bay Viewer レポート"}); return; }
+    catch(e){ if(e.name==="AbortError") return; }
+  }
+  downloadBlob(blob,"horagai-report.png");
+  toast("レポート画像を保存しました");
 }
 
 /* ================= trash ================= */
@@ -5207,7 +6308,7 @@ function settingsHeader(title,backFn){
 }
 function openSettingsTop(){
   const items=[
-    ["tune","アプリ設定","テーマ・アニメーション","app"],
+    ["tune","アプリ設定","テーマ・アクセントカラー・文字サイズ","app"],
     ["database","データ管理","容量・バックアップ・復元・削除","data"],
     ["delete","ゴミ箱",state.trash.length+" 件","trash"],
     ["info","アプリ情報","バージョン・更新履歴・未対応項目","info"]
@@ -5226,21 +6327,70 @@ function openSettingsTop(){
     else openAppInfo();
   }));
 }
+const ACCENT_PRESETS=[
+  ["ライム","#c8d600","#16181f"],["ターコイズ","#12d6c0","#06302a"],
+  ["イエロー","#f2d13d","#2a2000"],["オレンジ","#ff7a45","#33150a"],
+  ["ピンク","#d81b60","#ffffff"],["ブルー","#3d5bff","#ffffff"],
+  ["パープル","#7c4dff","#ffffff"],["グリーン","#0b7a43","#ffffff"]
+];
 function openAppSettings(){
-  const dark=document.documentElement.dataset.theme==="dark";
+  const seg=(attr,opts,cur)=>'<div class="seg" style="margin-bottom:12px">'
+    +opts.map(o=>'<button data-'+attr+'="'+o[0]+'" class="'+(String(cur)===String(o[0])?"on":"")+'">'+o[1]+"</button>").join("")
+    +"</div>";
+  const curAccent=settings.accent||"#c8d600";
   openPage(settingsHeader("アプリ設定")+'<div class="pagebody">'
-    +'<div class="setrow"><div class="grow"><div class="t">ダークテーマ</div><div class="d">ライト / ダークを切り替えます</div></div>'
-    +'<button class="switch '+(dark?"on":"")+'" id="swTheme" aria-label="ダークテーマ"></button></div>'
+    +'<h2 class="sec" style="margin-top:2px">テーマ</h2>'
+    +seg("set-theme",[["","システム"],["light","ライト"],["dark","ダーク"]],settings.theme||"")
+    +'<h2 class="sec">アクセントカラー</h2>'
+    +'<div class="swgrid" style="margin-bottom:12px">'
+    +ACCENT_PRESETS.map(a=>'<button class="swbtn'+(curAccent===a[1]?" on":"")+'" data-set-accent="'+a[1]
+      +'" style="background:'+a[1]+";color:"+a[2]+'" aria-label="アクセントカラー '+a[0]+'">'
+      +(curAccent===a[1]?"✓ ":"")+a[0]+"</button>").join("")
+    +"</div>"
+    +'<h2 class="sec">文字サイズ</h2>'
+    +seg("set-font",[["0.92","小"],["1","標準"],["1.12","大"],["1.25","特大"]],settings.fontScale||1)
+    +'<h2 class="sec">角丸</h2>'
+    +seg("set-radius",[["10","小さめ"],["18","標準"],["24","大きめ"]],settings.radius||18)
     +'<div class="setrow"><div class="grow"><div class="t">画面遷移アニメーション</div><div class="d">詳細画面・パネルのスライド表示</div></div>'
     +'<button class="switch '+(settings.anim?"on":"")+'" id="swAnim" aria-label="アニメーション"></button></div>'
+    +'<button class="setrow" id="setReset"><div class="grow"><div class="t" style="color:var(--danger-ink)">アプリ設定を初期化</div>'
+    +'<div class="d">テーマ・アクセントカラー・文字サイズ・角丸・アニメーションを初期値に戻します（記録は消えません）</div></div>'
+    +icon("delete")+"</button>"
     +"</div>");
   $("#sBack").addEventListener("click",openSettingsTop);
-  $("#swTheme").addEventListener("click",()=>{
-    settings.theme=document.documentElement.dataset.theme==="dark"?"light":"dark";
-    saveSettings(); applyTheme(); openAppSettings();
-  });
+  const markOn=(sel,btn)=>$$(sel).forEach(b=>b.classList.toggle("on",b===btn));
+  $$("[data-set-theme]").forEach(b=>b.addEventListener("click",()=>{
+    settings.theme=b.dataset.setTheme; saveSettings(); applyTheme(); markOn("[data-set-theme]",b);
+  }));
+  $$("[data-set-accent]").forEach(b=>b.addEventListener("click",()=>{
+    const preset=ACCENT_PRESETS.find(a=>a[1]===b.dataset.setAccent);
+    if(!preset) return;
+    settings.accent=preset[1]==="#c8d600"? "" : preset[1];
+    settings.accentInk=preset[1]==="#c8d600"? "" : preset[2];
+    saveSettings(); applyAppearance(); openAppSettings();
+  }));
+  $$("[data-set-font]").forEach(b=>b.addEventListener("click",()=>{
+    settings.fontScale=parseFloat(b.dataset.setFont)||1;
+    saveSettings(); applyAppearance(); markOn("[data-set-font]",b);
+    for(const k in viewContainers) viewContainers[k]._version=-999;
+    render();
+  }));
+  $$("[data-set-radius]").forEach(b=>b.addEventListener("click",()=>{
+    settings.radius=parseInt(b.dataset.setRadius,10)||18;
+    saveSettings(); applyAppearance(); markOn("[data-set-radius]",b);
+  }));
   $("#swAnim").addEventListener("click",()=>{
     settings.anim=!settings.anim; saveSettings(); applyTheme(); openAppSettings();
+  });
+  $("#setReset").addEventListener("click",async()=>{
+    if(await confirmModal("アプリ設定を初期化","テーマ・アクセントカラー・文字サイズ・角丸・アニメーションを初期値に戻します。記録データは消えません。","初期化する")){
+      settings.theme=""; settings.accent=""; settings.accentInk="";
+      settings.fontScale=1; settings.radius=18; settings.anim=true;
+      saveSettings(); applyTheme();
+      for(const k in viewContainers) viewContainers[k]._version=-999;
+      render(); openAppSettings();
+      toast("アプリ設定を初期化しました");
+    }
   });
 }
 async function storageInfo(){
@@ -5484,6 +6634,8 @@ function openAppInfo(){
     +'<div class="kv"><span>起動時間（今回）</span><b>'+esc(bootTimesText())+'</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.1.0</span><b>fa版の機能を取り込み（第1段階）：その他タブを追加し、カレンダー（バトル／サーモンラン切替・月表示・日ごとの勝敗表示・選択日の記録一覧から詳細へ）とレポート（総合／バトル／サーモンラン、期間選択、前期間比較、日別・週別・月別グラフ、CSV／PNG出力）を追加。お気に入り（詳細画面の★で登録、一覧の★ボタンで絞り込み、端末内に保存）を追加。アプリ設定にテーマのシステム連動・アクセントカラー・文字サイズ・角丸・設定初期化を追加</b></div>'
+    +'<div class="kv"><span>1.0.11</span><b>インポートを高速化：展開・解析・抽出をWeb Workerで並列処理し、保存と重ねて進めるよう変更。重複判定は記録IDを主として全件ハッシュ計算を省略し、同じZIPの再取り込みは展開前に重複と判定。元JSONの二重書き込みを廃止し、進捗に残り時間の目安を表示</b></div>'
     +'<div class="kv"><span>1.0.10</span><b>PWA対応：ホーム画面に追加したときに専用アイコン（貝殻の渦巻き）が表示されるよう、manifest・アイコン・Service Workerに対応。ヘッダーのタイトル横にも同じアイコンを表示</b></div>'
     +'<div class="kv"><span>1.0.9</span><b>起動を根本から高速化：前回表示した画面（先頭60件分のカード・件数・タブ・テーマ）を端末内にキャッシュし、開いた瞬間に表示してから本データを裏で読み込んで差し替える方式に変更。全件読み込み完了後の画面更新の待ち時間も撤廃。ヘッダーにバージョンを表示し、新しい版がある場合は案内を表示</b></div>'
     +'<div class="kv"><span>1.0.8</span><b>起動をさらに高速化：前回の保存方式を覚えてまずそれを開き、書き込み確認は表示後に回すよう変更。OPFS/Cache Storageでは新しい記録の先頭分だけ先に表示し、残りと検索用テキストは裏で読み込む。起動直後は骨組みを即表示。プレイヤー詳細のギアパワーは濃い下地＋名前表記にし、ライトテーマでも見やすくした。二つ名・名前・番号の表記をバトル／サーモンランで統一。重複判定を記録IDでも行うようにし、エクスポートのタイミングで内容が少し変わった同じ記録や、すでに保存済みの重複（ゴミ箱へ移動）も取り込まないよう変更</b></div>'
@@ -5792,7 +6944,7 @@ async function bootApp(retried){
     if(saved&&typeof saved==="object"){
       const prevTab=state.tab;
       Object.assign(settings,saved);
-      if(["battle","salmon","analysis"].includes(settings.tab)&&!bootCacheAvailable()) state.tab=settings.tab;
+      if(["battle","salmon","analysis","more"].includes(settings.tab)&&!bootCacheAvailable()) state.tab=settings.tab;
       applyTheme();
       return state.tab!==prevTab;
     }
@@ -5814,6 +6966,18 @@ async function bootApp(retried){
       ? withTimeout(metaGet("settings"),1500).catch(()=>null)
       : Promise.resolve(null);
     const verP=withTimeout(metaGet("extractVersion"),1500).catch(()=>undefined);
+    const favoritesP=withTimeout(metaGet("favorites"),3000).catch(()=>null);
+    /* お気に入りは一覧の★表示に必要なので、先頭表示の前に短時間だけ待つ。
+       間に合わなければ後から反映する（起動を止めない）。 */
+    const favsEarly=await Promise.race([favoritesP,sleep(800).then(()=>undefined)]);
+    if(Array.isArray(favsEarly)) setFavorites(favsEarly);
+    else favoritesP.then(f=>{
+      if(Array.isArray(f)){
+        setFavorites(f);
+        cardHtmlCache.clear(); filterCache={};
+        scheduleRenderWhenIdle();
+      }
+    });
     await loadFirstPaint();
     state.bootError=null; state.bootStalled=0;
     stopBootWatchdog();
@@ -5896,7 +7060,7 @@ function init(){
   if(typeof window!=="undefined"){
     window.__hbvMainReady=true;
     const boot=window.__hbvBoot;
-    if(boot&&["battle","salmon","analysis"].includes(boot.tab)) state.tab=boot.tab;
+    if(boot&&["battle","salmon","analysis","more"].includes(boot.tab)) state.tab=boot.tab;
     const bc=document.querySelector("#view [data-bootcache]");
     if(bc){
       bc._version=-999; bc._bootCache=true;
@@ -5905,6 +7069,11 @@ function init(){
     }
   }
   applyTheme();
+  try{
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{
+      if(!settings.theme) applyTheme();
+    });
+  }catch(e){}
   const markInteraction=()=>{ lastInteractionAt=Date.now(); };
   document.addEventListener("pointerdown",markInteraction,{passive:true});
   document.addEventListener("click",markInteraction);
@@ -5923,9 +7092,9 @@ if(typeof module!=="undefined" && module.exports){
     getStorageMode:()=>storageMode,isStoragePersistent:()=>storagePersistent,
     getStorageDiagnostics:()=>storageDiagnostics.slice(),largeZipWarningKind,
     idbGetAll,idbGet,idbGetMany,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
-    loadRecords,loadFirstPaint,recordsOf,runImport,saveSettings,buildSearchText,dedupeSearchText,getSettings:()=>settings,init,showStorageBanner,
+    loadRecords,loadFirstPaint,recordsOf,runImport,processImportEntry,createImportWorkerPool,importWorkerSource,saveSettings,buildSearchText,dedupeSearchText,getSettings:()=>settings,init,showStorageBanner,
     getState:()=>state,migrateRecordsIfNeeded,loadDetailData,getStorageBackend:()=>snapshotBackend,applyFilters,crc32,getDataVersion:()=>dataVersion,
-    version:APP_VERSION,saveBootCacheNow,getBootTimes:()=>({...bootTimes})};
+    version:APP_VERSION,saveBootCacheNow,getBootTimes:()=>({...bootTimes}),isFavorite,toggleFavorite,favoriteCount,getFavorites:()=>Array.from(favorites),calendarData,calendarMonthData,reportPeriodRange,reportMetrics,recordsInRange,moreView,openCalendar,openReport,ACCENT_PRESETS,applyAppearance,getViewContainers:()=>viewContainers};
 }
 </script>
 <!-- pakoはZIP読み込み時のフォールバック用。初回描画と起動処理を

@@ -2,12 +2,16 @@
    - index.html: network-first (always prefer the newest version, fall back to cache offline)
    - icons / manifest: cache-first
 */
-const CACHE = 'horagai-bay-viewer-v1';
+const CACHE = 'horagai-bay-viewer-v2';
 const CORE = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icons/icon.svg'
+  './icons/icon.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/icon-180.png'
 ];
 
 self.addEventListener('install', (event) => {
