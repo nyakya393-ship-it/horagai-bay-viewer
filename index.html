@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="app-version" content="1.1.0">
+<meta name="app-version" content="1.2.0">
 <script>try{var __s=JSON.parse(localStorage.getItem("horagai-bay-viewer-settings")||"null");document.documentElement.dataset.theme=(__s&&__s.theme?__s.theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light";if(__s){var __r=document.documentElement.style;if(/^#[0-9a-fA-F]{6}$/.test(__s.accent||"")){__r.setProperty("--accent",__s.accent);if(/^#[0-9a-fA-F]{6}$/.test(__s.accentInk||""))__r.setProperty("--accent-ink",__s.accentInk);}var __fs=parseFloat(__s.fontScale);if(__fs>=0.8&&__fs<=1.4){__r.setProperty("--fs",__fs);__r.setProperty("--rowscale",1+(__fs-1)*0.55);}var __rad=parseFloat(__s.radius);if(__rad>=0&&__rad<=32)__r.setProperty("--radius",__rad+"px");}}catch(e){}</script>
 <!-- PWA: manifest / アイコン / sw.js は index.html と同じ場所に置く前提の相対パス。
      GitHub Pagesのサブパスでもそのまま動く。Museパネル等の表示環境では
@@ -444,11 +444,52 @@ h2.sec{font-size:calc(16px*var(--fs,1))}
 #toast{font-size:calc(13.5px*var(--fs,1))}
 .errlist{font-size:calc(12.5px*var(--fs,1))}
 .teamhead{font-size:calc(15px*var(--fs,1))}
+
+/* ---------- v1.2.0: 比較 / 詳細分析3.0 / 全ランキング ---------- */
+.seg4 button{font-size:calc(13px*var(--fs,1));padding:9px 2px}
+.ctlrow{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0}
+.ctllabel{font-weight:800;font-size:calc(12.5px*var(--fs,1));color:var(--sub);flex:none;min-width:64px}
+.anaH{margin:0 0 8px;font-size:calc(15px*var(--fs,1));font-weight:800}
+.anaNote{color:var(--sub);font-size:calc(12.5px*var(--fs,1));font-weight:700;margin:6px 0;line-height:1.55}
+.cmpTable,.rankTable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:calc(12.5px*var(--fs,1))}
+.cmpTable th:first-child,.cmpTable td:first-child{width:24%}
+.rankTable th:nth-child(1),.rankTable td:nth-child(1){width:9%}
+.rankTable th:nth-child(2),.rankTable td:nth-child(2){width:37%}
+.rankTable th:nth-child(3),.rankTable td:nth-child(3){width:17%}
+.rankTable th:nth-child(4),.rankTable td:nth-child(4){width:18%}
+.rankTable th:nth-child(5),.rankTable td:nth-child(5){width:19%}
+.statbox b{overflow-wrap:anywhere;line-height:1.3}
+.cmpTable th,.cmpTable td,.rankTable th,.rankTable td{padding:7px 5px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top;word-break:break-word}
+.cmpTable th:first-child,.cmpTable td:first-child,.rankTable th:nth-child(2),.rankTable td:nth-child(2){text-align:left}
+.cmpTable th{font-weight:800}
+.cmpTable td.best{background:var(--card2);font-weight:800;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.heatgrid{display:grid;grid-template-columns:32px repeat(8,1fr);gap:4px}
+.heathead,.heatdow{font-size:calc(11px*var(--fs,1));font-weight:800;color:var(--sub);display:flex;align-items:center;justify-content:center;text-align:center}
+.heatcell{border:1px solid var(--line);border-radius:8px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;line-height:1.25}
+.heatcell b{font-size:calc(11.5px*var(--fs,1))}
+.heatcell span{font-size:calc(10px*var(--fs,1));opacity:.88;font-weight:700}
+.heatcell.empty{background:var(--card2);color:var(--sub)}
+.rankcard{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}
+.rankcard:last-child{border-bottom:none}
+.rankcard .rmetric{font-weight:800;font-size:calc(16px*var(--fs,1));flex:none;text-align:right}
+.rankcard .rsub{color:var(--sub);font-size:calc(12px*var(--fs,1));font-weight:700}
+.swatchdot{display:inline-block;width:14px;height:14px;border-radius:4px;border:1px solid var(--line);vertical-align:-2px;margin-right:6px}
+.ranksec{scroll-margin-top:76px}
+.ranktopbtn{position:fixed;right:14px;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));z-index:35;background:var(--header);color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:10px 16px;font-weight:800;box-shadow:0 8px 24px rgba(0,0,0,.3);display:inline-flex;gap:5px;align-items:center;min-height:44px}
+.ranktopbtn .ic{width:18px;height:18px}
+@media(min-width:900px){.ranktopbtn{bottom:24px}}
+.formdots{display:flex;gap:5px;flex-wrap:wrap}
+.formdot{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;flex:none}
+.formdot.win{background:var(--win)} .formdot.lose{background:var(--lose)} .formdot.draw{background:var(--draw)}
+.formdot.clear{background:var(--ok)} .formdot.fail{background:var(--danger)}
+[data-theme="dark"] .formdot.win,[data-theme="dark"] .formdot.lose,[data-theme="dark"] .formdot.clear{color:#16181f}
+.presetrow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.presetrow:last-child{border-bottom:none}
 </style>
 </head>
 <body>
 <header class="top">
-  <div class="title"><svg class="appicon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="appiconBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#0b0e20"/></linearGradient><clipPath id="appiconClip"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#appiconClip)"><rect width="48" height="48" fill="url(#appiconBg)"/><circle cx="16" cy="24" r="12.5" fill="#12d6c0"/><circle cx="13" cy="12.5" r="3" fill="#12d6c0"/><circle cx="8" cy="33" r="2.6" fill="#12d6c0"/><circle cx="29" cy="16" r="9.5" fill="#f2d13d"/><circle cx="25" cy="8" r="2.4" fill="#f2d13d"/><circle cx="36" cy="12" r="1.8" fill="#f2d13d"/><circle cx="32.5" cy="30" r="12.5" fill="#ef4b8b"/><circle cx="43" cy="33" r="3" fill="#ef4b8b"/><circle cx="40" cy="21" r="2.2" fill="#ef4b8b"/><path d="M12.8 22.5 L12.8 27.0 L14.5 31.0 L17.5 34.0 L21.3 35.6 L25.3 35.5 L28.9 34.0 L31.6 31.3 L32.9 27.9 L32.9 24.3 L31.5 21.2 L29.1 18.9 L26.1 17.7 L23.0 17.8 L20.3 19.0 L18.3 21.1 L17.3 23.7 L17.5 26.4 L18.5 28.6 L20.3 30.3 L22.5 31.0 L24.7 30.9 L26.6 29.9 L27.8 28.4 L28.4 26.7 L28.2 24.9 L27.4 23.5 L26.2 22.6 L24.9 22.3 L23.6 22.5 L22.6 23.1 L22.0 24.0 L21.9 24.9 L22.1 25.7 L22.6 26.3 L23.2 26.5 L23.7 26.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tname">Horagai Bay <span class="dot">Viewer</span></span><span class="ver">v1.1.0</span></div>
+  <div class="title"><svg class="appicon" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><defs><linearGradient id="appiconBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2040"/><stop offset="1" stop-color="#0b0e20"/></linearGradient><clipPath id="appiconClip"><rect width="48" height="48" rx="11"/></clipPath></defs><g clip-path="url(#appiconClip)"><rect width="48" height="48" fill="url(#appiconBg)"/><circle cx="16" cy="24" r="12.5" fill="#12d6c0"/><circle cx="13" cy="12.5" r="3" fill="#12d6c0"/><circle cx="8" cy="33" r="2.6" fill="#12d6c0"/><circle cx="29" cy="16" r="9.5" fill="#f2d13d"/><circle cx="25" cy="8" r="2.4" fill="#f2d13d"/><circle cx="36" cy="12" r="1.8" fill="#f2d13d"/><circle cx="32.5" cy="30" r="12.5" fill="#ef4b8b"/><circle cx="43" cy="33" r="3" fill="#ef4b8b"/><circle cx="40" cy="21" r="2.2" fill="#ef4b8b"/><path d="M12.8 22.5 L12.8 27.0 L14.5 31.0 L17.5 34.0 L21.3 35.6 L25.3 35.5 L28.9 34.0 L31.6 31.3 L32.9 27.9 L32.9 24.3 L31.5 21.2 L29.1 18.9 L26.1 17.7 L23.0 17.8 L20.3 19.0 L18.3 21.1 L17.3 23.7 L17.5 26.4 L18.5 28.6 L20.3 30.3 L22.5 31.0 L24.7 30.9 L26.6 29.9 L27.8 28.4 L28.4 26.7 L28.2 24.9 L27.4 23.5 L26.2 22.6 L24.9 22.3 L23.6 22.5 L22.6 23.1 L22.0 24.0 L21.9 24.9 L22.1 25.7 L22.6 26.3 L23.2 26.5 L23.7 26.5" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></g></svg><span class="tname">Horagai Bay <span class="dot">Viewer</span></span><span class="ver">v1.2.0</span></div>
   <button class="hbtn primary" id="importBtn" aria-label="ZIPインポート"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"/></svg></span><span class="zipword">ZIP</span><span class="impword">インポート</span></button>
   <button class="hbtn icononly" id="themeBtn" aria-label="テーマ切り替え"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M480-120q-151 0-255.5-104.5T120-480q0-138 90-239.5T440-838q13-2 23 3.5t16 14.5q6 9 6.5 21t-7.5 23q-17 26-25.5 55t-8.5 61q0 90 63 153t153 63q31 0 61.5-9t54.5-25q11-7 22.5-6.5T819-479q10 5 15.5 15t3.5 24q-14 138-117.5 229T480-120Zm0-80q88 0 158-48.5T740-375q-20 5-40 8t-40 3q-123 0-209.5-86.5T364-660q0-20 3-40t8-40q-78 32-126.5 102T200-480q0 116 82 198t198 82Zm-10-270Z"/></svg></span></button>
   <button class="hbtn icononly" id="settingsBtn" aria-label="設定"><span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></svg></span></button>
@@ -467,7 +508,7 @@ h2.sec{font-size:calc(16px*var(--fs,1))}
    DB読み込み、本体スクリプトの解析を待たずに描画する。本データの
    読み込みが終わったら本体側が同じ位置・同じ見た目で差し替える。 */
 (function(){
-  var VER="1.1.0";
+  var VER="1.2.0";
   var ICONS={"more_horiz": "M168 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM408 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0ZM648 -480a72 72 0 1 0 144 0a72 72 0 1 0 -144 0Z", "calendar_month": "M194 -800h572a64 64 0 0 1 64 64v532a64 64 0 0 1 -64 64h-572a64 64 0 0 1 -64 -64v-532a64 64 0 0 1 64 -64ZM224 -592h512a28 28 0 0 1 28 28v330a28 28 0 0 1 -28 28h-512a28 28 0 0 1 -28 -28v-330a28 28 0 0 1 28 -28ZM324 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM636 -884h0a32 32 0 0 1 32 32v86a32 32 0 0 1 -32 32h0a32 32 0 0 1 -32 -32v-86a32 32 0 0 1 32 -32ZM256 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -500a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -390a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM256 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM446 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0ZM636 -280a34 34 0 1 0 68 0a34 34 0 1 0 -68 0Z", "assessment": "M286 -850h388a56 56 0 0 1 56 56v618a56 56 0 0 1 -56 56h-388a56 56 0 0 1 -56 -56v-618a56 56 0 0 1 56 -56ZM326 -784h308a30 30 0 0 1 30 30v538a30 30 0 0 1 -30 30h-308a30 30 0 0 1 -30 -30v-538a30 30 0 0 1 30 -30ZM356 -724h248v44h-248ZM356 -430h56v170h-56ZM446 -520h56v260h-56ZM536 -380h56v120h-56Z", "star": "M480 -850L569 -603L832 -594L625 -433L697 -181L480 -328L263 -181L335 -433L128 -594L391 -603Z", "sports_esports": "M182-200q-51 0-79-35.5T82-322l42-300q9-60 53.5-99T282-760h396q60 0 104.5 39t53.5 99l42 300q7 51-21 86.5T778-200q-21 0-39-7.5T706-230l-90-90H344l-90 90q-15 15-33 22.5t-39 7.5Zm16-86 114-114h336l114 114q2 2 16 6 11 0 17.5-6.5T800-304l-44-308q-4-29-26-48.5T678-680H282q-30 0-52 19.5T204-612l-44 308q-2 11 4.5 17.5T182-280q2 0 16-6Zm510.5-165.5Q720-463 720-480t-11.5-28.5Q697-520 680-520t-28.5 11.5Q640-497 640-480t11.5 28.5Q663-440 680-440t28.5-11.5Zm-80-120Q640-583 640-600t-11.5-28.5Q617-640 600-640t-28.5 11.5Q560-617 560-600t11.5 28.5Q583-560 600-560t28.5-11.5ZM480-480Zm-170-30v40q0 13 8.5 21.5T340-440q13 0 21.5-8.5T370-470v-40h40q13 0 21.5-8.5T440-540q0-13-8.5-21.5T410-570h-40v-40q0-13-8.5-21.5T340-640q-13 0-21.5 8.5T310-610v40h-40q-13 0-21.5 8.5T240-540q0 13 8.5 21.5T270-510h40Z", "set_meal": "M120-360q-33 0-56.5-23.5T40-440v-360q0-33 23.5-56.5T120-880h720q33 0 56.5 23.5T920-800v360q0 33-23.5 56.5T840-360H120Zm0-440v360h720v-360H120Zm692 544-659 34q-13 1-22-7t-10-21q-1-13 7.5-22t21.5-10l659-34q13-1 22 7t10 21q1 13-7.5 22T812-256Zm-2 135H150q-13 0-21.5-8.5T120-151q0-13 8.5-21.5T150-181h660q13 0 21.5 8.5T840-151q0 13-8.5 21.5T810-121ZM410-500q74 0 142.5-26T672-606q5 34 31 55t61 27q11 2 23.5.5T800-542v-156q0-17-12.5-18.5t-23.5.5q-35 7-61 28t-31 56q-53-52-120.5-80T410-740q-79 0-142 23.5T152-633q-1 1-5 13 0 4 5 13 53 60 116 83.5T410-500ZM120-800v360-360Z", "monitoring": "M131.5-131.5Q120-143 120-160v-40q0-17 11.5-28.5T160-240q17 0 28.5 11.5T200-200v40q0 17-11.5 28.5T160-120q-17 0-28.5-11.5Zm160 0Q280-143 280-160v-220q0-17 11.5-28.5T320-420q17 0 28.5 11.5T360-380v220q0 17-11.5 28.5T320-120q-17 0-28.5-11.5Zm160 0Q440-143 440-160v-140q0-17 11.5-28.5T480-340q17 0 28.5 11.5T520-300v140q0 17-11.5 28.5T480-120q-17 0-28.5-11.5Zm160 0Q600-143 600-160v-200q0-17 11.5-28.5T640-400q17 0 28.5 11.5T680-360v200q0 17-11.5 28.5T640-120q-17 0-28.5-11.5Zm160 0Q760-143 760-160v-360q0-17 11.5-28.5T800-560q17 0 28.5 11.5T840-520v360q0 17-11.5 28.5T800-120q-17 0-28.5-11.5ZM560-481q-16 0-30.5-6T503-504L400-607 188-395q-12 12-28.5 11.5T131-396q-11-12-10.5-28.5T132-452l211-211q12-12 26.5-17.5T400-686q16 0 31 5.5t26 17.5l103 103 212-212q12-12 28.5-11.5T829-771q11 12 10.5 28.5T828-715L617-504q-11 11-26 17t-31 6Z", "search": "M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z", "tune": "M451.5-131.5Q440-143 440-160v-160q0-17 11.5-28.5T480-360q17 0 28.5 11.5T520-320v40h280q17 0 28.5 11.5T840-240q0 17-11.5 28.5T800-200H520v40q0 17-11.5 28.5T480-120q-17 0-28.5-11.5ZM160-200q-17 0-28.5-11.5T120-240q0-17 11.5-28.5T160-280h160q17 0 28.5 11.5T360-240q0 17-11.5 28.5T320-200H160Zm131.5-171.5Q280-383 280-400v-40H160q-17 0-28.5-11.5T120-480q0-17 11.5-28.5T160-520h120v-40q0-17 11.5-28.5T320-600q17 0 28.5 11.5T360-560v160q0 17-11.5 28.5T320-360q-17 0-28.5-11.5ZM480-440q-17 0-28.5-11.5T440-480q0-17 11.5-28.5T480-520h320q17 0 28.5 11.5T840-480q0 17-11.5 28.5T800-440H480Zm131.5-171.5Q600-623 600-640v-160q0-17 11.5-28.5T640-840q17 0 28.5 11.5T680-800v40h120q17 0 28.5 11.5T840-720q0 17-11.5 28.5T800-680H680v40q0 17-11.5 28.5T640-600q-17 0-28.5-11.5ZM160-680q-17 0-28.5-11.5T120-720q0-17 11.5-28.5T160-760h320q17 0 28.5 11.5T520-720q0 17-11.5 28.5T480-680H160Z", "swap_vert": "M331.5-451.5Q320-463 320-480v-247l-75 75q-11 11-27.5 11T189-652q-12-12-12-28.5t12-28.5l143-143q6-6 13-8.5t15-2.5q8 0 15 2.5t13 8.5l144 144q12 12 11.5 28T531-652q-12 11-28 11.5T475-652l-75-75v247q0 17-11.5 28.5T360-440q-17 0-28.5-11.5ZM585-99.5q-7-2.5-13-8.5L428-252q-12-12-11.5-28t12.5-28q12-11 28-11.5t28 11.5l75 75v-247q0-17 11.5-28.5T600-520q17 0 28.5 11.5T640-480v247l75-75q11-11 27.5-11t28.5 11q12 12 12 28.5T771-251L628-108q-6 6-13 8.5T600-97q-8 0-15-2.5Z", "crown": "M240-160q-17 0-28.5-11.5T200-200q0-17 11.5-28.5T240-240h480q17 0 28.5 11.5T760-200q0 17-11.5 28.5T720-160H240Zm28-140q-29 0-51.5-19T189-367l-40-254q-2 0-4.5.5t-4.5.5q-25 0-42.5-17.5T80-680q0-25 17.5-42.5T140-740q25 0 42.5 17.5T200-680q0 7-1.5 13t-3.5 11l125 56 125-171q-11-8-18-21t-7-28q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820q0 15-7 28t-18 21l125 171 125-56q-2-5-3.5-11t-1.5-13q0-25 17.5-42.5T820-740q25 0 42.5 17.5T880-680q0 25-17.5 42.5T820-620q-2 0-4.5-.5t-4.5-.5l-40 254q-5 29-27.5 48T692-300H268Zm0-80h424l26-167-46 20q-26 11-53 4t-44-30l-95-131-95 131q-17 23-44 30t-53-4l-46-20 26 167Zm212 0Z", "upload_file": "M440-367v127q0 17 11.5 28.5T480-200q17 0 28.5-11.5T520-240v-127l36 36q6 6 13.5 9t15 2.5q7.5-.5 14.5-3.5t13-9q11-12 11.5-28T612-388L508-492q-6-6-13-8.5t-15-2.5q-8 0-15 2.5t-13 8.5L348-388q-12 12-11.5 28t12.5 28q12 11 28 11.5t28-11.5l35-35ZM240-80q-33 0-56.5-23.5T160-160v-640q0-33 23.5-56.5T240-880h287q16 0 30.5 6t25.5 17l194 194q11 11 17 25.5t6 30.5v447q0 33-23.5 56.5T720-80H240Zm280-560v-160H240v640h480v-440H560q-17 0-28.5-11.5T520-640ZM240-800v200-200 640-640Z"};
   var TABS=[["battle","バトル","sports_esports"],["salmon","サーモンラン","set_meal"],["analysis","分析","monitoring"],["more","その他","more_horiz"]];
   function icon(n){ var eo=(n==="more_horiz"||n==="calendar_month"||n==="assessment")?' fill-rule="evenodd"':""; return '<span class="ic"><svg viewBox="0 -960 960 960" aria-hidden="true"><path'+eo+' d="'+ICONS[n]+'"/></svg></span>'; }
@@ -674,7 +715,7 @@ h2.sec{font-size:calc(16px*var(--fs,1))}
 <input type="file" id="restoreInput" accept=".zip,application/zip" hidden>
 <script>
 "use strict";
-const APP_VERSION="1.1.0";
+const APP_VERSION="1.2.0";
 /* ================= utilities ================= */
 const $=(s,r)=> (r||document).querySelector(s);
 const $$=(s,r)=> Array.from((r||document).querySelectorAll(s));
@@ -761,7 +802,7 @@ function toast(msg){
 
 /* ================= settings ================= */
 const SETTINGS_KEY="horagai-bay-viewer-settings";
-let settings={theme:"",anim:true,tab:"battle",trashLimitMB:500,accent:"",accentInk:"",fontScale:1,radius:18};
+let settings={theme:"",anim:true,tab:"battle",trashLimitMB:500,accent:"",accentInk:"",fontScale:1,radius:18,comparePresets:[]};
 let settingsLS=true;
 try{
   const rawSettings=localStorage.getItem(SETTINGS_KEY);
@@ -2712,7 +2753,10 @@ const state={
     battle:{q:"",sel:{},from:"",to:"",sort:"new",show:60,favOnly:false},
     salmon:{q:"",sel:{},from:"",to:"",sort:"new",show:60,favOnly:false}
   },
-  analysis:{kind:"battle",period:"all",from:"",to:"",detail:"all",rankDir:"good"},
+  analysis:{kind:"battle",period:"all",from:"",to:"",detail:"all",rankDir:"good",view:"basic",
+    cmp:{battle:{dim:"weapon",items:[],metric:"rate",q:""},salmon:{dim:"stage",items:[],metric:"rate",q:""}},
+    rank:{view:"card",metric:"rate",dir:"good",showSmall:false,minN:3,expand:{}},
+    strength:{}},
   scroll:{battle:0,salmon:0,analysis:0,more:0},
   importing:null
 };
@@ -4060,7 +4104,7 @@ function bindViewEvents(){
       }
       const act0=e.target.closest("[data-action]");
       if(act0&&act0.dataset.action==="empty-import"){ $("#zipInput").click(); return; }
-      if(act0||e.target.closest("[data-akind],[data-adetail],[data-rankdir],[data-more]")){
+      if(act0||e.target.closest("[data-akind],[data-adetail],[data-rankdir],[data-more],[data-aview],[data-cmp-dim],[data-cmp-item],[data-rank-view],[data-strength]")){
         toast("記録を読み込んでいます…");
       }
       return;
@@ -4079,6 +4123,73 @@ function bindViewEvents(){
     if(ad){ state.analysis.detail=ad.dataset.adetail; refreshAnalysis(container,"detail"); return; }
     const rd=e.target.closest("[data-rankdir]");
     if(rd){ state.analysis.rankDir=rd.dataset.rankdir; refreshAnalysis(container,"rank"); return; }
+    const av=e.target.closest("[data-aview]");
+    if(av){ state.analysis.view=av.dataset.aview; refreshAnalysis(container); return; }
+    const cmpDel=e.target.closest("[data-cmp-preset-del]");
+    if(cmpDel){
+      if(deleteComparePreset(Number(cmpDel.dataset.cmpPresetDel))) toast("比較条件を削除しました");
+      refreshAnalysis(container,"cmp"); return;
+    }
+    const cmpPreset=e.target.closest("[data-cmp-preset]");
+    if(cmpPreset){
+      if(applyComparePreset(Number(cmpPreset.dataset.cmpPreset))) refreshAnalysis(container);
+      return;
+    }
+    if(e.target.closest("[data-cmp-save]")){ openCmpSaveSheet(); return; }
+    if(e.target.closest("[data-cmp-clear]")){ cmpState().items=[]; cmpState().q=""; refreshAnalysis(container,"cmp"); return; }
+    const cmpDim=e.target.closest("[data-cmp-dim]");
+    if(cmpDim){ const c=cmpState(); c.dim=cmpDim.dataset.cmpDim; c.items=[]; c.q=""; refreshAnalysis(container,"cmp"); return; }
+    const cmpItem=e.target.closest("[data-cmp-item]");
+    if(cmpItem){
+      const c=cmpState();
+      const label=decodeURIComponent(cmpItem.dataset.cmpItem);
+      const idx=c.items.indexOf(label);
+      if(idx>=0) c.items.splice(idx,1);
+      else if(c.items.length>=CMP_MAX_ITEMS){ toast("比較できるのは最大"+CMP_MAX_ITEMS+"件までです"); return; }
+      else c.items.push(label);
+      refreshAnalysis(container,"cmp"); return;
+    }
+    const cmpMetric=e.target.closest("[data-cmp-metric]");
+    if(cmpMetric){ cmpState().metric=cmpMetric.dataset.cmpMetric; refreshAnalysis(container,"cmp"); return; }
+    const rankView=e.target.closest("[data-rank-view]");
+    if(rankView){ state.analysis.rank.view=rankView.dataset.rankView; refreshAnalysis(container,"rankings"); return; }
+    const rankMetric=e.target.closest("[data-rank-metric]");
+    if(rankMetric){ state.analysis.rank.metric=rankMetric.dataset.rankMetric; refreshAnalysis(container,"rankings"); return; }
+    const allRankDir=e.target.closest("[data-allrank-dir]");
+    if(allRankDir){ state.analysis.rank.dir=allRankDir.dataset.allrankDir; refreshAnalysis(container,"rankings"); return; }
+    if(e.target.closest("[data-rank-small]")){
+      state.analysis.rank.showSmall=!state.analysis.rank.showSmall;
+      refreshAnalysis(container,"rankings"); return;
+    }
+    const rankMin=e.target.closest("[data-rank-minn]");
+    if(rankMin){ state.analysis.rank.minN=Number(rankMin.dataset.rankMinn)||3; refreshAnalysis(container,"rankings"); return; }
+    const rankExpand=e.target.closest("[data-rank-expand]");
+    if(rankExpand){
+      const id=rankExpand.dataset.rankExpand;
+      state.analysis.rank.expand[id]=!state.analysis.rank.expand[id];
+      refreshAnalysis(container,"rankings"); return;
+    }
+    const rankJump=e.target.closest("[data-rank-jump]");
+    if(rankJump){
+      const target=container.querySelector("#"+rankJump.dataset.rankJump);
+      if(target) target.scrollIntoView({behavior:"smooth",block:"start"});
+      return;
+    }
+    if(e.target.closest("[data-rank-top]")){ window.scrollTo({top:0,behavior:"smooth"}); return; }
+    const strengthCtl=e.target.closest("[data-strength]");
+    if(strengthCtl){
+      const [dimId,field,value]=strengthCtl.dataset.strength.split(":");
+      const st=strengthState(state.analysis.kind,dimId);
+      st[field]=field==="period"? value : Number(value);
+      refreshAnalysis(container,"strength:"+dimId); return;
+    }
+    const itemEl=e.target.closest("[data-item-dim]");
+    if(itemEl){
+      openItemDetail(itemEl.dataset.itemDim,
+        decodeURIComponent(itemEl.dataset.itemLabel||""),
+        itemEl.dataset.itemPeriod||"all");
+      return;
+    }
     const act=e.target.closest("[data-action]");
     if(!act) return;
     const a=act.dataset.action;
@@ -4104,6 +4215,16 @@ function bindViewEvents(){
     else if(a==="export") exportAnalysisImage();
   });
   view.addEventListener("input",e=>{
+    if(e.target.id==="cmpSearch"){
+      cmpState().q=e.target.value;
+      const box=e.target.closest(".tabview");
+      const itemsEl=box? box.querySelector("#cmpItems") : null;
+      if(itemsEl){
+        const list=analysisRecords(state.analysis.kind);
+        itemsEl.innerHTML=cmpItemsHtml(getRichGroups(list,state.analysis.kind,cmpState().dim));
+      }
+      return;
+    }
     if(e.target.classList.contains("search-input")&&!e.isComposing){
       const c=e.target.closest(".tabview");
       if(c) scheduleSearch(c.dataset.tab,e.target);
@@ -5426,10 +5547,12 @@ function getGroups(cache,name,compute){
   return cache[name];
 }
 /* 分析結果はデータ・期間・表示条件が同じ間キャッシュし、
-   タブや詳細タブの切り替えで集計を繰り返さない。 */
+   タブや詳細タブの切り替えで集計を繰り返さない。
+   集計はすべて軽量サマリー（r.data）だけで行い、元JSONは読まない。 */
 function analysisView(){
   const a=state.analysis;
-  const cacheKey=dataVersion+"|"+a.kind+"|"+a.period+"|"+a.from+"|"+a.to+"|"+a.detail+"|"+a.rankDir
+  const cacheKey=dataVersion+"|"+JSON.stringify(a,(k,v)=>k==="q"?undefined:v)
+    +"|"+JSON.stringify(settings.comparePresets||[])
     +((a.period==="7d"||a.period==="30d")? "|"+Math.floor(Date.now()/3600000) : "");
   const hit=analysisCache.get(cacheKey);
   if(hit) return hit;
@@ -5448,8 +5571,8 @@ function currentAnalysisGroups(){
 }
 function refreshAnalysis(container,part){
   const a=state.analysis;
+  const list=analysisRecords(a.kind);
   if(part==="detail"||part==="rank"){
-    const list=analysisRecords(a.kind);
     if(part==="detail"){
       $$("[data-adetail]",container).forEach(b=>b.classList.toggle("on",b.dataset.adetail===a.detail));
       const card=container.querySelector("#detailCard");
@@ -5460,9 +5583,207 @@ function refreshAnalysis(container,part){
       if(card){ card.innerHTML=rankingHtml(list,currentAnalysisGroups()); return; }
     }
   }
+  if(part==="cmp"){
+    const el=container.querySelector("#cmpBody");
+    if(el){ el.innerHTML=compareHtml(list); return; }
+  }
+  if(part==="rankings"){
+    const el=container.querySelector("#allRankBody");
+    if(el){ el.innerHTML=allRankingsHtml(list); return; }
+  }
+  if(part&&part.indexOf("strength:")===0){
+    const dimId=part.slice(9);
+    const el=container.querySelector("#strength-"+dimId);
+    if(el){ el.innerHTML=strengthCardHtml(list,a.kind,dimId); return; }
+  }
   container.innerHTML=analysisView();
   hydrateImages(container);
 }
+
+/* ---------- 分析の共通集計（比較・詳細分析3.0・全ランキング） ---------- */
+const ANA_JST=9*3600e3;
+function anaJst(ms){
+  const d=new Date(ms+ANA_JST);
+  return {y:d.getUTCFullYear(),m:d.getUTCMonth(),d:d.getUTCDate(),dow:d.getUTCDay(),h:d.getUTCHours()};
+}
+function inkHex(r){
+  const c=r.data.teams&&r.data.teams[0]? r.data.teams[0].color : "";
+  if(!c) return "";
+  const m=/rgb\((\d+),\s*(\d+),\s*(\d+)\)/.exec(c);
+  if(m) return "#"+[m[1],m[2],m[3]].map(v=>(+v).toString(16).padStart(2,"0")).join("").toUpperCase();
+  return c;
+}
+function dangerBand(v){
+  if(v==null) return "";
+  if(v<100) return "100%未満";
+  if(v<200) return "100〜199%";
+  if(v<300) return "200〜299%";
+  return "300%以上";
+}
+const ANA_DIMS={
+  battle:[
+    {id:"weapon",label:"ブキ",keys:r=>[r.data.myWeapon]},
+    {id:"stage",label:"ステージ",keys:r=>[r.data.stage]},
+    {id:"rule",label:"ルール",keys:r=>[r.data.rule]},
+    {id:"mode",label:"モード",keys:r=>[r.data.mode]},
+    {id:"ink",label:"インク色",keys:r=>[inkHex(r)]},
+    {id:"award",label:"表彰",keys:r=>(r.data.awards||[]).map(x=>x.name),
+     note:"件数は表彰の取得回数、勝率はその表彰を取った試合の勝率です。"}
+  ],
+  salmon:[
+    {id:"danger",label:"危険度",keys:r=>[dangerBand(r.data.danger)]},
+    {id:"stage",label:"ステージ",keys:r=>[r.data.stage]},
+    {id:"king",label:"オカシラシャケ",keys:r=>r.data.king? [r.data.king.name] : [],
+     note:"成功率はオカシラシャケの討伐成功率です。"},
+    {id:"boss",label:"ボスシャケ",keys:r=>(r.data.bosses||[]).map(x=>x.name),
+     note:"件数はそのボスシャケが出現したバイト数、成功率は出現したバイトの成功率です。"},
+    {id:"kind",label:"バイト種類",keys:r=>[r.data.salmonKind]},
+    {id:"grade",label:"評価",keys:r=>[r.data.grade]}
+  ]
+};
+const ANA_METRICS={
+  battle:[
+    {id:"rate",label:"勝率",digits:1,suffix:"%",scale:100,better:"high"},
+    {id:"kill",label:"平均キル",digits:2,better:"high"},
+    {id:"death",label:"平均デス",digits:2,better:"low"},
+    {id:"sp",label:"平均SP",digits:2,better:"high"},
+    {id:"paint",label:"平均塗り",digits:0,better:"high"},
+    {id:"kd",label:"K/D",digits:2,better:"high"},
+    {id:"spd",label:"SP/D",digits:2,better:"high"},
+    {id:"paintd",label:"塗り/D",digits:0,better:"high"}
+  ],
+  salmon:[
+    {id:"rate",label:"成功率",digits:1,suffix:"%",scale:100,better:"high"},
+    {id:"golden",label:"平均金イクラ",digits:1,better:"high"},
+    {id:"red",label:"平均赤イクラ",digits:1,better:"high"},
+    {id:"rescue",label:"平均救助",digits:2,better:"high"},
+    {id:"death",label:"平均デス",digits:2,better:"low"}
+  ]
+};
+/* 全ランキングで出す分類（fa版の並び） */
+const ANA_RANK_DIMS={battle:["weapon","stage","rule","ink","award"],
+                     salmon:["danger","stage","king","boss"]};
+function anaDim(kind,id){ return ANA_DIMS[kind].find(d=>d.id===id)||ANA_DIMS[kind][0]; }
+function anaMetric(kind,id){ return ANA_METRICS[kind].find(m=>m.id===id)||ANA_METRICS[kind][0]; }
+function anaUnit(kind,dimId){
+  if(dimId==="award") return "回";
+  return kind==="battle"? "戦" : "回";
+}
+function anaLabelHtml(dimId,label){
+  if(dimId==="ink"&&/^#[0-9A-Fa-f]{6}$/.test(label))
+    return '<span class="swatchdot" style="background:'+esc(label)+'"></span>'+esc(label);
+  return esc(label);
+}
+/* 分類ごとの集計。1記録が複数キーに属する分類（表彰・ボスシャケ）も扱う */
+function richGroups(list,kind,dimId){
+  const dim=dimId==="__all"? {id:"__all",label:"全体",keys:()=>["全体"]} : anaDim(kind,dimId);
+  const map=new Map();
+  const newGroup=label=>({label,n:0,judged:0,wins:0,losses:0,draws:0,bossTotal:0,
+    first:null,last:null,sums:{},counts:{}});
+  for(const r of list){
+    const d=r.data||{};
+    const keys=Array.from(new Set(dim.keys(r).filter(Boolean)));
+    if(!keys.length) continue;
+    let bossCounts=null;
+    if(dimId==="boss"){
+      bossCounts={};
+      for(const b of d.bosses||[]) bossCounts[b.name]=(bossCounts[b.name]||0)+(b.count||0);
+    }
+    for(const key of keys){
+      let g=map.get(key);
+      if(!g){ g=newGroup(key); map.set(key,g); }
+      g.n++;
+      if(r.date){
+        if(g.first==null||r.date<g.first) g.first=r.date;
+        if(g.last==null||r.date>g.last) g.last=r.date;
+      }
+      if(kind==="battle"){
+        if(d.judgement){ g.judged++;
+          if(d.judgement==="WIN") g.wins++;
+          else if(d.judgement==="LOSE") g.losses++;
+          else g.draws++;
+        }
+        const m=d.me;
+        if(m) for(const [mk,fk] of [["kill","kill"],["death","death"],["assist","assist"],["sp","special"],["paint","paint"]]){
+          if(m[fk]!=null){ g.sums[mk]=(g.sums[mk]||0)+m[fk]; g.counts[mk]=(g.counts[mk]||0)+1; }
+        }
+      }else{
+        if(dimId==="king"){
+          if(d.king&&d.king.result!=null){ g.judged++; if(d.king.result) g.wins++; else g.losses++; }
+        }else if(d.clear!=null){ g.judged++; if(d.clear) g.wins++; else g.losses++; }
+        if(d.golden!=null){ g.sums.golden=(g.sums.golden||0)+d.golden; g.counts.golden=(g.counts.golden||0)+1; }
+        if(d.red!=null){ g.sums.red=(g.sums.red||0)+d.red; g.counts.red=(g.counts.red||0)+1; }
+        const m=d.me;
+        if(m){
+          if(m.rescue!=null){ g.sums.rescue=(g.sums.rescue||0)+m.rescue; g.counts.rescue=(g.counts.rescue||0)+1; }
+          if(m.death!=null){ g.sums.death=(g.sums.death||0)+m.death; g.counts.death=(g.counts.death||0)+1; }
+        }
+        if(bossCounts) g.bossTotal+=bossCounts[key]||0;
+      }
+    }
+  }
+  const out=Array.from(map.values());
+  for(const g of out){
+    const mean=k=>g.counts[k]? g.sums[k]/g.counts[k] : null;
+    g.rate=g.judged? g.wins/g.judged : null;
+    if(kind==="battle"){
+      const kill=mean("kill"),death=mean("death"),sp=mean("sp"),paint=mean("paint");
+      g.metrics={rate:g.rate,kill,death,assist:mean("assist"),sp,paint,
+        kd:kill!=null&&death? kill/death : null,
+        spd:sp!=null&&death? sp/death : null,
+        paintd:paint!=null&&death? paint/death : null};
+    }else{
+      g.metrics={rate:g.rate,golden:mean("golden"),red:mean("red"),
+        rescue:mean("rescue"),death:mean("death"),
+        bossAvg:g.n? g.bossTotal/g.n : null};
+    }
+  }
+  return out;
+}
+function getRichGroups(list,kind,dimId){
+  const cache=currentAnalysisGroups();
+  const key="rich:"+dimId;
+  if(!cache[key]) cache[key]=richGroups(list,kind,dimId);
+  return cache[key];
+}
+function fmtMetric(g,m){
+  const v=g.metrics[m.id];
+  if(v==null) return "—";
+  return fmtNum(v*(m.scale||1),m.digits)+(m.suffix||"");
+}
+function sortByMetric(groups,m,dir){
+  const sign=(m.better==="low"? -1 : 1)*(dir==="good"? 1 : -1);
+  return [...groups].sort((a,b)=>{
+    const va=a.metrics[m.id], vb=b.metrics[m.id];
+    if(va==null&&vb==null) return b.n-a.n;
+    if(va==null) return 1;
+    if(vb==null) return -1;
+    return sign*(vb-va)||b.n-a.n;
+  });
+}
+function groupSubText(g,kind,dimId){
+  const unit=anaUnit(kind,dimId);
+  if(kind==="battle")
+    return g.n.toLocaleString()+unit+" / "+g.wins+"勝"+g.losses+"敗"+(g.draws? g.draws+"分" : "");
+  if(dimId==="king")
+    return g.n.toLocaleString()+"回 / 討伐"+g.wins+"・失敗"+g.losses;
+  if(dimId==="boss")
+    return "出現"+g.n.toLocaleString()+"回 / 討伐計"+g.bossTotal.toLocaleString()+"体";
+  return g.n.toLocaleString()+"回 / クリア"+g.wins+"・失敗"+g.losses;
+}
+function resultOf(r,kind){
+  const d=r.data||{};
+  if(kind==="battle"){
+    if(d.judgement==="WIN") return 1;
+    if(d.judgement==="LOSE") return -1;
+    if(d.judgement==="DRAW") return 0;
+    return null;
+  }
+  if(d.clear===true) return 1;
+  if(d.clear===false) return -1;
+  return null;
+}
+
 function buildAnalysisView(){
   const a=state.analysis;
   const periodLabel={all:"全期間","7d":"直近7日","30d":"直近30日",custom:"カスタム期間"}[a.period];
@@ -5472,7 +5793,11 @@ function buildAnalysisView(){
     +'<button data-akind="battle" class="'+(a.kind==="battle"?"on":"")+'">バトル分析</button>'
     +'<button data-akind="salmon" class="'+(a.kind==="salmon"?"on":"")+'">サーモンラン分析</button></div>'
     +'<div class="toolbar"><button class="btn" data-action="period">'+icon("date_range")+periodLabel+"</button>"
-    +'<button class="btn" data-action="export">'+icon("ios_share")+"画像出力</button></div>";
+    +'<button class="btn" data-action="export">'+icon("ios_share")+"画像出力</button></div>"
+    +'<div class="seg seg4" style="margin-bottom:12px">'
+    +[["basic","基本"],["compare","比較"],["detail3","詳細分析3.0"],["rankings","全ランキング"]]
+      .map(v=>'<button data-aview="'+v[0]+'" class="'+(a.view===v[0]?"on":"")+'">'+v[1]+"</button>").join("")
+    +"</div>";
   const list=analysisRecords(a.kind);
   if(!list.length){
     html+='<div class="empty">'+icon("monitoring")+"<h3>分析できる記録がありません</h3><p>ZIPをインポートすると、ここに統計が表示されます。</p></div>";
@@ -5480,62 +5805,43 @@ function buildAnalysisView(){
   }
   html+='<div class="countline">対象 '+list.length.toLocaleString()+" 件</div>";
   if(list.length<10) html+='<div class="warnbox">データ数が少ないため、統計のばらつきが大きくなります。</div>';
+  if(a.view==="compare") return html+'<div id="cmpBody">'+compareHtml(list)+"</div>";
+  if(a.view==="detail3") return html+detail3Html(list);
+  if(a.view==="rankings") return html+'<div id="allRankBody">'+allRankingsHtml(list)+"</div>";
+  /* 基本 */
+  const overall=getRichGroups(list,a.kind,"__all")[0];
   const statBox=(v,label)=>'<div class="statbox"><b>'+v+"</b><span>"+label+"</span></div>";
-  if(a.kind==="battle"){
-    let judged=0,wins=0;
-    const sums={kill:0,death:0,special:0,paint:0}, counts={kill:0,death:0,special:0,paint:0};
-    for(const r of list){
-      const d=r.data;
-      if(d.judgement){ judged++; if(d.judgement==="WIN") wins++; }
-      const m=d.me;
-      if(m) for(const k of ["kill","death","special","paint"]){
-        if(m[k]!=null){ sums[k]+=m[k]; counts[k]++; }
-      }
+  if(overall){
+    if(a.kind==="battle"){
+      const m=overall.metrics;
+      html+='<div class="statgrid">'
+        +statBox(m.rate!=null?fmtNum(m.rate*100,1)+"%":"—","勝率")
+        +statBox(fmtNum(m.kill),"平均キル")+statBox(fmtNum(m.death),"平均デス")
+        +statBox(fmtNum(m.assist),"平均アシスト")
+        +statBox(fmtNum(m.sp),"平均スペシャル")+statBox(fmtNum(m.paint,0),"平均塗り")
+        +statBox(fmtNum(m.kd),"K/D")+statBox(fmtNum(m.spd),"SP/D")
+        +statBox(fmtNum(m.paintd,0),"塗り/D")
+        +"</div>";
+    }else{
+      const m=overall.metrics;
+      html+='<div class="statgrid">'
+        +statBox(m.rate!=null?fmtNum(m.rate*100,1)+"%":"—","成功率")
+        +statBox(fmtNum(m.golden,1),"平均金イクラ")
+        +statBox(fmtNum(m.red,1),"平均赤イクラ")
+        +statBox(fmtNum(m.rescue),"平均救助")
+        +statBox(fmtNum(m.death),"平均デス")
+        +"</div>";
     }
-    const avgKill=counts.kill? sums.kill/counts.kill : null;
-    const avgDeath=counts.death? sums.death/counts.death : null;
-    const avgSp=counts.special? sums.special/counts.special : null;
-    const avgPaint=counts.paint? sums.paint/counts.paint : null;
-    html+='<div class="statgrid">'
-      +statBox(judged?fmtNum(wins/judged*100,1)+"%":"—","勝率")
-      +statBox(fmtNum(avgKill),"平均キル")+statBox(fmtNum(avgDeath),"平均デス")
-      +statBox(fmtNum(avgSp),"平均スペシャル")+statBox(fmtNum(avgPaint,0),"平均塗り")
-      +statBox(avgKill!=null&&avgDeath?fmtNum(avgKill/avgDeath):"—","K/D")
-      +statBox(avgSp!=null&&avgDeath?fmtNum(avgSp/avgDeath):"—","SP/D")
-      +statBox(avgPaint!=null&&avgDeath?fmtNum(avgPaint/avgDeath,0):"—","塗り/D")
-      +"</div>";
-  }else{
-    let judged=0,clears=0;
-    const sums={golden:0,red:0,rescue:0,death:0}, counts={golden:0,red:0,rescue:0,death:0};
-    for(const r of list){
-      const d=r.data;
-      if(d.clear!=null){ judged++; if(d.clear) clears++; }
-      if(d.golden!=null){ sums.golden+=d.golden; counts.golden++; }
-      if(d.red!=null){ sums.red+=d.red; counts.red++; }
-      const m=d.me;
-      if(m){
-        if(m.rescue!=null){ sums.rescue+=m.rescue; counts.rescue++; }
-        if(m.death!=null){ sums.death+=m.death; counts.death++; }
-      }
-    }
-    const mean=k=>counts[k]? sums[k]/counts[k] : null;
-    html+='<div class="statgrid">'
-      +statBox(judged?fmtNum(clears/judged*100,1)+"%":"—","成功率")
-      +statBox(fmtNum(mean("golden"),1),"平均金イクラ")
-      +statBox(fmtNum(mean("red"),1),"平均赤イクラ")
-      +statBox(fmtNum(mean("rescue")),"平均救助")
-      +statBox(fmtNum(mean("death")),"平均デス")
-      +"</div>";
   }
   const detailTabs=a.kind==="battle"
     ? [["all","すべて"],["rule","ルール"],["stage","ステージ"],["weapon","ブキ"],["ink","インク色"],["award","表彰"]]
     : [["all","すべて"],["danger","危険度"],["stage","ステージ"],["king","オカシラシャケ"],["boss","ボスシャケ"]];
   if(!detailTabs.some(t=>t[0]===a.detail)) a.detail="all";
   const groupsCache=currentAnalysisGroups();
-  html+='<h2 class="sec">詳細分析</h2><div class="tabrow">'
+  html+='<h2 class="sec">カテゴリ別</h2><div class="tabrow">'
     +detailTabs.map(t=>'<button class="optchip '+(a.detail===t[0]?"on":"")+'" data-adetail="'+t[0]+'">'+t[1]+"</button>").join("")+"</div>";
   html+='<div class="card" id="detailCard">'+detailAnalysisHtml(list,groupsCache)+"</div>";
-  html+='<h2 class="sec">ランキング</h2><div class="toolbar">'
+  html+='<h2 class="sec">ステージ別ランキング</h2><div class="toolbar">'
     +'<div class="seg" style="flex:1"><button data-rankdir="good" class="'+(a.rankDir==="good"?"on":"")+'">良い順</button>'
     +'<button data-rankdir="bad" class="'+(a.rankDir==="bad"?"on":"")+'">悪い順</button></div></div>'
     +'<div class="card" id="rankCard">'+rankingHtml(list,groupsCache)+"</div>";
@@ -5552,7 +5858,7 @@ function detailAnalysisHtml(list,groupsCache){
     if(a.detail==="rule") return barRows(toRows(getGroups(groupsCache,"rule",()=>groupStats(list,r=>[r.data.rule],winBattle))));
     if(a.detail==="stage") return barRows(toRows(getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],winBattle))));
     if(a.detail==="weapon") return barRows(toRows(getGroups(groupsCache,"weapon",()=>groupStats(list,r=>[r.data.myWeapon],winBattle))));
-    if(a.detail==="ink") return barRows(toRows(getGroups(groupsCache,"ink",()=>groupStats(list,r=>[r.data.teams[0]?r.data.teams[0].color:""],winBattle)))
+    if(a.detail==="ink") return barRows(toRows(getGroups(groupsCache,"ink",()=>groupStats(list,r=>[inkHex(r)],winBattle)))
       .map(r=>({...r,label:r.label||"不明"})));
     if(a.detail==="award"){
       const groups=[...getGroups(groupsCache,"award",()=>groupStats(list,r=>r.data.awards.map(x=>x.name),winBattle))]
@@ -5560,12 +5866,12 @@ function detailAnalysisHtml(list,groupsCache){
       return barRows(groups.slice(0,20)
         .map(g=>({label:g.label,value:g.n/(groups[0]?groups[0].n:1),text:g.n+"回"})));
     }
-    return "<h3 style='margin:0 0 8px'>モード別勝率</h3>"
+    return "<h3 class='anaH'>モード別勝率</h3>"
       +barRows(toRows(getGroups(groupsCache,"mode",()=>groupStats(list,r=>[r.data.mode],winBattle))))
-      +"<h3 style='margin:16px 0 8px'>ルール別勝率</h3>"
+      +"<h3 class='anaH' style='margin-top:16px'>ルール別勝率</h3>"
       +barRows(toRows(getGroups(groupsCache,"rule",()=>groupStats(list,r=>[r.data.rule],winBattle))));
   }else{
-    if(a.detail==="danger") return barRows(toRows(getGroups(groupsCache,"danger",()=>groupStats(list,r=>[r.data.danger!=null?r.data.danger+"%":""],winSalmon))));
+    if(a.detail==="danger") return barRows(toRows(getGroups(groupsCache,"danger",()=>groupStats(list,r=>[dangerBand(r.data.danger)],winSalmon))));
     if(a.detail==="stage") return barRows(toRows(getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],winSalmon))));
     if(a.detail==="king"){
       const groups=getGroups(groupsCache,"king",()=>groupStats(list.filter(r=>r.data.king),r=>[r.data.king.name],r=>r.data.king.result===true));
@@ -5577,9 +5883,9 @@ function detailAnalysisHtml(list,groupsCache){
       const rows=Array.from(map.entries()).map(([label,n])=>({label,n})).sort((x,y)=>y.n-x.n).slice(0,20);
       return barRows(rows.map(r=>({label:r.label,value:rows[0]?r.n/rows[0].n:0,text:r.n+"体"})));
     }
-    return "<h3 style='margin:0 0 8px'>バイト種類別成功率</h3>"
+    return "<h3 class='anaH'>バイト種類別成功率</h3>"
       +barRows(toRows(getGroups(groupsCache,"kind",()=>groupStats(list,r=>[r.data.salmonKind],winSalmon))))
-      +"<h3 style='margin:16px 0 8px'>ステージ別成功率</h3>"
+      +"<h3 class='anaH' style='margin-top:16px'>ステージ別成功率</h3>"
       +barRows(toRows(getGroups(groupsCache,"stage",()=>groupStats(list,r=>[r.data.stage],winSalmon))));
   }
 }
@@ -5601,6 +5907,604 @@ function rankingHtml(list,groupsCache){
   return '<div class="muted" style="margin-bottom:6px">'+title+"</div>"
     +groups.slice(0,10).map((g,i)=>'<div class="rankrow"><span class="no">'+(i+1)+'</span><span class="grow">'+esc(g.label)
       +'</span><span>'+fmtNum(g.rate*100,1)+'%</span><span class="muted small">'+g.n+"戦</span></div>").join("");
+}
+
+/* ---------- 比較 ---------- */
+const CMP_MAX_ITEMS=4;
+const CMP_MAX_PRESETS=50;
+function cmpState(){ return state.analysis.cmp[state.analysis.kind]; }
+function comparePresets(){
+  if(!Array.isArray(settings.comparePresets)) settings.comparePresets=[];
+  return settings.comparePresets;
+}
+function ensureCmpItems(groups){
+  const c=cmpState();
+  const labels=new Set(groups.map(g=>g.label));
+  c.items=c.items.filter(x=>labels.has(x));
+  if(!c.items.length)
+    c.items=[...groups].sort((x,y)=>y.n-x.n).slice(0,3).map(g=>g.label);
+}
+function cmpItemsHtml(groups){
+  const c=cmpState();
+  const q=normalizeText(c.q||"");
+  const sorted=[...groups].sort((x,y)=>y.n-x.n);
+  let shown=sorted.filter(g=>!q||normalizeText(g.label).includes(q));
+  const total=shown.length;
+  shown=shown.slice(0,40);
+  const shownLabels=new Set(shown.map(g=>g.label));
+  const selectedMissing=sorted.filter(g=>c.items.includes(g.label)&&!shownLabels.has(g.label));
+  const chip=g=>'<button class="optchip '+(c.items.includes(g.label)?"on":"")+'" data-cmp-item="'
+    +esc(encodeURIComponent(g.label))+'">'+anaLabelHtml(c.dim,g.label)
+    +' <span class="small">('+g.n+")</span></button>";
+  let html='<div class="chipwrap">'+selectedMissing.concat(shown).map(chip).join("")+"</div>";
+  if(total>shown.length) html+='<div class="anaNote">ほか '+(total-shown.length)+' 件は検索で絞り込んでください。</div>';
+  if(!total) html+='<p class="muted">該当する項目がありません。</p>';
+  return html;
+}
+function cmpResultHtml(selected,overall,kind,dimId,metricId){
+  if(!selected.length) return '<p class="muted">比較する項目を選んでください。</p>';
+  const m=anaMetric(kind,metricId);
+  const vals=selected.map(g=>g.metrics[m.id]).filter(v=>v!=null);
+  const max=vals.length? Math.max(...vals) : 0;
+  let html='<h3 class="anaH">'+esc(m.label)+'の比較'
+    +(m.better==="low"? ' <span class="muted small">（少ないほど良い）</span>' : "")+"</h3>";
+  html+=selected.map(g=>{
+    const v=g.metrics[m.id];
+    const ratio=v==null? 0 : m.id==="rate"? v : max>0? v/max : 0;
+    return '<div class="barrow"><span class="blabel">'+anaLabelHtml(dimId,g.label)+"</span>"
+      +'<span class="btrack"><span class="bfill" style="display:block;width:'
+      +Math.max(0,Math.min(100,ratio*100))+'%"></span></span>'
+      +'<span class="bval">'+fmtMetric(g,m)+"</span></div>";
+  }).join("");
+  const cols=selected.concat(overall? [overall] : []);
+  html+='<div style="overflow-x:auto;margin-top:12px"><table class="cmpTable"><thead><tr><th>指標</th>'
+    +cols.map(g=>"<th>"+anaLabelHtml(dimId,g.label)+"</th>").join("")+"</tr></thead><tbody>";
+  html+="<tr><td>件数</td>"+cols.map(g=>"<td>"+g.n.toLocaleString()+anaUnit(kind,dimId)+"</td>").join("")+"</tr>";
+  html+="<tr><td>"+(kind==="battle"?"勝敗":"成否")+"</td>"
+    +cols.map(g=>"<td>"+esc(groupSubText(g,kind,dimId).split(" / ")[1]||"")+"</td>").join("")+"</tr>";
+  for(const mm of ANA_METRICS[kind]){
+    const itemVals=selected.map(g=>g.metrics[mm.id]).filter(v=>v!=null);
+    const best=itemVals.length&&selected.length>1
+      ? (mm.better==="low"? Math.min(...itemVals) : Math.max(...itemVals)) : null;
+    html+="<tr><td>"+esc(mm.label)+"</td>"+cols.map((g,i)=>{
+      const isBest=i<selected.length&&best!=null&&g.metrics[mm.id]===best;
+      return '<td'+(isBest?' class="best"':"")+">"+fmtMetric(g,mm)+"</td>";
+    }).join("")+"</tr>";
+  }
+  if(dimId==="boss"){
+    html+="<tr><td>討伐合計</td>"+cols.map(g=>"<td>"+(g.bossTotal?g.bossTotal.toLocaleString()+"体":"—")+"</td>").join("")+"</tr>"
+      +"<tr><td>平均討伐数</td>"+cols.map(g=>"<td>"+fmtNum(g.metrics.bossAvg)+"</td>").join("")+"</tr>";
+  }
+  html+="</tbody></table></div>"
+    +'<div class="anaNote">太字のセルは比較項目の中で最も良い値です。「全体」は対象期間の全記録の平均です。</div>';
+  return html;
+}
+function compareHtml(list){
+  const a=state.analysis, kind=a.kind, c=cmpState();
+  const dim=anaDim(kind,c.dim);
+  c.dim=dim.id;
+  const groups=getRichGroups(list,kind,dim.id);
+  ensureCmpItems(groups);
+  const selected=c.items.map(label=>groups.find(g=>g.label===label)).filter(Boolean);
+  const overall=getRichGroups(list,kind,"__all")[0];
+  let html='<h2 class="sec" style="margin-top:2px">比較</h2><div class="card">'
+    +'<div class="ctlrow"><span class="ctllabel">分類</span>'
+    +ANA_DIMS[kind].map(d=>'<button class="optchip '+(c.dim===d.id?"on":"")+'" data-cmp-dim="'+d.id+'">'+d.label+"</button>").join("")
+    +"</div>";
+  if(dim.note) html+='<div class="anaNote">'+esc(dim.note)+"</div>";
+  html+='<div class="ctlrow"><span class="ctllabel">項目</span>'
+    +'<label class="searchbox" style="min-height:40px;flex:1;min-width:140px">'+icon("search")
+    +'<input id="cmpSearch" type="search" placeholder="'+esc(dim.label)+'名で検索" value="'+esc(c.q||"")+'"></label>'
+    +'<button class="btn" data-cmp-clear="1" style="min-height:40px;padding:7px 14px">クリア</button></div>'
+    +'<div id="cmpItems">'+cmpItemsHtml(groups)+"</div>"
+    +'<div class="anaNote">'+selected.length+" / "+CMP_MAX_ITEMS+" 件を選択中（最大"+CMP_MAX_ITEMS+"件まで比較できます）</div>"
+    +'<div class="ctlrow"><span class="ctllabel">指標</span>'
+    +ANA_METRICS[kind].map(m=>'<button class="optchip '+(c.metric===m.id?"on":"")+'" data-cmp-metric="'+m.id+'">'+m.label+"</button>").join("")
+    +"</div>"
+    +cmpResultHtml(selected,overall,kind,dim.id,c.metric)
+    +'<div class="toolbar" style="margin-top:14px;margin-bottom:0">'
+    +'<button class="btn primary" data-cmp-save="1">この比較条件を保存</button></div>'
+    +"</div>";
+  const presets=comparePresets();
+  html+='<h2 class="sec">保存した比較条件（'+presets.length+" / "+CMP_MAX_PRESETS+"）</h2>"
+    +'<div class="card">';
+  if(!presets.length){
+    html+='<p class="muted" style="margin:0">まだ保存されていません。分類・項目・指標・期間の組み合わせを最大'+CMP_MAX_PRESETS+'件まで保存できます。</p>';
+  }else{
+    html+=presets.map((p,i)=>{
+      const pd=anaDim(p.kind,p.dim);
+      const periodLabel={all:"全期間","7d":"直近7日","30d":"直近30日",custom:"カスタム期間"}[p.period]||"全期間";
+      return '<div class="presetrow"><button class="grow" style="text-align:left" data-cmp-preset="'+i+'">'
+        +"<b>"+esc(p.name)+"</b><br><span class='muted small'>"
+        +(p.kind==="battle"?"バトル":"サーモンラン")+" / "+esc(pd.label)+" / "
+        +esc((p.items||[]).join("・"))+" / "+periodLabel+"</span></button>"
+        +'<button class="iconbtn" data-cmp-preset-del="'+i+'" aria-label="比較条件を削除">'+icon("delete")+"</button></div>";
+    }).join("");
+  }
+  html+="</div>";
+  return html;
+}
+function addComparePreset(name){
+  const a=state.analysis, c=cmpState();
+  const presets=comparePresets();
+  if(presets.length>=CMP_MAX_PRESETS) return false;
+  const dim=anaDim(a.kind,c.dim);
+  presets.unshift({
+    name:(name||"").trim()||(dim.label+"："+c.items.join(" vs ")),
+    kind:a.kind,dim:c.dim,items:[...c.items],metric:c.metric,
+    period:a.period,from:a.from,to:a.to,createdAt:Date.now()
+  });
+  if(presets.length>CMP_MAX_PRESETS) presets.length=CMP_MAX_PRESETS;
+  saveSettings();
+  return true;
+}
+function applyComparePreset(index){
+  const p=comparePresets()[index];
+  if(!p) return false;
+  const a=state.analysis;
+  a.kind=p.kind==="salmon"? "salmon" : "battle";
+  a.view="compare";
+  a.period=["all","7d","30d","custom"].includes(p.period)? p.period : "all";
+  a.from=p.from||""; a.to=p.to||"";
+  a.cmp[a.kind]={dim:anaDim(a.kind,p.dim).id,items:[...(p.items||[])].slice(0,CMP_MAX_ITEMS),
+    metric:anaMetric(a.kind,p.metric).id,q:""};
+  return true;
+}
+function deleteComparePreset(index){
+  const presets=comparePresets();
+  if(index<0||index>=presets.length) return false;
+  presets.splice(index,1);
+  saveSettings();
+  return true;
+}
+function openCmpSaveSheet(){
+  const c=cmpState();
+  const dim=anaDim(state.analysis.kind,c.dim);
+  const def=dim.label+"："+c.items.join(" vs ");
+  openSheet('<div class="sheethead"><h3>比較条件を保存</h3>'
+    +'<button class="iconbtn" id="cmpSaveClose">'+icon("close")+"</button></div>"
+    +'<p class="muted">'+esc(def)+"（期間・指標も含めて保存します）</p>"
+    +'<input type="text" class="txt" id="cmpSaveName" value="'+esc(def)+'" maxlength="60" aria-label="比較条件の名前">'
+    +'<button class="btn primary" id="cmpSaveOk" style="width:100%;margin-top:14px">保存する</button>');
+  $("#cmpSaveClose").addEventListener("click",closeSheet);
+  $("#cmpSaveOk").addEventListener("click",()=>{
+    if(addComparePreset($("#cmpSaveName").value)){
+      closeSheet();
+      toast("比較条件を保存しました");
+      const cont=viewContainers.analysis;
+      if(cont) refreshAnalysis(cont,"cmp");
+    }else{
+      toast("保存できる比較条件は最大"+CMP_MAX_PRESETS+"件です。不要な条件を削除してください");
+    }
+  });
+}
+
+/* ---------- 詳細分析3.0 ---------- */
+function streakData(list,kind){
+  const asc=list.filter(r=>r.date).sort(dateAsc);
+  const runs=[];
+  let cur=null, judged=0, lastV=null;
+  for(const r of asc){
+    const v=resultOf(r,kind);
+    if(v==null) continue;
+    lastV=v;
+    if(v===0){ if(cur){ runs.push(cur); cur=null; } continue; }
+    judged++;
+    if(cur&&cur.v===v){ cur.n++; cur.end=r.date; }
+    else{ if(cur) runs.push(cur); cur={v,n:1,start:r.date,end:r.date}; }
+  }
+  if(cur) runs.push(cur);
+  const maxWin=runs.filter(x=>x.v===1).reduce((m,x)=>Math.max(m,x.n),0);
+  const maxLose=runs.filter(x=>x.v===-1).reduce((m,x)=>Math.max(m,x.n),0);
+  const dist=v=>{
+    const map=new Map();
+    for(const x of runs) if(x.v===v){
+      const key=x.n>=10? 10 : x.n;
+      map.set(key,(map.get(key)||0)+1);
+    }
+    return Array.from(map.entries()).sort((a,b)=>a[0]-b[0])
+      .map(([n,c])=>({label:(n>=10?"10以上":n)+(kind==="battle"?(v===1?"連勝":"連敗"):(v===1?"連続成功":"連続失敗")),count:c}));
+  };
+  return {runs,judged,maxWin,maxLose,
+    current:lastV===1||lastV===-1? runs[runs.length-1]||null : null,
+    distWin:dist(1),distLose:dist(-1),
+    undated:list.filter(r=>!r.date).length};
+}
+function formData(list,kind){
+  const asc=list.filter(r=>r.date).sort(dateAsc)
+    .map(r=>resultOf(r,kind)).filter(v=>v===1||v===-1);
+  const rateOf=arr=>arr.length? arr.filter(v=>v===1).length/arr.length : null;
+  const short=asc.slice(-10);
+  const prev=asc.slice(-50,-10);
+  const shortRate=rateOf(short), prevRate=rateOf(prev);
+  let label="判定材料が不足", cls="flat";
+  if(short.length>=5&&prev.length>=5&&shortRate!=null&&prevRate!=null){
+    const diff=(shortRate-prevRate)*100;
+    if(diff>=15){ label="好調"; cls="good"; }
+    else if(diff>=5){ label="やや好調"; cls="good"; }
+    else if(diff<=-15){ label="不調"; cls="bad"; }
+    else if(diff<=-5){ label="やや不調"; cls="bad"; }
+    else label="横ばい";
+  }
+  return {shortN:short.length,prevN:prev.length,shortRate,prevRate,label,cls,
+    diff:shortRate!=null&&prevRate!=null? (shortRate-prevRate)*100 : null};
+}
+function timeGroups(list,kind,mode){
+  /* mode: "dow" 曜日別（月〜日） / "hour" 3時間帯別 */
+  const buckets=mode==="dow"
+    ? ["月","火","水","木","金","土","日"].map((label,i)=>({label:label+"曜",key:(i+1)%7,n:0,judged:0,wins:0}))
+    : [0,3,6,9,12,15,18,21].map(h=>({label:h+"〜"+(h+2)+"時",key:h,n:0,judged:0,wins:0}));
+  const byKey=new Map(buckets.map(b=>[b.key,b]));
+  for(const r of list){
+    if(!r.date) continue;
+    const p=anaJst(r.date);
+    const key=mode==="dow"? p.dow : Math.floor(p.h/3)*3;
+    const b=byKey.get(key);
+    if(!b) continue;
+    b.n++;
+    const v=resultOf(r,kind);
+    if(v===1||v===-1){ b.judged++; if(v===1) b.wins++; }
+  }
+  for(const b of buckets) b.rate=b.judged? b.wins/b.judged : null;
+  return buckets;
+}
+function heatmapHtml(list,kind){
+  const hours=[0,3,6,9,12,15,18,21];
+  const dows=[["月",1],["火",2],["水",3],["木",4],["金",5],["土",6],["日",0]];
+  const cells=new Map();
+  for(const r of list){
+    if(!r.date) continue;
+    const p=anaJst(r.date);
+    const key=p.dow+"-"+Math.floor(p.h/3)*3;
+    let c=cells.get(key);
+    if(!c){ c={n:0,judged:0,wins:0}; cells.set(key,c); }
+    c.n++;
+    const v=resultOf(r,kind);
+    if(v===1||v===-1){ c.judged++; if(v===1) c.wins++; }
+  }
+  let html='<div class="heatgrid"><div class="heathead"></div>'
+    +hours.map(h=>'<div class="heathead">'+h+"時</div>").join("");
+  for(const [label,dow] of dows){
+    html+='<div class="heatdow">'+label+"</div>";
+    for(const h of hours){
+      const c=cells.get(dow+"-"+h);
+      if(!c||!c.judged){
+        html+='<div class="heatcell empty"><b>—</b><span>'+(c?c.n+"件":"0件")+"</span></div>";
+        continue;
+      }
+      const rate=c.wins/c.judged;
+      const alpha=(0.12+rate*0.78).toFixed(2);
+      const fg=rate>0.55? "#ffffff" : "var(--ink)";
+      html+='<div class="heatcell" style="background:rgba(62,82,224,'+alpha+");color:"+fg
+        +'" title="'+label+"曜 "+h+"〜"+(h+2)+"時 "+fmtNum(rate*100,0)+"% ("+c.n+'件)">'
+        +"<b>"+fmtNum(rate*100,0)+"%</b><span>"+c.n+"件</span></div>";
+    }
+  }
+  html+="</div>"
+    +'<div class="anaNote">色が濃いほど'+(kind==="battle"?"勝率":"成功率")
+    +'が高く、セル内は率と件数です（日本時間・3時間帯）。件数が少ないセルはばらつきが大きくなります。</div>';
+  return html;
+}
+function trendRateSvg(list,kind){
+  const dated=list.filter(r=>r.date).sort(dateAsc);
+  if(dated.length<2) return '<p class="muted">推移を表示できる記録がまだ少ないです。</p>';
+  const spanDays=(dated[dated.length-1].date-dated[0].date)/864e5;
+  const unit=spanDays<=48? "day" : spanDays<=336? "week" : "month";
+  const buckets=new Map();
+  for(const r of dated){
+    const p=anaJst(r.date);
+    let key,label,sort;
+    if(unit==="day"){ key=p.y+"-"+p.m+"-"+p.d; label=(p.m+1)+"/"+p.d; sort=r.date; }
+    else if(unit==="week"){
+      const monMs=Date.UTC(p.y,p.m,p.d-((p.dow+6)%7))-ANA_JST;
+      const q=anaJst(monMs);
+      key="w"+monMs; label=(q.m+1)+"/"+q.d; sort=monMs;
+    }else{ key=p.y+"-"+p.m; label=p.y+"/"+(p.m+1); sort=Date.UTC(p.y,p.m,1)-ANA_JST; }
+    let b=buckets.get(key);
+    if(!b){ b={label,sort,n:0,judged:0,wins:0}; buckets.set(key,b); }
+    b.n++;
+    const v=resultOf(r,kind);
+    if(v===1||v===-1){ b.judged++; if(v===1) b.wins++; }
+  }
+  let arr=Array.from(buckets.values()).sort((a,b)=>a.sort-b.sort);
+  if(arr.length>48){
+    const chunk=Math.ceil(arr.length/48);
+    const merged=[];
+    for(let i=0;i<arr.length;i+=chunk){
+      const part=arr.slice(i,i+chunk);
+      merged.push({label:part[0].label,sort:part[0].sort,
+        n:part.reduce((s,b)=>s+b.n,0),
+        judged:part.reduce((s,b)=>s+b.judged,0),
+        wins:part.reduce((s,b)=>s+b.wins,0)});
+    }
+    arr=merged;
+  }
+  const W=720,H=230,base=192,plotH=148,left=52,right=12;
+  const plotW=W-left-right;
+  const maxN=Math.max(1,...arr.map(b=>b.n));
+  const x=i=>left+(arr.length===1? plotW/2 : i/(arr.length-1)*plotW);
+  const bw=Math.max(2,plotW/arr.length*0.62);
+  let bars="",points="",labels="";
+  const labelEvery=Math.ceil(arr.length/10);
+  arr.forEach((b,i)=>{
+    const h=Math.max(1.5,b.n/maxN*plotH);
+    bars+='<rect x="'+(x(i)-bw/2).toFixed(1)+'" y="'+(base-h).toFixed(1)+'" width="'+bw.toFixed(1)
+      +'" height="'+h.toFixed(1)+'" rx="2" fill="var(--bg2)" stroke="var(--line)">'
+      +"<title>"+esc(b.label)+" "+b.n+"件</title></rect>";
+    if(b.judged){
+      const rate=b.wins/b.judged;
+      points+='<circle cx="'+x(i).toFixed(1)+'" cy="'+(base-rate*plotH).toFixed(1)
+        +'" r="4.5" fill="var(--card)" stroke="var(--blue)" stroke-width="2.5">'
+        +"<title>"+esc(b.label)+" "+fmtNum(rate*100,1)+"% ("+b.judged+"件)</title></circle>";
+    }
+    if(i%labelEvery===0)
+      labels+='<text x="'+x(i).toFixed(1)+'" y="216" text-anchor="middle" font-size="15" fill="var(--sub)">'+esc(b.label)+"</text>";
+  });
+  const linePts=arr.map((b,i)=>b.judged? x(i).toFixed(1)+","+(base-b.wins/b.judged*plotH).toFixed(1) : null)
+    .filter(Boolean).join(" ");
+  const grid=[0,0.5,1].map(rate=>{
+    const y=base-rate*plotH;
+    return '<line x1="'+left+'" y1="'+y+'" x2="'+(W-right)+'" y2="'+y+'" stroke="var(--line)" stroke-width="1.5"/>'
+      +'<text x="'+(left-8)+'" y="'+(y+5)+'" text-anchor="end" font-size="15" fill="var(--sub)">'+(rate*100)+"%</text>";
+  }).join("");
+  const unitLabel=unit==="day"?"日別":unit==="week"?"週別":"月別";
+  return '<div class="anaNote">'+unitLabel+"の"+(kind==="battle"?"勝率":"成功率")
+    +'（折れ線）と記録数（棒）</div>'
+    +'<div class="trendwrap"><svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="成績推移グラフ">'
+    +grid+bars
+    +(linePts? '<polyline points="'+linePts+'" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>' : "")
+    +points+labels+"</svg></div>";
+}
+function strengthState(kind,dimId){
+  const key=kind+":"+dimId;
+  if(!state.analysis.strength[key])
+    state.analysis.strength[key]={period:"all",count:5,minN:3};
+  return state.analysis.strength[key];
+}
+function strengthList(list,period){
+  if(period==="all") return list;
+  const dated=list.filter(r=>r.date);
+  if(!dated.length) return list;
+  const latest=Math.max(...dated.map(r=>r.date));
+  const days=period==="7d"? 7 : 30;
+  return list.filter(r=>r.date&&r.date>latest-days*864e5);
+}
+function strengthRowsHtml(groups,kind,dimId,period,emptyText){
+  if(!groups.length) return '<p class="muted">'+emptyText+"</p>";
+  return groups.map((g,i)=>'<button class="rankcard" data-item-dim="'+dimId
+    +'" data-item-label="'+esc(encodeURIComponent(g.label))+'" data-item-period="'+period+'">'
+    +'<span class="no" style="width:26px;height:26px;border-radius:50%;background:var(--header);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none">'
+    +(i+1)+'</span><span class="grow"><b>'+anaLabelHtml(dimId,g.label)+"</b><br>"
+    +'<span class="rsub">'+esc(groupSubText(g,kind,dimId))+"</span></span>"
+    +'<span class="rmetric">'+(g.rate!=null?fmtNum(g.rate*100,1)+"%":"—")+"</span></button>").join("");
+}
+function strengthCardHtml(list,kind,dimId){
+  const dim=anaDim(kind,dimId);
+  const s=strengthState(kind,dimId);
+  const filtered=strengthList(list,s.period);
+  const groups=richGroups(filtered,kind,dimId).filter(g=>g.n>=s.minN&&g.rate!=null);
+  const sorted=[...groups].sort((x,y)=>y.rate-x.rate||y.n-x.n);
+  const good=sorted.slice(0,s.count);
+  const goodLabels=new Set(good.map(g=>g.label));
+  const bad=[...sorted].reverse().filter(g=>!goodLabels.has(g.label)).slice(0,s.count);
+  const ctl=(field,opts)=>'<div class="ctlrow"><span class="ctllabel">'
+    +(field==="period"?"期間":field==="count"?"表示件数":"最低件数")+"</span>"
+    +opts.map(o=>'<button class="optchip '+(String(s[field])===String(o[0])?"on":"")
+      +'" data-strength="'+dimId+":"+field+":"+o[0]+'">'+o[1]+"</button>").join("")+"</div>";
+  let html='<h3 class="anaH">'+esc(dim.label)+'の得意・苦手</h3>'
+    +ctl("period",[["all","全期間"],["30d","最新から30日"],["7d","最新から7日"]])
+    +ctl("count",[[3,"3件"],[5,"5件"],[10,"10件"]])
+    +ctl("minN",[[1,"1件以上"],[3,"3件以上"],[5,"5件以上"],[10,"10件以上"]]);
+  if(dim.note) html+='<div class="anaNote">'+esc(dim.note)+"</div>";
+  html+='<div class="anaNote">対象 '+filtered.length.toLocaleString()+" 件 / 条件を満たす項目 "+groups.length+" 件。項目をタップすると詳細を表示します。</div>"
+    +"<h3 class='anaH' style='margin-top:12px'>得意（"+(kind==="battle"?"勝率":"成功率")+"が高い）</h3>"
+    +strengthRowsHtml(good,kind,dimId,s.period,"条件を満たすデータがありません。最低件数を下げてみてください。")
+    +"<h3 class='anaH' style='margin-top:16px'>苦手（"+(kind==="battle"?"勝率":"成功率")+"が低い）</h3>"
+    +strengthRowsHtml(bad,kind,dimId,s.period,good.length? "得意と重ならない項目がありません。" : "条件を満たすデータがありません。");
+  return html;
+}
+function detail3Html(list){
+  const kind=state.analysis.kind;
+  const overall=getRichGroups(list,kind,"__all")[0];
+  const streak=streakData(list,kind);
+  const form=formData(list,kind);
+  const winWord=kind==="battle"? "連勝" : "連続成功";
+  const loseWord=kind==="battle"? "連敗" : "連続失敗";
+  const rateWord=kind==="battle"? "勝率" : "成功率";
+  const statBox=(v,label)=>'<div class="statbox"><b>'+v+"</b><span>"+label+"</span></div>";
+  let html='<h2 class="sec" style="margin-top:2px">詳細分析3.0</h2>';
+  /* 総合サマリー */
+  html+='<div class="card"><h3 class="anaH">総合サマリー</h3>';
+  if(overall){
+    const m=overall.metrics;
+    html+='<div class="statgrid">'
+      +statBox(list.length.toLocaleString(),"記録数")
+      +statBox(m.rate!=null?fmtNum(m.rate*100,1)+"%":"—",rateWord)
+      +statBox(kind==="battle"
+          ? overall.wins+"勝"+overall.losses+"敗"+(overall.draws?overall.draws+"分":"")
+          : overall.wins+"成功"+overall.losses+"失敗","内訳")
+      +statBox(streak.current? streak.current.n+(streak.current.v===1?winWord:loseWord) : "—","現在の連続")
+      +statBox(streak.maxWin? streak.maxWin+winWord : "—","最大"+winWord)
+      +statBox(streak.maxLose? streak.maxLose+loseWord : "—","最大"+loseWord)
+      +(kind==="battle"
+        ? statBox(fmtNum(m.kill),"平均キル")+statBox(fmtNum(m.death),"平均デス")
+          +statBox(fmtNum(m.kd),"K/D")+statBox(fmtNum(m.paint,0),"平均塗り")
+        : statBox(fmtNum(m.golden,1),"平均金イクラ")+statBox(fmtNum(m.red,1),"平均赤イクラ")
+          +statBox(fmtNum(m.rescue),"平均救助")+statBox(fmtNum(m.death),"平均デス"))
+      +"</div>";
+    if(overall.first)
+      html+='<div class="kv" style="margin-top:8px"><span>対象期間</span><b>'
+        +esc(fmtDate(overall.first).slice(0,10))+" 〜 "+esc(fmtDate(overall.last).slice(0,10))+"</b></div>";
+  }
+  html+="</div>";
+  /* 調子判定 */
+  html+='<h2 class="sec">調子判定</h2><div class="card">'
+    +'<div class="kv"><span>短期（直近'+form.shortN+(kind==="battle"?"戦":"回")+"）</span><b>"
+    +(form.shortRate!=null?fmtNum(form.shortRate*100,1)+"%":"—")+"</b></div>"
+    +'<div class="kv"><span>長期（その前の'+form.prevN+(kind==="battle"?"戦":"回")+"）</span><b>"
+    +(form.prevRate!=null?fmtNum(form.prevRate*100,1)+"%":"—")+"</b></div>"
+    +'<div class="kv"><span>判定</span><b><span class="delta '+form.cls+'">'+esc(form.label)+"</span>"
+    +(form.diff!=null? "（"+(form.diff>0?"+":"")+fmtNum(form.diff,1)+"pt）" : "")+"</b></div>"
+    +'<div class="anaNote">直近10件と、その前の最大40件の'+rateWord+"を比べた目安です。</div></div>";
+  /* 連勝・連敗 */
+  const distRows=dist=>{
+    const max=Math.max(1,...dist.map(d=>d.count));
+    return barRows(dist.map(d=>({label:d.label,value:d.count/max,text:d.count+"回"})));
+  };
+  html+='<h2 class="sec">'+winWord+"・"+loseWord+'</h2><div class="card">'
+    +'<div class="kv"><span>現在</span><b>'
+    +(streak.current? streak.current.n+(streak.current.v===1?winWord:loseWord)
+        +"（"+esc(fmtDate(streak.current.start).slice(0,10))+" 〜 "+esc(fmtDate(streak.current.end).slice(0,10))+"）"
+      : "連続記録なし")+"</b></div>"
+    +'<div class="kv"><span>最大'+winWord+"</span><b>"+(streak.maxWin||"—")+"</b></div>"
+    +'<div class="kv"><span>最大'+loseWord+"</span><b>"+(streak.maxLose||"—")+"</b></div>";
+  if(streak.undated)
+    html+='<div class="anaNote">日時のない記録 '+streak.undated+" 件は連続記録の集計から除いています。</div>";
+  if(streak.runs.length){
+    html+="<h3 class='anaH' style='margin-top:14px'>連続記録の履歴（新しい順）</h3>"
+      +[...streak.runs].reverse().slice(0,10).map(x=>
+        '<div class="kv"><span>'+x.n+(x.v===1?winWord:loseWord)+"</span><b>"
+        +esc(fmtDate(x.start).slice(0,10))+" 〜 "+esc(fmtDate(x.end).slice(0,10))+"</b></div>").join("")
+      +"<h3 class='anaH' style='margin-top:14px'>"+winWord+"の分布</h3>"
+      +(streak.distWin.length? distRows(streak.distWin) : '<p class="muted">まだありません。</p>')
+      +"<h3 class='anaH' style='margin-top:14px'>"+loseWord+"の分布</h3>"
+      +(streak.distLose.length? distRows(streak.distLose) : '<p class="muted">まだありません。</p>');
+  }else{
+    html+='<p class="muted">連続記録を表示できるデータがまだありません。</p>';
+  }
+  html+="</div>";
+  /* 曜日・時間帯・ヒートマップ */
+  const dowRows=timeGroups(list,kind,"dow");
+  const hourRows=timeGroups(list,kind,"hour");
+  const timeBar=rows=>barRows(rows.map(b=>({label:b.label,value:b.rate||0,
+    text:b.rate!=null? fmtNum(b.rate*100,1)+"% ("+b.n+"件)" : "— ("+b.n+"件)"})));
+  html+='<h2 class="sec">曜日別・時間帯別</h2><div class="card">'
+    +"<h3 class='anaH'>曜日別"+rateWord+"（日本時間）</h3>"+timeBar(dowRows)
+    +"<h3 class='anaH' style='margin-top:16px'>時間帯別"+rateWord+"（日本時間・3時間帯）</h3>"+timeBar(hourRows)
+    +"<h3 class='anaH' style='margin-top:16px'>曜日 × 時間帯ヒートマップ</h3>"
+    +heatmapHtml(list,kind)+"</div>";
+  /* 成績推移 */
+  html+='<h2 class="sec">成績推移</h2><div class="card">'+trendRateSvg(list,kind)+"</div>";
+  /* 得意・苦手 */
+  const strengthDims=kind==="battle"? ["weapon","stage","rule"] : ["stage","danger","king"];
+  html+='<h2 class="sec">得意・苦手ランキング</h2>';
+  for(const dimId of strengthDims)
+    html+='<div class="card" id="strength-'+dimId+'" style="margin-bottom:12px">'
+      +strengthCardHtml(list,kind,dimId)+"</div>";
+  return html;
+}
+function openItemDetail(dimId,label,period){
+  const kind=state.analysis.kind;
+  const dim=anaDim(kind,dimId);
+  const list=strengthList(analysisRecords(kind),period||"all");
+  const g=richGroups(list,kind,dimId).find(x=>x.label===label);
+  if(!g){ toast("項目の詳細を表示できませんでした"); return; }
+  const matched=list.filter(r=>dim.keys(r).includes(label)).sort(dateAsc);
+  const recent=matched.map(r=>resultOf(r,kind)).filter(v=>v!=null).slice(-10);
+  const dot=v=>{
+    if(kind==="battle")
+      return '<span class="formdot '+(v===1?"win":v===-1?"lose":"draw")+'">'+(v===1?"勝":v===-1?"敗":"分")+"</span>";
+    return '<span class="formdot '+(v===1?"clear":"fail")+'">'+(v===1?"ク":"失")+"</span>";
+  };
+  let html='<div class="sheethead"><h3>'+anaLabelHtml(dimId,label)+"</h3>"
+    +'<button class="iconbtn" id="itemClose">'+icon("close")+"</button></div>"
+    +'<div class="muted" style="margin-bottom:8px">'+esc(dim.label)+"の詳細"
+    +(period==="30d"?"（最新から30日）":period==="7d"?"（最新から7日）":"")+"</div>"
+    +'<div class="kv"><span>件数</span><b>'+esc(groupSubText(g,kind,dimId))+"</b></div>";
+  for(const m of ANA_METRICS[kind])
+    html+='<div class="kv"><span>'+esc(m.label)+"</span><b>"+fmtMetric(g,m)+"</b></div>";
+  if(kind==="battle")
+    html+='<div class="kv"><span>平均アシスト</span><b>'+fmtNum(g.metrics.assist)+"</b></div>";
+  if(dimId==="boss")
+    html+='<div class="kv"><span>討伐合計 / 平均</span><b>'+g.bossTotal.toLocaleString()
+      +"体 / "+fmtNum(g.metrics.bossAvg)+"</b></div>";
+  if(g.first)
+    html+='<div class="kv"><span>記録の範囲</span><b>'+esc(fmtDate(g.first).slice(0,10))
+      +" 〜 "+esc(fmtDate(g.last).slice(0,10))+"</b></div>";
+  if(recent.length)
+    html+='<h3 class="anaH" style="margin-top:14px">直近'+recent.length+"件の結果（古い順）</h3>"
+      +'<div class="formdots">'+recent.map(dot).join("")+"</div>";
+  if(dim.note) html+='<div class="anaNote">'+esc(dim.note)+"</div>";
+  openSheet(html);
+  $("#itemClose").addEventListener("click",closeSheet);
+}
+
+/* ---------- 全ランキング ---------- */
+function rankSectionHtml(list,kind,dimId){
+  const a=state.analysis, r=a.rank;
+  const dim=anaDim(kind,dimId);
+  const m=anaMetric(kind,r.metric);
+  const groups=getRichGroups(list,kind,dimId);
+  const filtered=r.showSmall? groups : groups.filter(g=>g.n>=r.minN);
+  const sorted=sortByMetric(filtered,m,r.dir);
+  const expanded=!!r.expand[dimId];
+  const shown=expanded? sorted : sorted.slice(0,15);
+  let html='<h2 class="sec ranksec" id="rank-'+dimId+'">'+esc(dim.label)+"ランキング</h2>"
+    +'<div class="card">';
+  if(dim.note) html+='<div class="anaNote">'+esc(dim.note)+"</div>";
+  html+='<div class="anaNote">'+esc(m.label)+"の"+(r.dir==="good"?"良い順":"悪い順")
+    +" / "+sorted.length+" 件を表示中"
+    +(r.showSmall? "（"+r.minN+"件未満は「少数」と表示）" : "（"+r.minN+"件以上）")
+    +"。項目をタップすると詳細を表示します。</div>";
+  if(!sorted.length){
+    html+='<p class="muted">条件を満たすデータがありません。少数データを表示するか、基準件数を下げてみてください。</p>';
+  }else if(r.view==="table"){
+    html+='<div style="overflow-x:auto"><table class="rankTable"><thead><tr>'
+      +"<th>#</th><th>"+esc(dim.label)+"</th><th>件数</th><th>"
+      +(kind==="battle"?"勝率":"成功率")+"</th><th>"+esc(m.label)+"</th></tr></thead><tbody>"
+      +shown.map((g,i)=>'<tr data-item-dim="'+dimId+'" data-item-label="'
+        +esc(encodeURIComponent(g.label))+'" data-item-period="all" style="cursor:pointer">'
+        +"<td>"+(i+1)+"</td><td>"+anaLabelHtml(dimId,g.label)
+        +(g.n<r.minN? ' <span class="chip">少数</span>' : "")+"</td>"
+        +"<td>"+g.n.toLocaleString()+anaUnit(kind,dimId)+"</td>"
+        +"<td>"+(g.rate!=null?fmtNum(g.rate*100,1)+"%":"—")+"</td>"
+        +"<td><b>"+fmtMetric(g,m)+"</b></td></tr>").join("")
+      +"</tbody></table></div>";
+  }else{
+    html+=shown.map((g,i)=>'<button class="rankcard" data-item-dim="'+dimId
+      +'" data-item-label="'+esc(encodeURIComponent(g.label))+'" data-item-period="all">'
+      +'<span class="no" style="width:26px;height:26px;border-radius:50%;background:var(--header);color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex:none">'
+      +(i+1)+'</span><span class="grow"><b>'+anaLabelHtml(dimId,g.label)+"</b>"
+      +(g.n<r.minN? ' <span class="chip">少数</span>' : "")+"<br>"
+      +'<span class="rsub">'+esc(groupSubText(g,kind,dimId))
+      +(m.id!=="rate"&&g.rate!=null? " / "+(kind==="battle"?"勝率":"成功率")+fmtNum(g.rate*100,1)+"%" : "")
+      +"</span></span>"
+      +'<span class="rmetric">'+fmtMetric(g,m)+"</span></button>").join("");
+  }
+  if(sorted.length>15)
+    html+='<button class="btn loadmore" data-rank-expand="'+dimId+'">'
+      +(expanded? "上位15件だけ表示" : "すべて表示（全"+sorted.length+"件）")+"</button>";
+  html+="</div>";
+  return html;
+}
+function allRankingsHtml(list){
+  const a=state.analysis, kind=a.kind, r=a.rank;
+  if(!ANA_METRICS[kind].some(m=>m.id===r.metric)) r.metric="rate";
+  const dimIds=ANA_RANK_DIMS[kind];
+  let html='<h2 class="sec" style="margin-top:2px">全ランキング</h2><div class="card">'
+    +'<div class="ctlrow"><span class="ctllabel">表示</span>'
+    +'<div class="seg" style="flex:1;min-width:180px">'
+    +'<button data-rank-view="card" class="'+(r.view==="card"?"on":"")+'">カード表示</button>'
+    +'<button data-rank-view="table" class="'+(r.view==="table"?"on":"")+'">表表示</button></div></div>'
+    +'<div class="ctlrow"><span class="ctllabel">指標</span>'
+    +ANA_METRICS[kind].map(m=>'<button class="optchip '+(r.metric===m.id?"on":"")+'" data-rank-metric="'+m.id+'">'+m.label+"</button>").join("")
+    +"</div>"
+    +'<div class="ctlrow"><span class="ctllabel">並び順</span>'
+    +'<div class="seg" style="flex:1;min-width:180px">'
+    +'<button data-allrank-dir="good" class="'+(r.dir==="good"?"on":"")+'">良い順</button>'
+    +'<button data-allrank-dir="bad" class="'+(r.dir==="bad"?"on":"")+'">悪い順</button></div></div>'
+    +'<div class="ctlrow"><span class="ctllabel">少数データ</span>'
+    +'<button class="switch '+(r.showSmall?"on":"")+'" data-rank-small="1" aria-label="少数データを表示" aria-pressed="'+(!!r.showSmall)+'"></button>'
+    +'<span class="muted small">'+(r.showSmall? "基準件数未満も表示します" : "基準件数未満は隠します")+"</span></div>"
+    +'<div class="ctlrow"><span class="ctllabel">基準件数</span>'
+    +[1,3,5,10,20].map(n=>'<button class="optchip '+(r.minN===n?"on":"")+'" data-rank-minn="'+n+'">'+n+"件以上</button>").join("")
+    +"</div></div>"
+    +'<h2 class="sec">目次</h2><div class="chipwrap">'
+    +dimIds.map(id=>'<button class="optchip" data-rank-jump="rank-'+id+'">'+esc(anaDim(kind,id).label)+"ランキング</button>").join("")
+    +"</div>";
+  for(const dimId of dimIds) html+=rankSectionHtml(list,kind,dimId);
+  html+='<button class="ranktopbtn" data-rank-top="1">'+icon("expand_less")+"トップへ</button>";
+  return html;
 }
 function openPeriodSheet(){
   const a=state.analysis;
@@ -6634,6 +7538,7 @@ function openAppInfo(){
     +'<div class="kv"><span>起動時間（今回）</span><b>'+esc(bootTimesText())+'</b></div>'
     +'<p class="muted">Horagai Bay のZIPデータを取り込み、バトル・サーモンランの記録を閲覧・分析するアプリです。記録はこの端末のブラウザ内に保存され、外部へ送信されません。現在の保存方式は「設定 → データ管理」で確認できます。</p></div>'
     +'<h2 class="sec">更新履歴</h2><div class="card">'
+    +'<div class="kv"><span>1.2.0</span><b>fa版の機能を取り込み（第2段階）：分析タブを基本／比較／詳細分析3.0／全ランキングに拡張。比較はブキ・ステージ・ルールなど最大4項目を勝率・平均キル・K/D等の指標で比べられ、条件を最大50件保存可能。詳細分析3.0は総合サマリー、連勝・連敗とその履歴・分布、曜日別・時間帯別・曜日×時間帯ヒートマップ、成績推移、調子判定、期間・件数を変えられる得意・苦手ランキング（項目タップで詳細）を追加。全ランキングはブキ・ステージ・ルール・インク色・表彰／危険度・ステージ・オカシラ・ボスシャケをカード・表表示、指標と良い順・悪い順、少数データの表示切替と基準件数変更、目次とトップへ戻るボタン付きで表示</b></div>'
     +'<div class="kv"><span>1.1.0</span><b>fa版の機能を取り込み（第1段階）：その他タブを追加し、カレンダー（バトル／サーモンラン切替・月表示・日ごとの勝敗表示・選択日の記録一覧から詳細へ）とレポート（総合／バトル／サーモンラン、期間選択、前期間比較、日別・週別・月別グラフ、CSV／PNG出力）を追加。お気に入り（詳細画面の★で登録、一覧の★ボタンで絞り込み、端末内に保存）を追加。アプリ設定にテーマのシステム連動・アクセントカラー・文字サイズ・角丸・設定初期化を追加</b></div>'
     +'<div class="kv"><span>1.0.11</span><b>インポートを高速化：展開・解析・抽出をWeb Workerで並列処理し、保存と重ねて進めるよう変更。重複判定は記録IDを主として全件ハッシュ計算を省略し、同じZIPの再取り込みは展開前に重複と判定。元JSONの二重書き込みを廃止し、進捗に残り時間の目安を表示</b></div>'
     +'<div class="kv"><span>1.0.10</span><b>PWA対応：ホーム画面に追加したときに専用アイコン（貝殻の渦巻き）が表示されるよう、manifest・アイコン・Service Workerに対応。ヘッダーのタイトル横にも同じアイコンを表示</b></div>'
@@ -7094,7 +7999,7 @@ if(typeof module!=="undefined" && module.exports){
     idbGetAll,idbGet,idbGetMany,idbCount,idbKeys,idbClear,idbPutMany,idbDeleteMany,moveStore,metaGet,metaSet,
     loadRecords,loadFirstPaint,recordsOf,runImport,processImportEntry,createImportWorkerPool,importWorkerSource,saveSettings,buildSearchText,dedupeSearchText,getSettings:()=>settings,init,showStorageBanner,
     getState:()=>state,migrateRecordsIfNeeded,loadDetailData,getStorageBackend:()=>snapshotBackend,applyFilters,crc32,getDataVersion:()=>dataVersion,
-    version:APP_VERSION,saveBootCacheNow,getBootTimes:()=>({...bootTimes}),isFavorite,toggleFavorite,favoriteCount,getFavorites:()=>Array.from(favorites),calendarData,calendarMonthData,reportPeriodRange,reportMetrics,recordsInRange,moreView,openCalendar,openReport,ACCENT_PRESETS,applyAppearance,getViewContainers:()=>viewContainers};
+    version:APP_VERSION,saveBootCacheNow,getBootTimes:()=>({...bootTimes}),isFavorite,toggleFavorite,favoriteCount,getFavorites:()=>Array.from(favorites),calendarData,calendarMonthData,reportPeriodRange,reportMetrics,recordsInRange,moreView,openCalendar,openReport,ACCENT_PRESETS,applyAppearance,getViewContainers:()=>viewContainers,rebuildIndexes,bumpDataVersion,buildAnalysisView,analysisRecords,richGroups,streakData,formData,compareHtml,detail3Html,allRankingsHtml,addComparePreset,applyComparePreset,deleteComparePreset,comparePresets};
 }
 </script>
 <!-- pakoはZIP読み込み時のフォールバック用。初回描画と起動処理を
